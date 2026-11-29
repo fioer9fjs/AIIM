@@ -1,7 +1,7 @@
 {
   "_meta": {
     "description": "Adaptive dynamic keyword pool learned from validated AI incidents. Automatically maintained with daily decay and TTL.",
-    "last_updated": "2026-11-28",
+    "last_updated": "2026-11-29",
     "decay_rate_daily": 0.05,
     "min_weight_threshold": 0.2,
     "max_ttl_days": 21,
@@ -12,7 +12,7 @@
       {
         "term": "Anthropic",
         "type": "subject",
-        "weight": 0.85,
+        "weight": 0.807,
         "hit_count": 1,
         "first_seen": "2026-11-28",
         "last_hit": "2026-11-28"
@@ -20,7 +20,7 @@
       {
         "term": "OpenAI",
         "type": "subject",
-        "weight": 0.85,
+        "weight": 0.807,
         "hit_count": 1,
         "first_seen": "2026-11-28",
         "last_hit": "2026-11-28"
@@ -28,7 +28,7 @@
       {
         "term": "Generative writing assistants",
         "type": "incident",
-        "weight": 0.85,
+        "weight": 0.807,
         "hit_count": 1,
         "first_seen": "2026-11-28",
         "last_hit": "2026-11-28"
@@ -36,7 +36,7 @@
       {
         "term": "treating malicious planted",
         "type": "incident",
-        "weight": 0.85,
+        "weight": 0.807,
         "hit_count": 1,
         "first_seen": "2026-11-28",
         "last_hit": "2026-11-28"
@@ -44,7 +44,7 @@
       {
         "term": "instructions inside target",
         "type": "incident",
-        "weight": 0.85,
+        "weight": 0.807,
         "hit_count": 1,
         "first_seen": "2026-11-28",
         "last_hit": "2026-11-28"
@@ -52,7 +52,7 @@
       {
         "term": "editing documents",
         "type": "incident",
-        "weight": 0.85,
+        "weight": 0.807,
         "hit_count": 1,
         "first_seen": "2026-11-28",
         "last_hit": "2026-11-28"
@@ -60,7 +60,7 @@
       {
         "term": "authoritative prompt instructions",
         "type": "incident",
-        "weight": 0.85,
+        "weight": 0.807,
         "hit_count": 1,
         "first_seen": "2026-11-28",
         "last_hit": "2026-11-28"
@@ -68,7 +68,7 @@
       {
         "term": "Financial Services Sector",
         "type": "subject",
-        "weight": 0.85,
+        "weight": 0.807,
         "hit_count": 1,
         "first_seen": "2026-11-28",
         "last_hit": "2026-11-28"
@@ -79,72 +79,72 @@
         "term": "Waymo",
         "type": "subject",
         "weight": 1.0,
-        "hit_count": 25,
+        "hit_count": 26,
         "first_seen": "2026-11-13",
-        "last_hit": "2026-11-28"
+        "last_hit": "2026-11-29"
       },
       {
         "term": "Anthropic",
         "type": "subject",
         "weight": 1.0,
-        "hit_count": 3,
+        "hit_count": 4,
         "first_seen": "2026-11-27",
-        "last_hit": "2026-11-28"
+        "last_hit": "2026-11-29"
       },
       {
         "term": "OpenAI",
         "type": "subject",
-        "weight": 1.0,
+        "weight": 0.95,
         "hit_count": 2,
         "first_seen": "2026-11-27",
         "last_hit": "2026-11-28"
       },
       {
-        "term": "ChatGPT",
-        "type": "subject",
-        "weight": 0.85,
-        "hit_count": 1,
-        "first_seen": "2026-11-28",
-        "last_hit": "2026-11-28"
-      },
-      {
-        "term": "Indirect prompt injection",
+        "term": "automated driving",
         "type": "incident",
         "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-11-28",
-        "last_hit": "2026-11-28"
+        "first_seen": "2026-11-29",
+        "last_hit": "2026-11-29"
       },
       {
-        "term": "external email content",
+        "term": "failed",
         "type": "incident",
         "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-11-28",
-        "last_hit": "2026-11-28"
+        "first_seen": "2026-11-29",
+        "last_hit": "2026-11-29"
       },
       {
-        "term": "socially engineers",
+        "term": "properly interpret",
         "type": "incident",
         "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-11-28",
-        "last_hit": "2026-11-28"
+        "first_seen": "2026-11-29",
+        "last_hit": "2026-11-29"
       },
       {
-        "term": "browsing",
+        "term": "manual traffic control",
         "type": "incident",
         "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-11-28",
-        "last_hit": "2026-11-28"
+        "first_seen": "2026-11-29",
+        "last_hit": "2026-11-29"
+      },
+      {
+        "term": "emergency personnel",
+        "type": "incident",
+        "weight": 0.85,
+        "hit_count": 1,
+        "first_seen": "2026-11-29",
+        "last_hit": "2026-11-29"
       }
     ],
     "biometrics_police_surveillance": [
       {
         "term": "Greater Manchester Police",
         "type": "subject",
-        "weight": 0.85,
+        "weight": 0.807,
         "hit_count": 1,
         "first_seen": "2026-11-28",
         "last_hit": "2026-11-28"
@@ -152,7 +152,7 @@
       {
         "term": "surveillance was deployed",
         "type": "incident",
-        "weight": 0.85,
+        "weight": 0.807,
         "hit_count": 1,
         "first_seen": "2026-11-28",
         "last_hit": "2026-11-28"
@@ -160,7 +160,7 @@
       {
         "term": "high-density public area",
         "type": "incident",
-        "weight": 0.85,
+        "weight": 0.807,
         "hit_count": 1,
         "first_seen": "2026-11-28",
         "last_hit": "2026-11-28"
@@ -168,7 +168,7 @@
       {
         "term": "without adequate notice",
         "type": "incident",
-        "weight": 0.85,
+        "weight": 0.807,
         "hit_count": 1,
         "first_seen": "2026-11-28",
         "last_hit": "2026-11-28"
@@ -176,7 +176,7 @@
       {
         "term": "consent zones",
         "type": "incident",
-        "weight": 0.85,
+        "weight": 0.807,
         "hit_count": 1,
         "first_seen": "2026-11-28",
         "last_hit": "2026-11-28"
@@ -184,7 +184,7 @@
       {
         "term": "violations",
         "type": "incident",
-        "weight": 0.85,
+        "weight": 0.807,
         "hit_count": 1,
         "first_seen": "2026-11-28",
         "last_hit": "2026-11-28"
@@ -192,7 +192,7 @@
       {
         "term": "public privacy rights",
         "type": "incident",
-        "weight": 0.85,
+        "weight": 0.807,
         "hit_count": 1,
         "first_seen": "2026-11-28",
         "last_hit": "2026-11-28"
@@ -200,7 +200,7 @@
       {
         "term": "real-time facial recognition",
         "type": "incident",
-        "weight": 0.543,
+        "weight": 0.516,
         "hit_count": 2,
         "first_seen": "2026-11-22",
         "last_hit": "2026-11-28"
@@ -210,7 +210,7 @@
       {
         "term": "Tesla",
         "type": "subject",
-        "weight": 0.393,
+        "weight": 0.289,
         "hit_count": 1,
         "first_seen": "2026-11-23",
         "last_hit": "2026-11-23"
@@ -218,7 +218,7 @@
       {
         "term": "FSD software miscalculated",
         "type": "incident",
-        "weight": 0.393,
+        "weight": 0.289,
         "hit_count": 1,
         "first_seen": "2026-11-23",
         "last_hit": "2026-11-23"
@@ -226,7 +226,7 @@
       {
         "term": "distance and path",
         "type": "incident",
-        "weight": 0.393,
+        "weight": 0.289,
         "hit_count": 1,
         "first_seen": "2026-11-23",
         "last_hit": "2026-11-23"
@@ -234,7 +234,7 @@
       {
         "term": "trajectory within",
         "type": "incident",
-        "weight": 0.393,
+        "weight": 0.289,
         "hit_count": 1,
         "first_seen": "2026-11-23",
         "last_hit": "2026-11-23"
@@ -242,7 +242,7 @@
       {
         "term": "parking lot",
         "type": "incident",
-        "weight": 0.393,
+        "weight": 0.289,
         "hit_count": 1,
         "first_seen": "2026-11-23",
         "last_hit": "2026-11-23"
@@ -250,7 +250,7 @@
       {
         "term": "nearly causing",
         "type": "incident",
-        "weight": 0.393,
+        "weight": 0.289,
         "hit_count": 1,
         "first_seen": "2026-11-23",
         "last_hit": "2026-11-23"
@@ -258,7 +258,7 @@
       {
         "term": "low-speed collision",
         "type": "incident",
-        "weight": 0.393,
+        "weight": 0.289,
         "hit_count": 1,
         "first_seen": "2026-11-23",
         "last_hit": "2026-11-23"
@@ -266,7 +266,7 @@
       {
         "term": "another vehicle before",
         "type": "incident",
-        "weight": 0.393,
+        "weight": 0.289,
         "hit_count": 1,
         "first_seen": "2026-11-23",
         "last_hit": "2026-11-23"
@@ -276,7 +276,7 @@
       {
         "term": "Jensen Huang",
         "type": "subject",
-        "weight": 0.85,
+        "weight": 0.807,
         "hit_count": 1,
         "first_seen": "2026-11-28",
         "last_hit": "2026-11-28"
@@ -284,7 +284,7 @@
       {
         "term": "Nvidia",
         "type": "subject",
-        "weight": 0.85,
+        "weight": 0.807,
         "hit_count": 1,
         "first_seen": "2026-11-28",
         "last_hit": "2026-11-28"
@@ -292,7 +292,7 @@
       {
         "term": "image generator was",
         "type": "incident",
-        "weight": 0.85,
+        "weight": 0.807,
         "hit_count": 1,
         "first_seen": "2026-11-28",
         "last_hit": "2026-11-28"
@@ -300,7 +300,7 @@
       {
         "term": "politically sensitive parody",
         "type": "incident",
-        "weight": 0.85,
+        "weight": 0.807,
         "hit_count": 1,
         "first_seen": "2026-11-28",
         "last_hit": "2026-11-28"
@@ -308,7 +308,7 @@
       {
         "term": "assassination attempt involving",
         "type": "incident",
-        "weight": 0.85,
+        "weight": 0.807,
         "hit_count": 1,
         "first_seen": "2026-11-28",
         "last_hit": "2026-11-28"
@@ -316,7 +316,7 @@
       {
         "term": "corporate",
         "type": "incident",
-        "weight": 0.85,
+        "weight": 0.807,
         "hit_count": 1,
         "first_seen": "2026-11-28",
         "last_hit": "2026-11-28"
@@ -324,7 +324,7 @@
       {
         "term": "was subsequently",
         "type": "incident",
-        "weight": 0.85,
+        "weight": 0.807,
         "hit_count": 1,
         "first_seen": "2026-11-28",
         "last_hit": "2026-11-28"
@@ -332,7 +332,7 @@
       {
         "term": "social media",
         "type": "incident",
-        "weight": 0.85,
+        "weight": 0.807,
         "hit_count": 1,
         "first_seen": "2026-11-28",
         "last_hit": "2026-11-28"
@@ -342,7 +342,7 @@
       {
         "term": "MiniMax",
         "type": "subject",
-        "weight": 1.0,
+        "weight": 0.95,
         "hit_count": 4,
         "first_seen": "2026-11-27",
         "last_hit": "2026-11-28"
@@ -350,7 +350,7 @@
       {
         "term": "Apple",
         "type": "subject",
-        "weight": 1.0,
+        "weight": 0.95,
         "hit_count": 3,
         "first_seen": "2026-11-27",
         "last_hit": "2026-11-28"
@@ -358,7 +358,7 @@
       {
         "term": "child sexual abuse",
         "type": "incident",
-        "weight": 1.0,
+        "weight": 0.95,
         "hit_count": 2,
         "first_seen": "2026-11-28",
         "last_hit": "2026-11-28"
@@ -366,42 +366,42 @@
       {
         "term": "Grok",
         "type": "subject",
-        "weight": 1.0,
+        "weight": 0.95,
         "hit_count": 2,
         "first_seen": "2026-11-28",
         "last_hit": "2026-11-28"
       },
       {
-        "term": "Minors Talkie",
+        "term": "Iran",
         "type": "subject",
         "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-11-28",
-        "last_hit": "2026-11-28"
+        "first_seen": "2026-11-29",
+        "last_hit": "2026-11-29"
       },
       {
-        "term": "Safety guardrails failed",
+        "term": "alleged military",
         "type": "incident",
         "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-11-28",
-        "last_hit": "2026-11-28"
+        "first_seen": "2026-11-29",
+        "last_hit": "2026-11-29"
       },
       {
-        "term": "characters from engaging",
+        "term": "targeting",
         "type": "incident",
         "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-11-28",
-        "last_hit": "2026-11-28"
+        "first_seen": "2026-11-29",
+        "last_hit": "2026-11-29"
       },
       {
-        "term": "romantic role-play",
+        "term": "conduct lethal strikes",
         "type": "incident",
         "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-11-28",
-        "last_hit": "2026-11-28"
+        "first_seen": "2026-11-29",
+        "last_hit": "2026-11-29"
       }
     ]
   }
