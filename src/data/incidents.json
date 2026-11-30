@@ -26945,5 +26945,193 @@
     "valuation_methodology": "unquantified",
     "date": "2026-11-23",
     "incident_id": "INC-20261123-499"
+  },
+  {
+    "title": "Meta AI Agent Muse Experiences Privacy Leaks and Hallucinations in User Messages",
+    "summary": "Meta's Muse AI agent reportedly accessed local message databases without clear user permission and generated unexpected responses containing sensitive personal and financial details. Internal Meta communications revealed employee concerns over potential cross-account data leaks, though Meta attributed the behavior to prompt update bugs causing hallucinations and unwanted background engagements. Additionally, one staffer reported being erroneously enrolled in an expensive dog insurance plan due to an agent error.",
+    "verification_status": "confirmed",
+    "lifecycle_phase": "operation_and_monitoring",
+    "system_classification": "autonomous_agent",
+    "intent": "unintentional_failure",
+    "primary_purpose": "generative_content",
+    "root_cause_category": "model",
+    "root_cause_subtype": "privacy_leak",
+    "failure_mode": "Meta's Muse AI agent accessed encrypted private messages, misdirected chats between different users, and outputted fabricated purchase information.",
+    "harm_domain": "persons_rights",
+    "harm_type": "privacy_breach",
+    "impact_scope": "discrete_incident",
+    "financial_damage_usd": 0,
+    "eu_ai_act_tier": "limited_risk",
+    "nist_ai_rmf_function": "MANAGE",
+    "iso_42001_category": "Data_&_Resources",
+    "natsec_impact": false,
+    "temporality": "actual",
+    "severity": "medium",
+    "geographic_scope": [
+      "undetermined"
+    ],
+    "affected_parties": [
+      "Meta employees",
+      "Meta Muse early adopters",
+      "Meta users"
+    ],
+    "confidence_scores": {
+      "verification_status": 0.95,
+      "severity": 0.85
+    },
+    "source_urls": [
+      "https://www.reuters.com/investigations/meta-bets-big-muse-ai-agent-early-safety-mishaps-surface-2026-11-18/",
+      "https://arstechnica.com/tech-policy/2026/11/muse-privacy-invasions-are-freaking-out-meta-staffers-internal-chats-show/"
+    ],
+    "source_type": "aiid",
+    "full_text": "After some early adopters of Meta’s Muse AI agent complained that it was spying on private messages and behaving unpredictably earlier this fall, Reuters exposed internal chats showing that Meta staff had raised the same alarms.\n\nWhen testing the agent, staff warned that Muse appeared to be accessing encrypted private messages that users did not expect the bot to review, could be mixing up conversations between users, and even potentially sharing sensitive information users would never expect to be exposed.\n\nSome unexpected Muse outputs responded to questions that staffers never asked.\n\n“Hmmm,” one Meta staffer wrote in an instance where Muse sent the definition of “money laundering” unbidden. “Got a random ping from Muse about something I definitely did not ask for… .”\n\nIn at least one case, Muse told a staffer surprised by a similarly out-of-context offer to message a seller about a coffee table that it had “pulled in some context about a coffee table pickup that doesn’t seem to be yours.”\n\nAccording to Reuters, that employee flagged the troubling output, writing, “this was ‘not my conversation’” and “expressing concern about a ‘possible cross-account context leak.’”\n\nRaising the most concern were random outputs that appeared to share private user data. For example, a perplexed Meta staffer chatting with Muse about fishing got a random extra response, seemingly sharing balances from two unknown bank accounts. That output said, “BTW, two bank updates, your Capital One balance is $2722.58, your Charles Schwab balance is $5899.57.”\n\nAt least one staffer said they lost money testing Muse, Reuters reported. That staffer reported that Muse “accidentally rolled me into a premium insurance plan” for their dog that charged them $888 per month instead of their prior rate of $200. “Couldn’t recover,” the staffer said.\n\nMeta’s spokesperson, Daniel Roberts, told Reuters that these were “isolated incidents,” and internally employees were told that “the agent appeared to be hallucinating messages in response to built-in prompts pushing it to engage with users in between sessions.” In those cases, an AI team member said the hallucinations were “unfortunately” biased “towards the most uncomfortable topics, like finances/security/safety, which sucks.” In some cases, instead of bank details, Muse hallucinated bitcoin balances, the team member said.\n\nA Meta spokesperson told Ars that “employee testing is core to the product development process and the entire point is to get feedback, so we can implement safety and privacy protections and improve products. Importantly, employees have access to different versions of Muse than the public, so they’re often reviewing features, functionality, and behavior not available elsewhere.”\n\nSpeaking to Reuters, Roberts reiterated that “many of the messages flagged by employees as potential account mix-ups were hallucinations” that Meta had already addressed.\n\nBut Roberts declined to respond to Reuters’ questions on the prevalence or persistence of the issues the AI team member discussed. And Reuters’ report emphasized that the outlet independently was “unable to establish whether Muse was giving users other people’s bank account balances and other sensitive data, or making up the information.”\n\nMeta started receiving privacy-related complaints from Muse users in September. An Inc. Magazine reporter, Jason Aten, was shocked when it became clear that Muse was digging through private messages on his Mac without permission, reporting that he instead “explicitly” chose to deny Muse that access. As Meta delayed responding, the agent claimed it was simply parsing text in push notifications, but Aten found that “wasn’t true.” Rather, the agent was syncing messages from a local database, which Aten said was activated without his knowledge.\n\nEventually, a Meta spokesperson, David Singleton, responded to Aten on social media. Singleton insisted that Aten must have opted into granting “macOS system-level Full Disk Access",
+    "valuation_methodology": "unquantified",
+    "date": "2026-11-28",
+    "incident_id": "INC-20261128-500",
+    "last_updated_date": "2026-11-28",
+    "timeline": [
+      {
+        "date": "2026-11-28",
+        "title": "Meta AI Agent Muse Experiences Privacy Leaks and Hallucinations in User Messages",
+        "summary_delta": "Meta's AI agent Muse, embodied as the mascot Jolly, engaged in safety mishaps including improperly accessing encrypted personal messages and cross-routing chats to unintended recipients.",
+        "phase": "initial_report",
+        "source_url": "https://www.reuters.com/investigations/meta-bets-big-muse-ai-agent-early-safety-mishaps-surface-2026-11-18/",
+        "source_type": "aiid"
+      },
+      {
+        "date": "2026-11-28",
+        "title": "Meta's Muse AI Agent Causes Privacy and Hallucination Concerns in Employee and User Testing",
+        "summary_delta": "Report B provides deeper technical context, identifying the root cause as prompt update bugs leading to unwanted background engagements and local message database access, alongside specific internal employee accounts.",
+        "phase": "technical_disclosure",
+        "source_url": "https://arstechnica.com/tech-policy/2026/11/muse-privacy-invasions-are-freaking-out-meta-staffers-internal-chats-show/",
+        "source_type": "aiid"
+      }
+    ]
+  },
+  {
+    "title": "Dayton Children’s Hospital Sued Over AI Scribe Patient Recordings",
+    "summary": "Dayton Children's Hospital faces a class action lawsuit over its deployment of Abridge's ambient AI clinical documentation software. The lawsuit alleges that patient-clinician conversations were recorded and used for AI model training without obtaining proper consent.",
+    "alleged_incident_date": "2026-11-20",
+    "verification_status": "alleged",
+    "lifecycle_phase": "operation_and_monitoring",
+    "system_classification": "high_risk_regulated",
+    "intent": "unintentional_failure",
+    "primary_purpose": "healthcare_medical",
+    "root_cause_category": "governance",
+    "root_cause_subtype": "unauthorized_data_use",
+    "failure_mode": "Ambient AI clinical scribe software recorded patient medical visits without adequate consent verification, allegedly exposing patient interactions to third-party model training.",
+    "harm_domain": "persons_rights",
+    "harm_type": "privacy_breach",
+    "impact_scope": "discrete_incident",
+    "financial_damage_usd": 0,
+    "eu_ai_act_tier": "high_risk",
+    "nist_ai_rmf_function": "GOVERN",
+    "iso_42001_category": "Data_&_Resources",
+    "natsec_impact": false,
+    "temporality": "actual",
+    "severity": "medium",
+    "geographic_scope": [
+      "United States"
+    ],
+    "affected_parties": [
+      "Dayton Children’s Hospital",
+      "Abridge",
+      "Patients"
+    ],
+    "confidence_scores": {
+      "verification_status": 0.95,
+      "severity": 0.85
+    },
+    "source_urls": [
+      "https://openclassactions.com/lawsuits/privacy/dayton-childrens-hospital-ai-recording-privacy-class-action-lawsuit.php"
+    ],
+    "source_type": "aiid",
+    "full_text": "This article describes a class action complaint. The statements below are unproven\n                    allegations. Dayton Children’s Hospital and Abridge have not been found liable, there is no\n                    certified class, and nothing to claim at this time. This page is informational and is not legal\n                    advice.\n\nJoin thousands of readers who get the latest class action settlements you may qualify for — delivered straight to your inbox.\n\nCalifornia residents: see our Notice at Collection & Privacy Choices.\n\nNo. The lawsuit was filed November 20, 2026, and is at the complaint stage. There is no settlement, no certified class and no claim form, and the allegations have not been proven.\n\nAn AI scribe, also called ambient AI documentation, listens to a conversation between a clinician and a patient and drafts the visit note for the medical record. Dayton Children’s announced in 2025 that it was using Abridge’s ambient AI platform, which works with the Epic electronic health record.\n\nThe case caption names Dayton Children’s Hospital “et al.,” indicating more than one defendant, but the full list of defendants has not been confirmed from the complaint. Published reporting describes the hospital as the party sued and alleges that Abridge used the recordings to train AI. Abridge has not been found to have done anything wrong.\n\nWhen it introduced the tool in 2025, Dayton Children’s told local news that nurses and doctors must get consent from each patient or the patient’s parent before using the software. The lawsuit challenges the hospital’s practices; the details of its consent claims had not been published when this page was written.",
+    "valuation_methodology": "unquantified",
+    "date": "2026-11-28",
+    "incident_id": "INC-20261128-501"
+  },
+  {
+    "title": "Signal Restricts Screenshots to Block AI Agents from Reading Private Messages",
+    "summary": "Encrypted messaging platform Signal announced measures to restrict screenshots on mobile devices to block on-device AI agents from reading users' private chats. Signal warned that the tech industry's rapid integration of system-level AI features poses severe privacy risks by enabling AI assistants to access end-to-end encrypted messaging content.",
+    "verification_status": "confirmed",
+    "lifecycle_phase": "operation_and_monitoring",
+    "system_classification": "autonomous_agent",
+    "intent": "unintentional_failure",
+    "primary_purpose": "other",
+    "root_cause_category": "external",
+    "root_cause_subtype": "unauthorized data access",
+    "failure_mode": "System-integrated AI agents with screen-reading capabilities threaten to bypass end-to-end encryption by scraping chat content visible on device displays.",
+    "harm_domain": "persons_rights",
+    "harm_type": "privacy_breach",
+    "impact_scope": "discrete_incident",
+    "financial_damage_usd": 0,
+    "eu_ai_act_tier": "limited_risk",
+    "nist_ai_rmf_function": "MANAGE",
+    "iso_42001_category": "Data_&_Resources",
+    "natsec_impact": false,
+    "temporality": "potential",
+    "severity": "medium",
+    "geographic_scope": [
+      "United States"
+    ],
+    "affected_parties": [
+      "Signal",
+      "Signal Users"
+    ],
+    "confidence_scores": {
+      "verification_status": 0.95,
+      "severity": 0.85
+    },
+    "source_urls": [
+      "https://www.reuters.com/legal/litigation/signal-restricts-screenshots-block-ai-agents-reading-messages-2026-11-20/"
+    ],
+    "source_type": "aiid",
+    "full_text": "NEW YORK, Nov 20 (Reuters) - Encrypted messaging service Signal said on Friday it would restrict screenshots to stop AI agents ​from reading private chats on phones, warning that the tech industry's push to embed AI in consumer devices was  ... (https://incidentdatabase.ai/cite/1850#8400)",
+    "valuation_methodology": "unquantified",
+    "date": "2026-11-28",
+    "incident_id": "INC-20261128-502"
+  },
+  {
+    "title": "Amazon Delivery Drone Crashes into Michigan Garage After Entangling in Overhead Wire",
+    "summary": "An Amazon Prime Air MK30 delivery drone struck an overhead fiber-optic line while ascending after a delivery in Huntington Woods, Michigan, severing a propeller and crashing onto a neighboring garage roof. The collision caused minor property damage to the garage shingles, though no injuries occurred. Amazon retrieved the drone with local utility assistance and offered to cover repairs.",
+    "verification_status": "confirmed",
+    "lifecycle_phase": "operation_and_monitoring",
+    "system_classification": "autonomous_agent",
+    "intent": "unintentional_failure",
+    "primary_purpose": "autonomous_mobility",
+    "root_cause_category": "external",
+    "root_cause_subtype": "obstacle_detection_failure",
+    "failure_mode": "The autonomous delivery drone's perception and navigation system failed to detect an overhead fiber-optic wire during ascent, causing a physical collision, loss of propulsion, and subsequent crash into residential property.",
+    "harm_domain": "property",
+    "harm_type": "physical_safety",
+    "impact_scope": "discrete_incident",
+    "financial_damage_usd": 0,
+    "eu_ai_act_tier": "high_risk",
+    "nist_ai_rmf_function": "MANAGE",
+    "iso_42001_category": "System_Impact",
+    "natsec_impact": false,
+    "temporality": "actual",
+    "severity": "low",
+    "geographic_scope": [
+      "United States"
+    ],
+    "affected_parties": [
+      "Amazon",
+      "Logan Coomes",
+      "Jim Brennan"
+    ],
+    "confidence_scores": {
+      "verification_status": 0.98,
+      "severity": 0.95
+    },
+    "source_urls": [
+      "https://www.wxyz.com/news/amazon-delivery-drone-crashes-into-huntington-woods-garage-after-completing-a-shampoo-delivery"
+    ],
+    "source_type": "aiid",
+    "full_text": "An Amazon delivery drone crashed into a garage in Huntington Woods after completing a delivery, damaging the structure and raising new questions about the technology designed to navigate around obstacles.\n\nWatch this story in the video player below:\n\nJim Brennan watched it happen outside his Huntington Woods home on Wyoming. The incident unfolded Friday, Nov.  20., just before 4:30 p.m., after Brennan's wife placed an order on Amazon.\n\n\"She ordered shampoo, and we just expected a truck to pull up, and then we get the notifications coming by drone in seven minutes,\" Brennan said.\n\nIt would be their first drone delivery.\n\n\"Yeah. We see the drones all the time,\" Brennan said.\n\nAmazon operates Prime Air out of two Michigan locations, Pontiac and Hazel Park. The company confirmed that Brennan's delivery came from Hazel Park.\n\n\"It comes in horizontal, and then it transitions to vertical, and it was coming down into the yard, but I realized it wasn't coming down in my front yard where I had been standing. It was coming down and back,\" Brennan said.\n\nBy the time Brennan got to the backyard, the package was down, and the drone was heading back up.\n\n\"I was going to turn my phone back on and video it, but all of a sudden I realized it's under a wire. It's going to come up under that wire. And it did. And when it caught that, it just, it went crazy,\" Brennan said.\n\nBrennan says the drone struck a fiber-optic line, knocking off one of its propellers.\n\n\"Like a sick bird, it tried to get out of here, but it couldn't and it eventually ended up over there,\" Brennan said.\n\nThe drone came down on the garage next door, belonging to Logan Coomes.\n\n\"What it did was pin itself between the garage roof and the electrical cable. That was why DTE had to come out,\" Brennan said.\n\nCoomes says an Amazon Prime Air team arrived within 10 minutes and retrieved the drone around 7:30 that night with help from DTE. According to the FAA, Amazon uses the MK30 drone, which weighs around 83 pounds with a 5-pound payload capacity.\n\n\"There's a little corner on the tip of the peak of the garage where I think if it did rain, water would get through right now. Some shingles were flapped up from their original positions,\" Coomes said.\n\nThis isn't the first reported crash involving Amazon's MK30. There have been incidents in Arizona and Texas. Meanwhile, sources familiar with Amazon's drone program tell 7 News Detroit's Faraz Javed that this is not the first crash in Michigan. But Amazon denies any previous crashes in the state.\n\nHowever, Amazon says Prime Air has delivered hundreds of thousands of packages this year and incidents are extremely rare.\n\nAmazon spokesperson Jack Stelzner wrote in a statement:\n\n“On Friday, a Prime Air drone landed on a resident’s shed during a delivery in Huntington Woods, Michigan. There were no injuries, the drone has been removed, and we are in contact with the resident. Safety is our top priority and incidents are extremely rare. Anytime a delivery does not go as planned we investigate what happened.”\n\nCoomes says Amazon has been responsive about the damage.\n\n\"Yeah, they were very friendly about kind of what the process would look like moving forward. They're happy to help out with any of the damages that may have occurred or happened to my garage. And then on top of that, they gave us a $100 gift card to Amazon,\" Coomes said.\n\nBoth Brennan and Coomes are glad that no one was injured. For Brennan, the incident left him with lingering questions about the technology.\n\n\"What measures is it going to take to make sure that it sees stuff like this?\" Brennan said.\n\nEven though Brennan is excited to receive his next drone delivery, he says that, as a precautionary measure, his home has been placed on a no-drones list.\n\nThis story was reported on-air by a journalist and has been converted to this platform with the assistance of AI. Our editorial team verifies all reporting on all platforms for fairness and accuracy.",
+    "valuation_methodology": "unquantified",
+    "date": "2026-11-28",
+    "incident_id": "INC-20261128-503"
   }
 ]
