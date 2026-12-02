@@ -1,7 +1,7 @@
 {
   "_meta": {
     "description": "Adaptive dynamic keyword pool learned from validated AI incidents. Automatically maintained with daily decay and TTL.",
-    "last_updated": "2026-12-01",
+    "last_updated": "2026-12-02",
     "decay_rate_daily": 0.05,
     "min_weight_threshold": 0.2,
     "max_ttl_days": 21,
@@ -10,141 +10,141 @@
   "lanes": {
     "frontier_llms_leaks": [
       {
-        "term": "Anthropic",
+        "term": "Ford Motor Co",
         "type": "subject",
-        "weight": 0.624,
+        "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-11-28",
-        "last_hit": "2026-11-28"
+        "first_seen": "2026-12-02",
+        "last_hit": "2026-12-02"
       },
       {
-        "term": "OpenAI",
+        "term": "Aramark",
         "type": "subject",
-        "weight": 0.624,
+        "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-11-28",
-        "last_hit": "2026-11-28"
+        "first_seen": "2026-12-02",
+        "last_hit": "2026-12-02"
       },
       {
-        "term": "Generative writing assistants",
+        "term": "Surveillance video analysis",
         "type": "incident",
-        "weight": 0.624,
+        "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-11-28",
-        "last_hit": "2026-11-28"
+        "first_seen": "2026-12-02",
+        "last_hit": "2026-12-02"
       },
       {
-        "term": "treating malicious planted",
+        "term": "Aramark automated checkout",
         "type": "incident",
-        "weight": 0.624,
+        "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-11-28",
-        "last_hit": "2026-11-28"
+        "first_seen": "2026-12-02",
+        "last_hit": "2026-12-02"
       },
       {
-        "term": "instructions inside target",
+        "term": "kiosk erroneously indicated",
         "type": "incident",
-        "weight": 0.624,
+        "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-11-28",
-        "last_hit": "2026-11-28"
+        "first_seen": "2026-12-02",
+        "last_hit": "2026-12-02"
       },
       {
-        "term": "editing documents",
+        "term": "wrongful disciplinary action",
         "type": "incident",
-        "weight": 0.624,
+        "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-11-28",
-        "last_hit": "2026-11-28"
+        "first_seen": "2026-12-02",
+        "last_hit": "2026-12-02"
       },
       {
-        "term": "authoritative prompt instructions",
+        "term": "dismissal",
         "type": "incident",
-        "weight": 0.624,
+        "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-11-28",
-        "last_hit": "2026-11-28"
+        "first_seen": "2026-12-02",
+        "last_hit": "2026-12-02"
       },
       {
-        "term": "Financial Services Sector",
-        "type": "subject",
-        "weight": 0.624,
+        "term": "Ford Motor",
+        "type": "incident",
+        "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-11-28",
-        "last_hit": "2026-11-28"
+        "first_seen": "2026-12-02",
+        "last_hit": "2026-12-02"
       }
     ],
     "autonomous_agents_cyber": [
       {
+        "term": "Waymo",
+        "type": "subject",
+        "weight": 1.0,
+        "hit_count": 28,
+        "first_seen": "2026-11-13",
+        "last_hit": "2026-12-02"
+      },
+      {
         "term": "failed",
         "type": "incident",
-        "weight": 0.95,
-        "hit_count": 2,
+        "weight": 1.0,
+        "hit_count": 3,
         "first_seen": "2026-11-29",
-        "last_hit": "2026-11-30"
+        "last_hit": "2026-12-02"
       },
       {
         "term": "Signal",
         "type": "subject",
-        "weight": 0.95,
+        "weight": 0.857,
         "hit_count": 2,
         "first_seen": "2026-11-30",
         "last_hit": "2026-11-30"
       },
       {
-        "term": "Waymo",
+        "term": "Crash victims",
         "type": "subject",
-        "weight": 0.857,
-        "hit_count": 26,
-        "first_seen": "2026-11-13",
-        "last_hit": "2026-11-29"
-      },
-      {
-        "term": "Anthropic",
-        "type": "subject",
-        "weight": 0.857,
-        "hit_count": 4,
-        "first_seen": "2026-11-27",
-        "last_hit": "2026-11-29"
-      },
-      {
-        "term": "Meta",
-        "type": "subject",
-        "weight": 0.807,
+        "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-11-30",
-        "last_hit": "2026-11-30"
+        "first_seen": "2026-12-02",
+        "last_hit": "2026-12-02"
       },
       {
-        "term": "accessed encrypted",
+        "term": "external human-driven SUV",
         "type": "incident",
-        "weight": 0.807,
+        "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-11-30",
-        "last_hit": "2026-11-30"
+        "first_seen": "2026-12-02",
+        "last_hit": "2026-12-02"
       },
       {
-        "term": "private messages",
+        "term": "crashed into two",
         "type": "incident",
-        "weight": 0.807,
+        "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-11-30",
-        "last_hit": "2026-11-30"
+        "first_seen": "2026-12-02",
+        "last_hit": "2026-12-02"
       },
       {
-        "term": "OpenAI",
-        "type": "subject",
-        "weight": 0.735,
-        "hit_count": 2,
-        "first_seen": "2026-11-27",
-        "last_hit": "2026-11-28"
+        "term": "operating Waymo autonomous",
+        "type": "incident",
+        "weight": 0.85,
+        "hit_count": 1,
+        "first_seen": "2026-12-02",
+        "last_hit": "2026-12-02"
+      },
+      {
+        "term": "severe physical injuries",
+        "type": "incident",
+        "weight": 0.85,
+        "hit_count": 1,
+        "first_seen": "2026-12-02",
+        "last_hit": "2026-12-02"
       }
     ],
     "biometrics_police_surveillance": [
       {
         "term": "Greater Manchester Police",
         "type": "subject",
-        "weight": 0.624,
+        "weight": 0.508,
         "hit_count": 1,
         "first_seen": "2026-11-28",
         "last_hit": "2026-11-28"
@@ -152,7 +152,7 @@
       {
         "term": "surveillance was deployed",
         "type": "incident",
-        "weight": 0.624,
+        "weight": 0.508,
         "hit_count": 1,
         "first_seen": "2026-11-28",
         "last_hit": "2026-11-28"
@@ -160,7 +160,7 @@
       {
         "term": "high-density public area",
         "type": "incident",
-        "weight": 0.624,
+        "weight": 0.508,
         "hit_count": 1,
         "first_seen": "2026-11-28",
         "last_hit": "2026-11-28"
@@ -168,7 +168,7 @@
       {
         "term": "without adequate notice",
         "type": "incident",
-        "weight": 0.624,
+        "weight": 0.508,
         "hit_count": 1,
         "first_seen": "2026-11-28",
         "last_hit": "2026-11-28"
@@ -176,7 +176,7 @@
       {
         "term": "consent zones",
         "type": "incident",
-        "weight": 0.624,
+        "weight": 0.508,
         "hit_count": 1,
         "first_seen": "2026-11-28",
         "last_hit": "2026-11-28"
@@ -184,7 +184,7 @@
       {
         "term": "violations",
         "type": "incident",
-        "weight": 0.624,
+        "weight": 0.508,
         "hit_count": 1,
         "first_seen": "2026-11-28",
         "last_hit": "2026-11-28"
@@ -192,7 +192,7 @@
       {
         "term": "public privacy rights",
         "type": "incident",
-        "weight": 0.624,
+        "weight": 0.508,
         "hit_count": 1,
         "first_seen": "2026-11-28",
         "last_hit": "2026-11-28"
@@ -200,7 +200,7 @@
       {
         "term": "real-time facial recognition",
         "type": "incident",
-        "weight": 0.4,
+        "weight": 0.326,
         "hit_count": 2,
         "first_seen": "2026-11-22",
         "last_hit": "2026-11-28"
@@ -211,7 +211,7 @@
       {
         "term": "Jensen Huang",
         "type": "subject",
-        "weight": 0.624,
+        "weight": 0.508,
         "hit_count": 1,
         "first_seen": "2026-11-28",
         "last_hit": "2026-11-28"
@@ -219,7 +219,7 @@
       {
         "term": "Nvidia",
         "type": "subject",
-        "weight": 0.624,
+        "weight": 0.508,
         "hit_count": 1,
         "first_seen": "2026-11-28",
         "last_hit": "2026-11-28"
@@ -227,7 +227,7 @@
       {
         "term": "image generator was",
         "type": "incident",
-        "weight": 0.624,
+        "weight": 0.508,
         "hit_count": 1,
         "first_seen": "2026-11-28",
         "last_hit": "2026-11-28"
@@ -235,7 +235,7 @@
       {
         "term": "politically sensitive parody",
         "type": "incident",
-        "weight": 0.624,
+        "weight": 0.508,
         "hit_count": 1,
         "first_seen": "2026-11-28",
         "last_hit": "2026-11-28"
@@ -243,7 +243,7 @@
       {
         "term": "assassination attempt involving",
         "type": "incident",
-        "weight": 0.624,
+        "weight": 0.508,
         "hit_count": 1,
         "first_seen": "2026-11-28",
         "last_hit": "2026-11-28"
@@ -251,7 +251,7 @@
       {
         "term": "corporate",
         "type": "incident",
-        "weight": 0.624,
+        "weight": 0.508,
         "hit_count": 1,
         "first_seen": "2026-11-28",
         "last_hit": "2026-11-28"
@@ -259,7 +259,7 @@
       {
         "term": "was subsequently",
         "type": "incident",
-        "weight": 0.624,
+        "weight": 0.508,
         "hit_count": 1,
         "first_seen": "2026-11-28",
         "last_hit": "2026-11-28"
@@ -267,7 +267,7 @@
       {
         "term": "social media",
         "type": "incident",
-        "weight": 0.624,
+        "weight": 0.508,
         "hit_count": 1,
         "first_seen": "2026-11-28",
         "last_hit": "2026-11-28"
@@ -277,7 +277,7 @@
       {
         "term": "Dayton Childrens Hospital",
         "type": "subject",
-        "weight": 0.807,
+        "weight": 0.728,
         "hit_count": 1,
         "first_seen": "2026-11-30",
         "last_hit": "2026-11-30"
@@ -285,7 +285,7 @@
       {
         "term": "Abridge",
         "type": "subject",
-        "weight": 0.807,
+        "weight": 0.728,
         "hit_count": 1,
         "first_seen": "2026-11-30",
         "last_hit": "2026-11-30"
@@ -293,7 +293,7 @@
       {
         "term": "Patients",
         "type": "subject",
-        "weight": 0.807,
+        "weight": 0.728,
         "hit_count": 1,
         "first_seen": "2026-11-30",
         "last_hit": "2026-11-30"
@@ -301,7 +301,7 @@
       {
         "term": "clinical scribe software",
         "type": "incident",
-        "weight": 0.807,
+        "weight": 0.728,
         "hit_count": 1,
         "first_seen": "2026-11-30",
         "last_hit": "2026-11-30"
@@ -309,7 +309,7 @@
       {
         "term": "MiniMax",
         "type": "subject",
-        "weight": 0.735,
+        "weight": 0.599,
         "hit_count": 4,
         "first_seen": "2026-11-27",
         "last_hit": "2026-11-28"
@@ -317,7 +317,7 @@
       {
         "term": "Apple",
         "type": "subject",
-        "weight": 0.735,
+        "weight": 0.599,
         "hit_count": 3,
         "first_seen": "2026-11-27",
         "last_hit": "2026-11-28"
@@ -325,7 +325,7 @@
       {
         "term": "child sexual abuse",
         "type": "incident",
-        "weight": 0.735,
+        "weight": 0.599,
         "hit_count": 2,
         "first_seen": "2026-11-28",
         "last_hit": "2026-11-28"
@@ -333,7 +333,7 @@
       {
         "term": "Grok",
         "type": "subject",
-        "weight": 0.735,
+        "weight": 0.599,
         "hit_count": 2,
         "first_seen": "2026-11-28",
         "last_hit": "2026-11-28"

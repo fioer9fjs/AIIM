@@ -24503,9 +24503,10 @@
       "United States"
     ],
     "affected_parties": [
+      "Crash victims",
       "Waymo Passengers",
-      "Waymo",
-      "SUV Driver"
+      "SUV Driver",
+      "Waymo"
     ],
     "confidence_scores": {
       "verification_status": 0.95,
@@ -24513,14 +24514,15 @@
     },
     "source_urls": [
       "https://www.fox10phoenix.com/news/waymo-cars-involved-crash-along-phoenix-roadway",
-      "https://www.azfamily.com/2026/11/16/police-suspect-speeding-phoenix-crash-involving-2-waymo-vehicles/"
+      "https://www.azfamily.com/2026/11/16/police-suspect-speeding-phoenix-crash-involving-2-waymo-vehicles/",
+      "https://www.today.com/video/crash-involving-waymo-self-driving-cars-in-phoenix-injures-3-273656901898"
     ],
     "source_type": "google_news_rss",
     "full_text": "PHOENIX (AZFamily) — A person is fighting for their life after likely speeding in an SUV into an intersection, causing a crash that involved two Waymo cars in central Phoenix late Monday morning, police said.\n\nShortly after 11 a.m., first responders were called to the intersection of 20th and Van Buren streets.\n\nPhoenix Police Sgt. John Buchanan said the SUV driver was taken to the hospital in extremely critical condition.\n\nOne person in the white Waymo sedan was taken to the hospital with injuries that aren’t considered life-threatening.\n\nTwo people were in the blue Waymo minivan but did not need to go to the hospital.\n\nSkid marks led west from the intersection to a fourth vehicle, which was severely damaged and upside down near a business.\n\nFirefighters said a third person was taken to the hospital and their condition is unknown.\n\nWaymo employees are on the scene assisting investigators and giving them their videos.\n\nBuchanan said police do not have an estimate of how fast the SUV driver was going. Police are working to determine what led up to the crash.\n\n“The safety of our riders and other road users is our top priority. We are working with first responders to ensure the wellbeing of our riders,” a Waymo spokesperson said in a statement provided to Arizona’s Family.\n\nVan Buren Street was closed in both directions until the evening but later reopened.\n\nSee a spelling or grammatical error in our story? Please click here to report it.\n\nDo you have a photo or video of a breaking news story? Send it to us here with a brief description.\n\nCopyright 2026 KTVK/KPHO. All rights reserved.",
     "valuation_methodology": "unquantified",
     "date": "2026-11-16",
     "incident_id": "INC-20261116-446",
-    "last_updated_date": "2026-11-16",
+    "last_updated_date": "2026-11-17",
     "timeline": [
       {
         "date": "2026-11-16",
@@ -24536,6 +24538,14 @@
         "summary_delta": "Report B provides additional details regarding the driver's condition as extremely critical, specifies that an SUV was involved, and notes that Waymo is actively cooperating with police by providing telemetry and video footage.",
         "phase": "investigation",
         "source_url": "https://www.azfamily.com/2026/11/16/police-suspect-speeding-phoenix-crash-involving-2-waymo-vehicles/",
+        "source_type": "google_news_rss"
+      },
+      {
+        "date": "2026-11-17",
+        "title": "Crash Involving Waymo Autonomous Vehicles in Phoenix Injures Three",
+        "summary_delta": "Report B provides a slightly condensed version of the same multi-vehicle crash involving Waymo autonomous vehicles in Phoenix without introducing substantial new investigative details.",
+        "phase": "initial_report",
+        "source_url": "https://www.today.com/video/crash-involving-waymo-self-driving-cars-in-phoenix-injures-3-273656901898",
         "source_type": "google_news_rss"
       }
     ]
@@ -26455,7 +26465,7 @@
   },
   {
     "title": "Waymo Recalls Autonomous Driving Software Over Closed Freeway Lane and Manual Traffic Signal Failures",
-    "summary": "Waymo filed two voluntary safety recalls with NHTSA to update its automated driving system after robotaxis mismanaged closed freeway lanes, construction zones, and manual traffic signals from emergency personnel. The recalls follow regulatory intervention by the California DMV, which barred Waymo vehicles from state freeways, as well as an NHTSA investigation into incidents involving stopped school buses.",
+    "summary": "Waymo issued voluntary recalls for more than 4,400 autonomous vehicles after multiple incidents where robotaxis failed to recognize and avoid closed highway lanes and construction zones. The perception and navigation failures led California regulators to ban Waymo from freeways and prompted safety scrutiny from the NHTSA. The issues posed significant physical safety risks, including an event where a robotaxi accelerated through an active work zone during a police pursuit.",
     "verification_status": "confirmed",
     "lifecycle_phase": "operation_and_monitoring",
     "system_classification": "autonomous_agent",
@@ -26488,14 +26498,15 @@
     },
     "source_urls": [
       "https://www.insurancejournal.com/news/national/2026/11/24/893481.htm",
-      "http://www.laosnews.net/news/279447732/waymo-recalls-self-driving-cars-after-california-freeway-ban"
+      "http://www.laosnews.net/news/279447732/waymo-recalls-self-driving-cars-after-california-freeway-ban",
+      "https://futurism.com/advanced-transport/waymo-controlling-robotaxis-recall-highway-safety"
     ],
     "source_type": "google_news_rss",
     "full_text": "Alphabet’s self-driving unit Waymo said on Nov. 20 it is issuing two recalls for its robotaxis over incidents involving closed freeway lanes and manual traffic control.\n\nEarlier in the week, Waymo said it halted operations of its vehicles on US freeways, after a California regulator barred its vehicles from freeways in the state.\n\nUpdate: Reuters reported the recall was prompted by 11 incidents of robotaxis entering closed freeway lanes since Oct. 1, including three on a single day this month.\nWaymo told the National Highway Traffic Safety Administration in a filing released Nov. 24 that three Waymo vehicles entered freeway lanes that were marked with cones as being closed for construction on Nov. 9 just three days after the company had “updated the approved scope of operation to reduce exposure to closed freeway lanes.”\nWaymo said there were no collisions or injuries reported from the closed freeway events, adding it is still working on the recall remedy.\n\nThe California ban, which took effect last week, is a result of a series of incidents where Waymo robotaxis entered active construction zones, the California Department of Motor Vehicles said.\n\nWaymo said a statement it filed two safety recalls with the National Highway Traffic Safety Administration on Thursday on its automated driving system “to strengthen how the Waymo Driver navigates closed freeway lanes and intersections with manual traffic control.”\n\nThe closed freeway lanes recall stems from unusual circumstances where a Waymo vehicle may enter and continue driving in a closed freeway lane, the company said, adding it is still working on the recall remedy. Waymo said there were no collisions or injuries reported from the closed freeway events.\n\nThe manual traffic recall is to ensure self-driving vehicles better responds to manual commands at intersections from law enforcement or other emergency personnel and follows a collision in which a Waymo followed directions from an officer, but the officer was then temporarily obstructed. That update was completed on November 6.\n\nWaymo says its technology outperforms statistically comparable human benchmarks and drastically reduces injury-causing crashes.\n\nLast week, NHTSA said it opened a recall query into Waymo vehicles after numerous incidents of its robotaxis passing stopped school buses.\n\nThe probe will look into nearly 3,000 company-owned self-driving vehicles. Investigators want to determine whether a software update Waymo rolled out late last year failed to stop its driverless cars from passing school buses with flashing red lights. Most of the violations happened after the company said the remedy had been ⁠deployed.\n\nSeparately, NHTSA and the National Transportation Safety Board have opened probes after one of Waymo’s self-driving vehicles struck a child in January near an elementary school ⁠in Santa Monica, California.\n\nThank you! Please tell us what we can do to improve this article.\n\nThank you! % of people found this article valuable. Please tell us what you liked about it.\n\nHere are more articles you may enjoy.\n\nGet automatic alerts for this topic.",
     "valuation_methodology": "unquantified",
     "date": "2026-11-24",
     "incident_id": "INC-20261124-489",
-    "last_updated_date": "2026-11-25",
+    "last_updated_date": "2026-11-28",
     "timeline": [
       {
         "date": "2026-11-24",
@@ -26512,6 +26523,14 @@
         "phase": "regulatory_action",
         "source_url": "http://www.laosnews.net/news/279447732/waymo-recalls-self-driving-cars-after-california-freeway-ban",
         "source_type": "gdelt"
+      },
+      {
+        "date": "2026-11-28",
+        "title": "Waymo Recalls Over 4,400 Autonomous Vehicles Following Repeated Freeway and Construction Zone Navigation Failures",
+        "summary_delta": "Report B provides the specific recall scale of over 4,400 autonomous vehicles and additional contextual details regarding an incident where a robotaxi accelerated through an active work zone during a police pursuit.",
+        "phase": "remediation",
+        "source_url": "https://futurism.com/advanced-transport/waymo-controlling-robotaxis-recall-highway-safety",
+        "source_type": "google_news_rss"
       }
     ]
   },
@@ -27133,5 +27152,47 @@
     "valuation_methodology": "unquantified",
     "date": "2026-11-28",
     "incident_id": "INC-20261128-503"
+  },
+  {
+    "title": "Ford Worker Fired Over Erroneous Aramark Kiosk Surveillance Theft Allegation",
+    "summary": "A Ford Motor Co. employee was wrongfully terminated after automated surveillance video provided by Aramark falsely implicated them in the theft of a $1.95 cookie. Following proof that the surveillance evidence was misleading, the worker retained legal counsel to pursue defamation and wrongful termination claims.",
+    "verification_status": "confirmed",
+    "lifecycle_phase": "operation_and_monitoring",
+    "system_classification": "unclassified",
+    "intent": "unintentional_failure",
+    "primary_purpose": "other",
+    "root_cause_category": "undetermined",
+    "root_cause_subtype": "false_positive",
+    "failure_mode": "Surveillance video analysis from an Aramark automated checkout kiosk erroneously indicated theft, leading to wrongful disciplinary action and dismissal by Ford Motor Co.",
+    "harm_domain": "persons_rights",
+    "harm_type": "economic_labor",
+    "impact_scope": "discrete_incident",
+    "financial_damage_usd": 0,
+    "eu_ai_act_tier": "high_risk",
+    "nist_ai_rmf_function": "GOVERN",
+    "iso_42001_category": "System_Impact",
+    "natsec_impact": false,
+    "temporality": "actual",
+    "severity": "medium",
+    "geographic_scope": [
+      "United States"
+    ],
+    "affected_parties": [
+      "Ford Motor Co. worker",
+      "Ford Motor Co.",
+      "Aramark"
+    ],
+    "confidence_scores": {
+      "verification_status": 0.95,
+      "severity": 0.85
+    },
+    "source_urls": [
+      "https://phoebewallhoward.substack.com/p/ford-worker-hires-legal-counsel-aramark"
+    ],
+    "source_type": "aiid",
+    "full_text": "The worker fired by Ford Motor Co. over alleged theft of a $1.95 Grandma’s Chocolate Chip Cookie — based on surveillance video provided by Aramark later proven to be misleading — has retained legal counsel known for success with defamation  ... (https://incidentdatabase.ai/cite/1849#8396)",
+    "valuation_methodology": "unquantified",
+    "date": "2026-11-28",
+    "incident_id": "INC-20261128-504"
   }
 ]
