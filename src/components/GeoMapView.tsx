@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState, useMemo } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { AIIncident, formatFinancialDamage, escapeHtml } from '../types/incident';
+import { AIIncident, formatFinancialDamage, escapeHtml, formatSourceType } from '../types/incident';
 import { Globe, DollarSign, MapPin, ChevronRight, ShieldAlert } from 'lucide-react';
 
 interface GeoMapViewProps {
@@ -260,7 +260,7 @@ export const GeoMapView: React.FC<GeoMapViewProps> = ({ incidents, onSelectIncid
                 <span className={`badge badge-${inc.severity}`}>{inc.severity}</span>
                 <span className={`badge badge-${inc.verification_status}`}>{inc.verification_status}</span>
                 <span className="badge" style={{ backgroundColor: 'rgba(168, 85, 247, 0.2)', color: '#d8b4fe' }}>
-                  Src: {(inc.source_type || 'google_news_rss').replace(/_/g, ' ')}
+                  Src: {formatSourceType(inc.source_type)}
                 </span>
                 {inc.financial_damage_usd ? inc.financial_damage_usd > 0 ? (
                   <span className="badge" style={{ backgroundColor: 'rgba(16, 185, 129, 0.2)', color: '#34d399', display: 'inline-flex', alignItems: 'center', gap: '0.2rem', fontWeight: 700 }}>

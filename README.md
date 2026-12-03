@@ -12,7 +12,7 @@ A fully automated, zero-maintenance web platform designed to continuously harves
 
 ```text
 [ Data Ingestion ] ──────> [ AI Pipeline (Gemma 4 / Gemini 3.6) ] ──────> [ Supabase PostgreSQL ] ──────> [ Multi-View React App ]
-• GDELT 2.0 (GCP BigQuery)   • Operational Incident Gatekeeper              • Incidents Table (Hybrid JSONB)   • Knowledge Graph (vis-network)
+• GDELT 2.0 (GCP BigQuery)   • Operational Incident Gatekeeper              • Incidents Table (Hybrid JSONB)   • Incident Feed & Research Lab
 • Google News RSS             • EU AI Act & NIST Classification              • Directed Causal Edges Table      • GIS World Map (Leaflet)
 • ArXiv AI Papers             • Causal Knowledge Graph Linker                • Row Level Security (RLS)         • Compliance Analytics Dashboard
 • AI Incident Database (AIID) • Adaptive Trend Keyword Evolution             • Column-Level full_text Security  • 1-Page Daily Briefing
@@ -35,11 +35,11 @@ A fully automated, zero-maintenance web platform designed to continuously harves
 - **`daily_source_stats` Table**: Internal ingestion telemetry tracking candidate yield across harvest lanes.
 
 ### 3. Interactive Web Dashboard (`src/`)
-- 🕸️ **Interactive Knowledge Graph**: Built with `vis-network` canvas engine featuring dynamic drag-and-drop physics, node inspection drawers, and dynamic clustering (EU AI Act, Harm Domain, System Type, Severity).
+- 📰 **Daily Briefing**: 1-page executive dashboard summarizing top AI safety events with global date-range filtering.
+- 📋 **Incident Explorer**: Multi-column tabular/grid feed (`ExplorerView`) with 2-tier sidebar filters, search, and CSV/JSON data export.
+- 🧪 **Research Lab**: Dedicated view (`ResearchLabView`) partitioning ArXiv AI safety preprints (`source_type === 'arxiv'`) from operational incidents.
 - 🗺️ **GIS World Map**: Interactive Leaflet map with Esri World Dark Gray Canvas tiles for geographic risk visualization.
-- 📋 **Incident Explorer**: Multi-column tabular/grid layout with 2-tier sidebar filters, search, and CSV/JSON data export.
 - 📊 **Analytics & Compliance Dashboard**: Recharts-powered analytics for EU AI Act, NIST AI RMF, and ISO 42001 compliance tracking.
-- 📰 **Daily Briefing**: 1-page executive dashboard summarizing top AI safety events.
 
 ---
 
@@ -67,7 +67,7 @@ AI_Incident_Monitor/
 │   ├── dynamic_keywords.py         # Self-improving trend keyword evolution system
 │   └── migrate_json_to_supabase.py # Supabase PostgreSQL database synchronizer
 ├── src/
-│   ├── components/                 # Web Dashboard Views (GraphView, GeoMapView, ExplorerView, etc.)
+│   ├── components/                 # Web Dashboard Views (DailyBriefingView, ExplorerView, ResearchLabView, GeoMapView, AnalyticsView, AboutView)
 │   ├── data/                       # Bundled static fallback datasets (incidents.json, edges.json)
 │   ├── lib/supabase.ts             # Supabase Client connection & database queries
 │   ├── types/incident.ts           # Authoritative TypeScript data interfaces & taxonomy schemas

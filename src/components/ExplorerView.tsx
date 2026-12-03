@@ -16,7 +16,7 @@ import {
   LayoutGrid,
   Table as TableIcon
 } from 'lucide-react';
-import { AIIncident, formatFinancialDamage } from '../types/incident';
+import { AIIncident, SourceType, SOURCE_TYPE_LABELS, formatFinancialDamage, formatSourceType } from '../types/incident';
 
 interface ExplorerViewProps {
   incidents: AIIncident[];
@@ -103,7 +103,7 @@ export const ExplorerView: React.FC<ExplorerViewProps> = ({ incidents, onSelectI
     if (severityFilter !== 'all') chips.push({ label: `Severity: ${severityFilter}`, reset: () => setSeverityFilter('all') });
     if (impactFilter !== 'all') chips.push({ label: `Scope: ${impactFilter.replace(/_/g, ' ')}`, reset: () => setImpactFilter('all') });
     if (financialFilter !== 'all') chips.push({ label: `Financial Loss: ${financialFilter}`, reset: () => setFinancialFilter('all') });
-    if (sourceFilter !== 'all') chips.push({ label: `Source: ${sourceFilter.replace(/_/g, ' ')}`, reset: () => setSourceFilter('all') });
+    if (sourceFilter !== 'all') chips.push({ label: `Source: ${formatSourceType(sourceFilter)}`, reset: () => setSourceFilter('all') });
     if (countryFilter !== 'all') chips.push({ label: `Country: ${countryFilter}`, reset: () => setCountryFilter('all') });
     if (euFilter !== 'all') chips.push({ label: `EU AI Act: ${euFilter.replace(/_/g, ' ')}`, reset: () => setEuFilter('all') });
     if (nistFilter !== 'all') chips.push({ label: `NIST Function: ${nistFilter}`, reset: () => setNistFilter('all') });
@@ -352,10 +352,9 @@ export const ExplorerView: React.FC<ExplorerViewProps> = ({ incidents, onSelectI
             onChange={(e) => setSourceFilter(e.target.value)}
           >
             <option value="all">All Data Sources</option>
-            <option value="google_news_rss">Google News RSS</option>
-            <option value="gdelt">GDELT 2.0 (BigQuery/API)</option>
-            <option value="arxiv">ArXiv AI Safety</option>
-            <option value="aiid">AI Incident Database</option>
+            {(Object.entries(SOURCE_TYPE_LABELS) as [SourceType, string][]).map(([value, label]) => (
+              <option key={value} value={value}>{label}</option>
+            ))}
           </select>
         </div>
 
@@ -412,10 +411,9 @@ export const ExplorerView: React.FC<ExplorerViewProps> = ({ incidents, onSelectI
             onChange={(e) => setSourceFilter(e.target.value)}
           >
             <option value="all">All Data Sources</option>
-            <option value="google_news_rss">Google News RSS</option>
-            <option value="gdelt">GDELT 2.0 (BigQuery/API)</option>
-            <option value="arxiv">ArXiv AI Safety</option>
-            <option value="aiid">AI Incident Database</option>
+            {(Object.entries(SOURCE_TYPE_LABELS) as [SourceType, string][]).map(([value, label]) => (
+              <option key={value} value={value}>{label}</option>
+            ))}
           </select>
         </div>
 
@@ -854,7 +852,7 @@ export const ExplorerView: React.FC<ExplorerViewProps> = ({ incidents, onSelectI
                     <span className={`badge badge-${inc.severity}`}>{inc.severity}</span>
                     <span className={`badge badge-${inc.verification_status}`}>{inc.verification_status}</span>
                     <span className="badge" style={{ backgroundColor: 'rgba(168, 85, 247, 0.2)', color: '#d8b4fe' }}>
-                      Src: {(inc.source_type || 'google_news_rss').replace(/_/g, ' ')}
+                      Src: {formatSourceType(inc.source_type)}
                     </span>
                     {inc.financial_damage_usd ? inc.financial_damage_usd > 0 ? (
                       <span className="badge" style={{ backgroundColor: 'rgba(16, 185, 129, 0.2)', color: '#34d399', display: 'inline-flex', alignItems: 'center', gap: '0.2rem', fontWeight: 700 }}>

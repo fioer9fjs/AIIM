@@ -1,6 +1,6 @@
 import React from 'react';
 import { X, ExternalLink, AlertTriangle, ShieldAlert, DollarSign, ChevronLeft, ChevronRight, GitCommit } from 'lucide-react';
-import { AIIncident, GraphEdge, formatFinancialDamage, sanitizeExternalUrl } from '../types/incident';
+import { AIIncident, GraphEdge, formatFinancialDamage, sanitizeExternalUrl, formatSourceType } from '../types/incident';
 
 interface IncidentDetailDrawerProps {
   incident: AIIncident | null;
@@ -89,7 +89,7 @@ export const IncidentDetailDrawer: React.FC<IncidentDetailDrawerProps> = ({
               <span className={`badge badge-${incident.severity}`}>{incident.severity}</span>
               <span className={`badge badge-${incident.verification_status}`}>{incident.verification_status}</span>
               <span className="badge" style={{ backgroundColor: 'rgba(168, 85, 247, 0.2)', color: '#d8b4fe' }}>
-                Src: {(incident.source_type || 'google_news_rss').replace(/_/g, ' ')}
+                Src: {formatSourceType(incident.source_type)}
               </span>
               {incident.impact_scope === 'cumulative_macro_trend' || (incident.financial_damage_usd || 0) >= 5_000_000_000 ? (
                 <span className="badge" style={{ backgroundColor: 'rgba(168, 85, 247, 0.2)', color: '#c084fc', border: '1px solid rgba(168, 85, 247, 0.4)' }}>

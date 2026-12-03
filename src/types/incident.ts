@@ -37,7 +37,41 @@ export type Temporality = 'actual' | 'potential' | 'latent';
 
 export type Severity = 'critical' | 'high' | 'medium' | 'low';
 
-export type SourceType = 'google_news_rss' | 'gdelt' | 'arxiv' | 'aiid' | 'other';
+export type SourceType =
+  | 'google_news_rss'
+  | 'gdelt'
+  | 'arxiv'
+  | 'aiid'
+  | 'nist_nvd'
+  | 'mitre_atlas'
+  | 'ohmyai_feed'
+  | 'security_rss'
+  | 'vendor_status'
+  | 'github_advisories'
+  | 'other';
+
+export const SOURCE_TYPE_LABELS: Record<SourceType, string> = {
+  google_news_rss: 'Google News RSS',
+  gdelt: 'GDELT 2.0',
+  arxiv: 'ArXiv AI Safety',
+  aiid: 'AI Incident Database',
+  nist_nvd: 'NIST NVD',
+  mitre_atlas: 'MITRE ATLAS',
+  ohmyai_feed: 'Oh My AI',
+  security_rss: 'Security RSS',
+  vendor_status: 'Vendor Status',
+  github_advisories: 'GitHub Advisories',
+  other: 'Other',
+};
+
+/** Return a clean human-readable label for a SourceType value. */
+export function formatSourceType(source?: SourceType | string): string {
+  const key = (source || 'google_news_rss') as SourceType;
+  if (Object.prototype.hasOwnProperty.call(SOURCE_TYPE_LABELS, key)) {
+    return SOURCE_TYPE_LABELS[key];
+  }
+  return String(key).replace(/_/g, ' ');
+}
 
 // Event-Chain / Incident Evolution Phases
 export type MilestonePhase =

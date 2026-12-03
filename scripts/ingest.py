@@ -26,7 +26,7 @@ import ipaddress
 import xml.etree.ElementTree as ET
 import warnings
 from datetime import datetime, timedelta
-from typing import List, Dict, Any, Optional
+from typing import List, Dict, Any, Optional, Set, Tuple
 
 warnings.filterwarnings("ignore", message=".*XMLParsedAsHTMLWarning.*")
 warnings.filterwarnings("ignore", message=".*automatic function calling.*")
@@ -48,6 +48,15 @@ try:
     from scripts.dynamic_keywords import get_top_dynamic_keywords_for_lane, learn_and_update_keywords
 except ImportError:
     from dynamic_keywords import get_top_dynamic_keywords_for_lane, learn_and_update_keywords
+
+try:
+    from scripts.additional_sources import fetch_all_additional_sources
+except ImportError:
+    try:
+        from additional_sources import fetch_all_additional_sources
+    except ImportError:
+        def fetch_all_additional_sources(*args: Any, **kwargs: Any) -> List[Dict[str, Any]]:
+            return []
 
 try:
     import requests
@@ -149,8 +158,11 @@ Your ONLY TASK is to decide if the given news article describes a REAL-WORLD AI 
 DEFINITIONS:
 1. AN "AI INCIDENT" (is_ai_incident = true) MUST BE:
    - A real-world operational event where an AI system/model/agent caused physical harm, property damage, mental harm, financial fraud/theft, privacy/biometric breach, cyberattack/sandbox escape, algorithmic discrimination in hiring/loans, unauthorized autonomous actions, OR public/diplomatic embarrassment, governmental/institutional blunders, and significant official misinformation caused by AI hallucinations or system failures.
+   - A major AI service outage, severe API/model degradation, or production availability failure affecting widely used AI platforms or developer services.
+   - A third-party AI vendor or AI supply-chain data breach, exposed API keys/credentials, unauthorized model or customer data access, or SaaS integration leak involving AI tools.
+   - An AI-assisted or AI-enabled cyberattack, ransomware campaign, phishing operation, sabotage, or account takeover leveraging AI models or autonomous agent swarms.
    - A formal regulatory enforcement action, government ban, or public high-profile apology regarding an AI deployment due to safety/hallucination failures.
-   - A concrete AI security vulnerability, exploit, jailbreak, backdoor, data poisoning attack, or an empirical AI safety evaluation, red-teaming research, or benchmark study revealing safety, security, or alignment failures in real-world or foundation AI models (e.g. from scientific preprints or incident databases).
+   - A concrete AI security vulnerability, CVE, GitHub Security Advisory (GHSA), remote code execution (RCE), MCP/tool-execution flaw, exploit, jailbreak, backdoor, data poisoning attack, or an empirical AI safety evaluation, red-teaming research, or benchmark study revealing safety, security, or alignment failures in real-world or foundation AI models (e.g. from NVD, MITRE ATLAS, scientific preprints, or incident databases).
 
 2. STRICT EXCLUSIONS (MUST RETURN is_ai_incident = false):
    - Securities class actions, shareholder lawsuits, or investor losses arising solely from stock price drops, quarterly earnings, or alleged management overstatement of AI revenue or product adoption.
@@ -613,18 +625,45 @@ ARTICLE FULL TEXT:
 
     return None
 
+def _build_fallback_article_text(article: Dict[str, Any]) -> str:
+    """Builds clean fallback evaluation text from title/description/source metadata when scraping is blocked or thin."""
+    title = str(article.get("title") or "").strip()
+    raw_desc = str(article.get("description") or "").strip()
+    clean_desc = sanitize_text_for_llm(raw_desc, max_chars=2500) if raw_desc else ""
+    source_name = str(article.get("source_name") or "").strip()
+
+    parts: List[str] = []
+    if title and (not clean_desc or title.lower() not in clean_desc.lower()):
+        parts.append(title)
+    if clean_desc:
+        parts.append(clean_desc)
+    if source_name and source_name.lower() not in (clean_desc.lower() if clean_desc else ""):
+        parts.append(f"Source: {source_name}")
+    return "\n\n".join(parts).strip()
+
+
 def process_article_3stage_pipeline(article: Dict[str, Any], api_key: str) -> Optional[Dict[str, Any]]:
     """Executes the full 3-Stage Ingestion Pipeline on a candidate article."""
-    if "scraped_text" in article or "scraped_title" in article:
+    if "scraped_text" in article or "scraped_title" in article or article.get("pre_scraped_text"):
         real_title = article.get("scraped_title") or article.get("title", "")
-        real_text = article.get("scraped_text") or article.get("description", "")
+        real_text = (
+            article.get("scraped_text")
+            or article.get("pre_scraped_text")
+            or article.get("description", "")
+        )
     else:
         reported_samples = article.get("reported_by_samples", [])
         search_title = article.get("title", "")
         scraped = fetch_full_text_and_title(article['link'], reported_by_samples=reported_samples, search_title=search_title)
         real_title = scraped.get("title") or article.get("title", "")
         real_text = scraped.get("full_text") or article.get("description", "")
-    
+
+    sanitized_len = len(sanitize_text_for_llm(real_text or "", max_chars=500))
+    if sanitized_len < 40:
+        fallback_text = _build_fallback_article_text(article)
+        if len(fallback_text) > len(real_text or ""):
+            real_text = fallback_text
+
     if not real_title and not real_text:
         return None
 
@@ -667,9 +706,142 @@ def process_article_3stage_pipeline(article: Dict[str, Any], api_key: str) -> Op
     return data
 
 
-def fetch_google_news(query: str, max_items: int = 12) -> List[Dict[str, Any]]:
-    """Fetches candidate articles from Google News RSS feed."""
-    encoded_query = urllib.parse.quote(query)
+def _load_known_urls_and_titles(incidents_path: Optional[str] = None) -> Tuple[Set[str], Set[str]]:
+    """Loads normalized source/timeline URLs and lowercased titles from canonical incidents.json."""
+    try:
+        from scripts.dedup_engine import normalize_url
+    except ImportError:
+        from dedup_engine import normalize_url
+
+    if not incidents_path:
+        data_dir = os.path.join(os.path.dirname(__file__), "..", "src", "data")
+        incidents_path = os.path.join(data_dir, "incidents.json")
+
+    known_urls: Set[str] = set()
+    known_titles: Set[str] = set()
+    if os.path.exists(incidents_path):
+        try:
+            with open(incidents_path, "r", encoding="utf-8") as f:
+                existing = json.load(f)
+            for inc in existing:
+                title = (inc.get("title") or "").strip().lower()
+                if title:
+                    known_titles.add(title)
+                for u in (inc.get("source_urls") or []):
+                    nu = normalize_url(u)
+                    if nu:
+                        known_urls.add(nu)
+                for m in (inc.get("timeline") or []):
+                    if isinstance(m, dict) and m.get("source_url"):
+                        nu = normalize_url(m["source_url"])
+                        if nu:
+                            known_urls.add(nu)
+        except Exception:
+            pass
+    return known_urls, known_titles
+
+
+def _weave_dynamic_terms(base_terms: List[str], dynamic_terms: List[str]) -> List[str]:
+    """Interleaves learned dynamic keywords into early positions so they are not starved at the tail."""
+    clean_base = list(base_terms)
+    clean_dyn = [t for t in dynamic_terms if t and t not in clean_base]
+    if not clean_dyn:
+        return clean_base
+
+    result: List[str] = []
+    dyn_idx = 0
+    for idx, term in enumerate(clean_base):
+        if idx % 3 == 0 and dyn_idx < len(clean_dyn):
+            result.append(clean_dyn[dyn_idx])
+            dyn_idx += 1
+        result.append(term)
+    while dyn_idx < len(clean_dyn):
+        result.append(clean_dyn[dyn_idx])
+        dyn_idx += 1
+    return result
+
+
+def _pack_query_chunks(terms: List[str], max_terms: int = 4, max_part_chars: int = 70) -> List[List[str]]:
+    """Groups terms into Boolean OR chunks respecting both term count and serialized char budget."""
+    chunks: List[List[str]] = []
+    current: List[str] = []
+    for term in terms:
+        candidate = current + [term]
+        serialized = " OR ".join(f'"{t}"' for t in candidate)
+        if current and (len(candidate) > max_terms or len(serialized) > max_part_chars):
+            chunks.append(current)
+            current = [term]
+        else:
+            current = candidate
+    if current:
+        chunks.append(current)
+    return chunks
+
+
+def _build_strided_chunk_pairs(
+    s_chunks: List[List[str]],
+    i_chunks: List[List[str]],
+    max_pairs: Optional[int] = None,
+) -> List[Tuple[List[str], List[str]]]:
+    """Generates (subject_chunk, incident_chunk) pairs in diagonal strided order for full coverage."""
+    s_count = len(s_chunks)
+    i_count = len(i_chunks)
+    if s_count == 0 or i_count == 0:
+        return []
+
+    span = max(s_count, i_count)
+    pairs: List[Tuple[List[str], List[str]]] = []
+    visited: Set[Tuple[int, int]] = set()
+    for offset in range(i_count):
+        for step in range(span):
+            s_idx = step % s_count
+            i_idx = (step + offset) % i_count
+            if (s_idx, i_idx) in visited:
+                continue
+            visited.add((s_idx, i_idx))
+            pairs.append((s_chunks[s_idx], i_chunks[i_idx]))
+            if max_pairs is not None and len(pairs) >= max_pairs:
+                return pairs
+    return pairs
+
+
+def _format_bounded_rss_subquery(
+    s_terms: List[str],
+    i_terms: List[str],
+    max_base_chars: int = 152,
+) -> str:
+    """Formats '(s1 OR s2) AND (i1 OR i2)' strictly within max_base_chars without breaking quotes."""
+    s_list = list(s_terms)
+    i_list = list(i_terms)
+    while True:
+        s_str = " OR ".join(f'"{s}"' for s in s_list)
+        i_str = " OR ".join(f'"{i}"' for i in i_list)
+        sub_query = f"({s_str}) AND ({i_str})"
+        if len(sub_query) <= max_base_chars:
+            return sub_query
+        if len(s_list) > 1 and (len(s_str) >= len(i_str) or len(i_list) == 1):
+            s_list.pop()
+        elif len(i_list) > 1:
+            i_list.pop()
+        else:
+            return sub_query[:max_base_chars]
+
+
+def fetch_google_news(
+    query: str,
+    max_items: int = 12,
+    recency_days: Optional[int] = None,
+) -> List[Dict[str, Any]]:
+    """Fetches candidate articles from Google News RSS feed, optionally bounded by recency_days."""
+    effective_query = (query or "").strip()
+    if recency_days is not None and int(recency_days) > 0 and "when:" not in effective_query.lower():
+        when_suffix = f" when:{int(recency_days)}d"
+        if len(effective_query) + len(when_suffix) <= 160:
+            effective_query = f"{effective_query}{when_suffix}"
+    if len(effective_query) > 160:
+        effective_query = effective_query[:160].rstrip()
+
+    encoded_query = urllib.parse.quote(effective_query)
     rss_url = f"https://news.google.com/rss/search?q={encoded_query}&hl=en-US&gl=US&ceid=US:en"
     articles = []
     try:
@@ -708,70 +880,126 @@ def fetch_google_news(query: str, max_items: int = 12) -> List[Dict[str, Any]]:
         pass
     return articles
 
-def fetch_google_news_multilane(max_per_lane: int = 6, max_total_items: int = 40) -> List[Dict[str, Any]]:
+
+def fetch_google_news_multilane(
+    max_per_lane: int = 8,
+    max_total_items: int = 60,
+    recency_days: Optional[int] = 7,
+    known_urls: Optional[Set[str]] = None,
+    known_titles: Optional[Set[str]] = None,
+) -> List[Dict[str, Any]]:
     """
     MULTI-LANE TOPIC-PARTITIONED GOOGLE NEWS RSS HARVESTER:
-    - Replaces monolithic 1500+ char queries with focused thematic lanes.
-    - Uses 100% of curated keywords from config/harvest_keywords.json without truncation.
-    - Dynamically chunks subjects & incident terms into compact sub-queries (<= 160 chars).
-    - Collects balanced candidates across all domains (LLMs, Agents, Biometrics, Mobility, Media, Social).
-    - Deduplicates cross-lane duplicates via URL and title hash in O(1).
+    - Uses recency windowing (`when:{recency_days}d`) while keeping queries <= 160 chars.
+    - Weaves learned dynamic keywords into early chunks and traverses (subject, incident)
+      chunks in strided round-robin order across lanes to eliminate subject/lane starvation.
+    - Filters already-known URLs/titles BEFORE counting toward lane/total caps.
     """
     lanes = _KW.get("rss", {}).get("lanes", {})
     if not lanes:
-        # Fallback to standard subjects/incidents query if lanes not defined
         rss_kw = _KW.get("rss", {})
-        rss_subjects = " OR ".join(f'"{s}"' for s in rss_kw.get("subjects", [])[:6])
-        rss_incidents = " OR ".join(f'"{i}"' for i in rss_kw.get("incidents", [])[:6])
+        rss_subjects = " OR ".join(f'"{s}"' for s in rss_kw.get("subjects", [])[:5])
+        rss_incidents = " OR ".join(f'"{i}"' for i in rss_kw.get("incidents", [])[:5])
         fallback_query = f"({rss_subjects}) AND ({rss_incidents})"
-        return fetch_google_news(fallback_query, max_items=15)
+        return fetch_google_news(fallback_query, max_items=15, recency_days=recency_days)
 
-    collected_articles: List[Dict[str, Any]] = []
-    seen_urls = set()
-    seen_titles = set()
+    try:
+        from scripts.dedup_engine import normalize_url
+    except ImportError:
+        from dedup_engine import normalize_url
+
+    if known_urls is None and known_titles is None:
+        active_known_urls, active_known_titles = _load_known_urls_and_titles()
+    else:
+        active_known_urls = {normalize_url(u) for u in (known_urls or set()) if u}
+        active_known_titles = {t.strip().lower() for t in (known_titles or set()) if t and t.strip()}
+
+    when_len = len(f" when:{int(recency_days)}d") if recency_days is not None and int(recency_days) > 0 else 0
+    max_base_chars = max(80, 160 - when_len)
+    s_part_budget = max(35, (max_base_chars - 9) // 2 + 4)
+    i_part_budget = max(35, max_base_chars - 9 - s_part_budget)
+
+    lane_queues: Dict[str, List[Tuple[List[str], List[str]]]] = {}
+    lane_articles: Dict[str, List[Dict[str, Any]]] = {}
+    lane_names: Dict[str, str] = {}
 
     for lane_key, lane_cfg in lanes.items():
-        lane_name = lane_cfg.get("name", lane_key)
+        lane_names[lane_key] = lane_cfg.get("name", lane_key)
+        lane_articles[lane_key] = []
         subjects = lane_cfg.get("subjects", [])
         incidents = lane_cfg.get("incidents", [])
-        lane_articles: List[Dict[str, Any]] = []
 
-        # Enrich lane with top learned dynamic trend keywords
         try:
             dynamic_kw = get_top_dynamic_keywords_for_lane(lane_key, max_items=2)
-            active_subjects = list(subjects) + [s for s in dynamic_kw.get("subjects", []) if s not in subjects]
-            active_incidents = list(incidents) + [i for i in dynamic_kw.get("incidents", []) if i not in incidents]
+            active_subjects = _weave_dynamic_terms(subjects, dynamic_kw.get("subjects", []))
+            active_incidents = _weave_dynamic_terms(incidents, dynamic_kw.get("incidents", []))
         except Exception:
             active_subjects = list(subjects)
             active_incidents = list(incidents)
 
-        s_chunks = [active_subjects[i:i+4] for i in range(0, len(active_subjects), 4)]
-        i_chunks = [active_incidents[i:i+4] for i in range(0, len(active_incidents), 4)]
+        s_chunks = _pack_query_chunks(active_subjects, max_terms=4, max_part_chars=s_part_budget)
+        i_chunks = _pack_query_chunks(active_incidents, max_terms=4, max_part_chars=i_part_budget)
+        pair_budget = max(len(s_chunks), len(i_chunks)) * 2 if (s_chunks and i_chunks) else 0
+        lane_queues[lane_key] = _build_strided_chunk_pairs(s_chunks, i_chunks, max_pairs=pair_budget)
 
-        for s_c in s_chunks:
-            if len(lane_articles) >= max_per_lane or len(collected_articles) >= max_total_items:
+    collected_articles: List[Dict[str, Any]] = []
+    seen_urls: Set[str] = set()
+    seen_titles: Set[str] = set()
+    per_query_novel_cap = max(2, min(3, max_per_lane))
+
+    lane_keys = list(lanes.keys())
+    lane_offsets = {k: 0 for k in lane_keys}
+
+    while len(collected_articles) < max_total_items:
+        made_progress = False
+        for lane_key in lane_keys:
+            if len(collected_articles) >= max_total_items:
                 break
-            for i_c in i_chunks:
-                if len(lane_articles) >= max_per_lane or len(collected_articles) >= max_total_items:
-                    break
-                s_str = " OR ".join(f'"{s}"' for s in s_c)
-                i_str = " OR ".join(f'"{i}"' for i in i_c)
-                sub_query = f"({s_str}) AND ({i_str})"
-                
-                results = fetch_google_news(sub_query, max_items=3)
-                for a in results:
-                    u = a.get("link", "").strip()
-                    t = a.get("title", "").strip().lower()
-                    if u and u not in seen_urls and t and t not in seen_titles:
-                        seen_urls.add(u)
-                        seen_titles.add(t)
-                        a["harvest_lane"] = lane_key
-                        lane_articles.append(a)
-                        collected_articles.append(a)
-                        if len(lane_articles) >= max_per_lane or len(collected_articles) >= max_total_items:
-                            break
+            if len(lane_articles[lane_key]) >= max_per_lane:
+                continue
+            pairs = lane_queues.get(lane_key, [])
+            idx = lane_offsets[lane_key]
+            if idx >= len(pairs):
+                continue
 
-        print(f"  [LANE HARVEST] {lane_name}: fetched {len(lane_articles)} unique candidates.")
+            made_progress = True
+            s_c, i_c = pairs[idx]
+            lane_offsets[lane_key] = idx + 1
+
+            sub_query = _format_bounded_rss_subquery(s_c, i_c, max_base_chars=max_base_chars)
+            results = fetch_google_news(sub_query, max_items=5, recency_days=recency_days)
+
+            added_this_query = 0
+            for a in results:
+                u_raw = (a.get("link") or "").strip()
+                u_norm = normalize_url(u_raw) or u_raw
+                t_norm = (a.get("title") or "").strip().lower()
+                if not u_norm or not t_norm:
+                    continue
+                if u_norm in active_known_urls or u_norm in seen_urls:
+                    continue
+                if t_norm in active_known_titles or t_norm in seen_titles:
+                    continue
+
+                seen_urls.add(u_norm)
+                seen_titles.add(t_norm)
+                a["harvest_lane"] = lane_key
+                lane_articles[lane_key].append(a)
+                collected_articles.append(a)
+                added_this_query += 1
+
+                if (
+                    added_this_query >= per_query_novel_cap
+                    or len(lane_articles[lane_key]) >= max_per_lane
+                    or len(collected_articles) >= max_total_items
+                ):
+                    break
+
+        if not made_progress:
+            break
+
+    for lane_key in lane_keys:
+        print(f"  [LANE HARVEST] {lane_names[lane_key]}: fetched {len(lane_articles[lane_key])} unique candidates.")
 
     print(f"--> Multi-Lane Google News Harvester gathered {len(collected_articles)} unique articles across {len(lanes)} lanes.")
     return collected_articles
@@ -1297,27 +1525,7 @@ def filter_known_candidate_urls(candidates: List[Dict[str, Any]], incidents_path
     except ImportError:
         from dedup_engine import normalize_url
 
-    if not incidents_path:
-        data_dir = os.path.join(os.path.dirname(__file__), "..", "src", "data")
-        incidents_path = os.path.join(data_dir, "incidents.json")
-
-    known_urls = set()
-    if os.path.exists(incidents_path):
-        try:
-            with open(incidents_path, "r", encoding="utf-8") as f:
-                existing = json.load(f)
-            for inc in existing:
-                for u in (inc.get("source_urls") or []):
-                    nu = normalize_url(u)
-                    if nu:
-                        known_urls.add(nu)
-                for m in (inc.get("timeline") or []):
-                    if isinstance(m, dict) and m.get("source_url"):
-                        nu = normalize_url(m["source_url"])
-                        if nu:
-                            known_urls.add(nu)
-        except Exception:
-            pass
+    known_urls, _ = _load_known_urls_and_titles(incidents_path=incidents_path)
 
     filtered = []
     skipped_known = 0
@@ -1341,9 +1549,9 @@ def filter_known_candidate_urls(candidates: List[Dict[str, Any]], incidents_path
 def batch_scrape_candidates(candidates: List[Dict[str, Any]], max_workers: int = 16) -> List[Dict[str, Any]]:
     """
     Decoupled concurrent web scraping stage (Stage 1.5).
-    Concurrently scrapes candidate URLs using ThreadPoolExecutor,
-    populating 'scraped_title' and 'scraped_text' on each candidate dict.
-    Returns the enriched candidate list in original order.
+    Preserves pre_scraped_text from structured sources without redundant scraping,
+    concurrently scrapes remaining candidate URLs, and falls back to cleaned RSS
+    description + title when scraping is blocked or empty.
     """
     if not candidates:
         return []
@@ -1351,16 +1559,36 @@ def batch_scrape_candidates(candidates: List[Dict[str, Any]], max_workers: int =
     def _scrape_single(cand: Dict[str, Any]) -> None:
         if cand.get("scraped_text"):
             return
+        pre_scraped = str(cand.get("pre_scraped_text") or "").strip()
+        if pre_scraped:
+            cand["scraped_title"] = cand.get("scraped_title") or cand.get("title", "")
+            cand["scraped_text"] = pre_scraped
+            return
+
         url = cand.get("link", "")
         reported_samples = cand.get("reported_by_samples", [])
         search_title = cand.get("title", "")
+        has_desc = bool(str(cand.get("description") or "").strip())
         try:
             scraped = fetch_full_text_and_title(url, reported_by_samples=reported_samples, search_title=search_title)
-            cand["scraped_title"] = scraped.get("title", "")
-            cand["scraped_text"] = scraped.get("full_text", "")
+            scraped_title = (scraped.get("title") or "").strip()
+            scraped_text = (scraped.get("full_text") or "").strip()
+            if scraped_text:
+                cand["scraped_title"] = scraped_title
+                cand["scraped_text"] = scraped_text
+            elif has_desc:
+                cand["scraped_title"] = scraped_title or search_title
+                cand["scraped_text"] = _build_fallback_article_text(cand)
+            else:
+                cand["scraped_title"] = scraped_title
+                cand["scraped_text"] = ""
         except Exception:
-            cand["scraped_title"] = ""
-            cand["scraped_text"] = ""
+            if has_desc:
+                cand["scraped_title"] = search_title
+                cand["scraped_text"] = _build_fallback_article_text(cand)
+            else:
+                cand["scraped_title"] = ""
+                cand["scraped_text"] = ""
 
     workers = min(max_workers, max(1, len(candidates)))
     with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as executor:
@@ -1408,23 +1636,38 @@ def run_ingestion():
     print("=" * 80)
 
     # STAGE 1: MULTI-SOURCE HARVESTING
-    print("\n---> STAGE 1: HARVESTING CANDIDATES (Multi-Lane Google News + GDELT BigQuery + ArXiv + AIID)...")
+    print("\n---> STAGE 1: HARVESTING CANDIDATES (Multi-Lane Google News + GDELT BigQuery + ArXiv + AIID + Additional Sources)...")
     candidates = []
-    
-    gnews_articles = fetch_google_news_multilane(max_per_lane=6, max_total_items=40)
+    known_urls, known_titles = _load_known_urls_and_titles()
+
+    gnews_articles = fetch_google_news_multilane(
+        max_per_lane=10,
+        max_total_items=60,
+        recency_days=7,
+        known_urls=known_urls,
+        known_titles=known_titles,
+    )
     candidates.extend(gnews_articles)
     print(f"Harvested {len(gnews_articles)} Multi-Lane Google News candidate articles.")
     
-    gdelt_bq_articles = fetch_gdelt_bigquery(max_items=15)
+    gdelt_bq_articles = fetch_gdelt_bigquery(max_items=25)
     candidates.extend(gdelt_bq_articles)
 
     arxiv_articles = fetch_arxiv(max_items=12)
     candidates.extend(arxiv_articles)
 
-    aiid_articles = fetch_aiid_rss(max_items=12)
+    aiid_articles = fetch_aiid_rss(max_items=15)
     candidates.extend(aiid_articles)
-    
-    print(f"Total Candidate Pool: {len(candidates)} articles across 4 sources.")
+
+    try:
+        additional_articles = fetch_all_additional_sources(max_per_source=15, days_back=14)
+    except Exception as e:
+        print(f"Additional sources harvester note: {e}")
+        additional_articles = []
+    candidates.extend(additional_articles)
+    print(f"Harvested {len(additional_articles)} additional structured source candidates.")
+
+    print(f"Total Candidate Pool: {len(candidates)} articles across 5 source pipelines.")
     candidates = filter_known_candidate_urls(candidates)
 
     # STAGE 1.5: HIGH-THROUGHPUT CONCURRENT SCRAPING

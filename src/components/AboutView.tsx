@@ -67,7 +67,7 @@ export const AboutView: React.FC = () => {
               2. Multi-Source Ingestion Architecture
             </h3>
             <div style={{ fontSize: '0.95rem', color: 'var(--text-muted)', lineHeight: 1.75, display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-              <p>The platform aggregates news intelligence and research data from four primary channels:</p>
+              <p>The platform aggregates news intelligence, security advisories, vendor status feeds, and research data across ten structured channels:</p>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginTop: '0.5rem' }}>
                 <div style={{ background: 'rgba(0,0,0,0.2)', padding: '1rem', borderRadius: '8px', border: '1px solid var(--border-color)' }}>
                   <h4 style={{ fontSize: '0.85rem', marginBottom: '0.3rem' }}>
@@ -79,11 +79,11 @@ export const AboutView: React.FC = () => {
                 </div>
                 <div style={{ background: 'rgba(0,0,0,0.2)', padding: '1rem', borderRadius: '8px', border: '1px solid var(--border-color)' }}>
                   <h4 style={{ fontSize: '0.85rem', marginBottom: '0.3rem' }}>
-                    <a href="https://www.gdeltproject.org/" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--accent-purple)', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
+                    <a href="https://www.gdeltproject.org/" target="_blank" rel="noopener noreferrer" style={{ color: '#c4b5fd', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
                       GDELT 2.0 Project <ExternalLink size={12} />
                     </a>
                   </h4>
-                  <p style={{ fontSize: '0.825rem' }}>Direct BigQuery SQL querying of the global multi-lingual Knowledge Graph dataset for international coverage.</p>
+                  <p style={{ fontSize: '0.825rem' }}>Direct DOC API & BigQuery querying of the global multi-lingual Knowledge Graph dataset for international coverage.</p>
                 </div>
                 <div style={{ background: 'rgba(0,0,0,0.2)', padding: '1rem', borderRadius: '8px', border: '1px solid var(--border-color)' }}>
                   <h4 style={{ fontSize: '0.85rem', marginBottom: '0.3rem' }}>
@@ -100,6 +100,42 @@ export const AboutView: React.FC = () => {
                     </a>
                   </h4>
                   <p style={{ fontSize: '0.825rem' }}>Crowdsourced historical incident taxonomy and cross-reference validation IDs.</p>
+                </div>
+                <div style={{ background: 'rgba(0,0,0,0.2)', padding: '1rem', borderRadius: '8px', border: '1px solid var(--border-color)' }}>
+                  <h4 style={{ fontSize: '0.85rem', marginBottom: '0.3rem' }}>
+                    <a href="https://nvd.nist.gov/" target="_blank" rel="noopener noreferrer" style={{ color: '#fca5a5', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
+                      NIST NVD <ExternalLink size={12} />
+                    </a>
+                  </h4>
+                  <p style={{ fontSize: '0.825rem' }}>High and critical severity CVEs affecting AI, LLM, agent, and MCP software frameworks.</p>
+                </div>
+                <div style={{ background: 'rgba(0,0,0,0.2)', padding: '1rem', borderRadius: '8px', border: '1px solid var(--border-color)' }}>
+                  <h4 style={{ fontSize: '0.85rem', marginBottom: '0.3rem' }}>
+                    <a href="https://atlas.mitre.org/" target="_blank" rel="noopener noreferrer" style={{ color: '#93c5fd', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
+                      MITRE ATLAS <ExternalLink size={12} />
+                    </a>
+                  </h4>
+                  <p style={{ fontSize: '0.825rem' }}>Adversarial threat landscape case studies documenting real-world AI attacks and red-team compromises.</p>
+                </div>
+                <div style={{ background: 'rgba(0,0,0,0.2)', padding: '1rem', borderRadius: '8px', border: '1px solid var(--border-color)' }}>
+                  <h4 style={{ fontSize: '0.85rem', marginBottom: '0.3rem' }}>
+                    <a href="https://ohmyai.ai/incidents" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--accent-cyan)', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
+                      Oh My AI <ExternalLink size={12} />
+                    </a>
+                  </h4>
+                  <p style={{ fontSize: '0.825rem' }}>Curated AI incident intelligence feed tracking operational failures, disclosures, and ecosystem disruptions.</p>
+                </div>
+                <div style={{ background: 'rgba(0,0,0,0.2)', padding: '1rem', borderRadius: '8px', border: '1px solid var(--border-color)' }}>
+                  <h4 style={{ fontSize: '0.85rem', marginBottom: '0.3rem', color: '#fdba74' }}>
+                    Security RSS &amp; GitHub Advisories
+                  </h4>
+                  <p style={{ fontSize: '0.825rem' }}>AI-filtered cybersecurity disclosures (BleepingComputer, The Hacker News, Microsoft Security) and critical/high GitHub Security Advisories.</p>
+                </div>
+                <div style={{ background: 'rgba(0,0,0,0.2)', padding: '1rem', borderRadius: '8px', border: '1px solid var(--border-color)', gridColumn: '1 / -1' }}>
+                  <h4 style={{ fontSize: '0.85rem', marginBottom: '0.3rem', color: '#34d399' }}>
+                    Vendor Status Feeds
+                  </h4>
+                  <p style={{ fontSize: '0.825rem' }}>Official frontier AI provider status histories (OpenAI Status, Anthropic Status) tracking major service outages and degraded incidents.</p>
                 </div>
               </div>
             </div>
