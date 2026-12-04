@@ -57,7 +57,7 @@ A fully automated, zero-maintenance web platform designed to continuously harves
 ```text
 AI_Incident_Monitor/
 ├── .github/workflows/
-│   └── daily_ingest.yml            # Automated daily ingestion & Supabase upload (@ 02:00 UTC)
+│   └── daily_ingest.yml            # Automated daily ingestion & Supabase upload (@ 04:23 UTC)
 ├── config/
 │   ├── harvest_keywords.json       # Curated multi-lane static harvest subjects & incident terms
 │   └── dynamic_keywords.json       # Adaptive self-evolving trend keywords

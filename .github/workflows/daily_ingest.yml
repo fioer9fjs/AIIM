@@ -2,8 +2,8 @@ name: Daily AI Incident Ingestion Pipeline
 
 on:
   schedule:
-    # Run once daily at 02:00 UTC
-    - cron: '0 2 * * *'
+    # Run once daily at 04:23 UTC (05:23 CET / 06:23 CEST; avoids :00 GitHub cron queues and Google API peak hours)
+    - cron: '23 4 * * *'
   workflow_dispatch: # Allows manual trigger from GitHub UI
 
 concurrency:
