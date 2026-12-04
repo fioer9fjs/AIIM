@@ -930,6 +930,536 @@ class TestRecallOptimizationsAndAdditionalSourcesWiring(unittest.TestCase):
         self.assertEqual(captured_pools[0][0]["link"], "https://example.com/gnews")
 
 
+class TestPipelineReliabilityFixes(unittest.TestCase):
+    """
+    Regression tests for live CI Fixes 1, 2, and 3:
+    1. Stage 2/3 error reason capture, API-key scrubbing, Stage 3 failure logging,
+       shared cross-thread cooldown/pacing, 2-worker default, and Stage 2/3 summary log.
+    2. Google News RSS error capture + multilane circuit breaker & wall-clock cap.
+    3. ArXiv pre_scraped_text preservation + HTML UTF-8 decoding without ISO-8859-1 mojibake.
+    """
+
+    def setUp(self):
+        import scripts.ingest as ingest_mod
+        with ingest_mod._WORKING_MODEL_LOCK:
+            ingest_mod._WORKING_MODEL_STAGE2 = None
+            ingest_mod._WORKING_MODEL_STAGE3 = None
+        with ingest_mod._LLM_RATE_LIMIT_LOCK:
+            ingest_mod._LLM_COOLDOWN_UNTIL = 0.0
+            ingest_mod._LLM_LAST_REQUEST_AT = 0.0
+        ingest_mod._THREAD_LOCAL_RATE_LIMIT.cooldown_ack_until = 0.0
+        ingest_mod._THREAD_LOCAL_RATE_LIMIT.last_stage3_error = ""
+        ingest_mod._THREAD_LOCAL_RATE_LIMIT.last_pipeline_outcome = None
+        ingest_mod._THREAD_LOCAL_GNEWS_ERROR.last_error = None
+
+    def tearDown(self):
+        self.setUp()
+
+    def test_stage2_and_stage3_capture_scrubbed_error_reasons(self):
+        from scripts.ingest import stage2_binary_gatekeeper, stage3_extract_taxonomy
+
+        secret_key = "AIzaSyFakeSecretKeyValue99999999"
+        mock_client = MagicMock()
+        mock_client.models.generate_content.side_effect = RuntimeError(
+            f"503 Service Unavailable for ?key={secret_key}&api_key=anotherSecret123"
+        )
+
+        with patch("scripts.ingest.get_thread_genai_client", return_value=mock_client), \
+             patch("scripts.ingest.HAS_GENAI", True):
+            s2_res = stage2_binary_gatekeeper("Test Title", "Test incident text body.", api_key=secret_key)
+            s3_errors = []
+            s3_res = stage3_extract_taxonomy(
+                "Test Title",
+                "Test incident text body.",
+                api_key=secret_key,
+                error_out=s3_errors,
+            )
+
+        self.assertFalse(s2_res["is_ai_incident"])
+        self.assertTrue(s2_res.get("is_error"))
+        self.assertIn("LLM Gatekeeper execution error (", s2_res["rejection_reason"])
+        self.assertIn("503 Service Unavailable", s2_res["rejection_reason"])
+        self.assertNotIn(secret_key, s2_res["rejection_reason"])
+        self.assertNotIn("anotherSecret123", s2_res["rejection_reason"])
+
+        self.assertIsNone(s3_res)
+        self.assertEqual(len(s3_errors), 1)
+        self.assertIn("503 Service Unavailable", s3_errors[0])
+        self.assertNotIn(secret_key, s3_errors[0])
+        self.assertNotIn("anotherSecret123", s3_errors[0])
+
+    def test_process_candidates_logs_stage3_failure_and_summary_counts(self):
+        import io
+        from contextlib import redirect_stdout
+        from scripts.ingest import process_candidates_concurrently
+        import scripts.ingest as ingest_mod
+
+        candidates = [
+            {"title": "Pass Candidate", "link": "https://example.com/pass", "scraped_title": "Pass Candidate", "scraped_text": "Detailed AI breach incident report exceeding forty characters."},
+            {"title": "Rejected Candidate", "link": "https://example.com/rej", "scraped_title": "Rejected Candidate", "scraped_text": "Stock earnings report unrelated to AI operational incident."},
+            {"title": "S2 Error Candidate", "link": "https://example.com/s2err", "scraped_title": "S2 Error Candidate", "scraped_text": "Another detailed report exceeding forty characters in body."},
+            {"title": "S3 Fail Candidate", "link": "https://example.com/s3fail", "scraped_title": "S3 Fail Candidate", "scraped_text": "Confirmed AI outage report exceeding forty characters in body."},
+        ]
+
+        def fake_gatekeeper(title, text, api_key):
+            if "Rejected" in title:
+                return {"is_ai_incident": False, "confidence": 0.95, "rejection_reason": "Not an incident"}
+            if "S2 Error" in title:
+                return {"is_ai_incident": False, "confidence": 0.0, "rejection_reason": "LLM Gatekeeper execution error (429 RESOURCE_EXHAUSTED)", "is_error": True}
+            return {"is_ai_incident": True, "confidence": 0.96, "rejection_reason": ""}
+
+        def fake_stage3(title, text, api_key):
+            if "S3 Fail" in title:
+                ingest_mod._THREAD_LOCAL_RATE_LIMIT.last_stage3_error = "gemini-3.8-flash: JSONDecodeError: Expecting value"
+                return None
+            return {
+                "title": title,
+                "summary": "AI outage summary.",
+                "severity": "high",
+                "affected_parties": ["Acme AI"],
+                "geographic_scope": ["Global"],
+            }
+
+        buf = io.StringIO()
+        with patch("scripts.ingest._pace_llm_request"), \
+             patch("scripts.ingest.stage2_binary_gatekeeper", side_effect=fake_gatekeeper), \
+             patch("scripts.ingest.stage3_extract_taxonomy", side_effect=fake_stage3), \
+             patch("scripts.ingest.assign_compliance_frameworks"), \
+             patch("scripts.ingest.assign_impact_scope"), \
+             patch("scripts.ingest.estimate_financial_damage", return_value=(0, "unspecified")):
+            with redirect_stdout(buf):
+                results = process_candidates_concurrently(candidates, api_key="test-key", max_workers=2)
+
+        output = buf.getvalue()
+        self.assertEqual(len(results), 1)
+        self.assertEqual(results[0]["title"], "Pass Candidate")
+        self.assertIn("[STAGE 3 FAILED] 'S3 Fail Candidate...' Reason: gemini-3.8-flash: JSONDecodeError: Expecting value", output)
+        self.assertIn(
+            "[STAGE 2/3 SUMMARY] Total: 4 | Passed: 1 | Stage 2 Rejected: 1 | Stage 2 Errors: 1 | Stage 3 Failed: 1",
+            output,
+        )
+
+    def test_process_candidates_concurrently_defaults_to_2_workers(self):
+        import inspect
+        from scripts.ingest import process_candidates_concurrently
+
+        default_workers = inspect.signature(process_candidates_concurrently).parameters["max_workers"].default
+        self.assertEqual(default_workers, 2)
+
+    def test_shared_llm_cooldown_and_pacing_across_threads(self):
+        import threading
+        import scripts.ingest as ingest_mod
+
+        # Thread 1 triggers cooldown; Thread 2 must observe and sleep for remaining cooldown
+        ingest_mod._record_llm_cooldown(2.0)
+
+        thread2_sleeps = []
+
+        def thread2_fn():
+            with patch("time.sleep", side_effect=thread2_sleeps.append):
+                ingest_mod._wait_for_llm_cooldown()
+
+        t = threading.Thread(target=thread2_fn)
+        t.start()
+        t.join(timeout=2.0)
+
+        self.assertEqual(len(thread2_sleeps), 1)
+        self.assertGreater(thread2_sleeps[0], 0.5)
+        self.assertLessEqual(thread2_sleeps[0], 2.0)
+
+        # Pacing helper reserves non-overlapping slots
+        pacing_sleeps = []
+        with patch("time.sleep", side_effect=pacing_sleeps.append):
+            ingest_mod._pace_llm_request(min_interval=0.2)
+            ingest_mod._pace_llm_request(min_interval=0.2)
+        self.assertEqual(len(pacing_sleeps), 1)
+        self.assertGreater(pacing_sleeps[0], 0.0)
+        self.assertLessEqual(pacing_sleeps[0], 0.25)
+
+    def test_fetch_google_news_captures_http_timeout_and_xml_errors(self):
+        import io
+        import urllib.error
+        from contextlib import redirect_stdout
+
+        # 1) HTTP 429
+        errs_http = []
+        http_err = urllib.error.HTTPError(
+            url="https://news.google.com/rss/search?q=ai",
+            code=429,
+            msg="Too Many Requests",
+            hdrs={},
+            fp=None,
+        )
+        buf = io.StringIO()
+        with patch("urllib.request.urlopen", side_effect=http_err), redirect_stdout(buf):
+            res_http = fetch_google_news("AI incident", max_items=5, error_out=errs_http)
+        self.assertEqual(res_http, [])
+        self.assertEqual(len(errs_http), 1)
+        self.assertIn("HTTP 429", errs_http[0])
+        self.assertIn("[GOOGLE NEWS WARN]", buf.getvalue())
+
+        # 2) Timeout
+        errs_to = []
+        with patch("urllib.request.urlopen", side_effect=TimeoutError("timed out")), redirect_stdout(io.StringIO()):
+            res_to = fetch_google_news("AI incident", max_items=5, error_out=errs_to)
+        self.assertEqual(res_to, [])
+        self.assertIn("Timeout:", errs_to[0])
+
+        # 3) Malformed XML
+        errs_xml = []
+        mock_resp = MagicMock()
+        mock_resp.read.return_value = b"<rss><channel><unclosed></rss>"
+        mock_resp.__enter__.return_value = mock_resp
+        with patch("urllib.request.urlopen", return_value=mock_resp), redirect_stdout(io.StringIO()):
+            res_xml = fetch_google_news("AI incident", max_items=5, error_out=errs_xml)
+        self.assertEqual(res_xml, [])
+        self.assertIn("XMLParseError:", errs_xml[0])
+
+    def test_fetch_google_news_multilane_circuit_breaker_trips_on_consecutive_errors(self):
+        import io
+        import urllib.error
+        from contextlib import redirect_stdout
+
+        http_503 = urllib.error.HTTPError(
+            url="https://news.google.com/rss/search?q=ai",
+            code=503,
+            msg="Service Unavailable",
+            hdrs={},
+            fp=None,
+        )
+        buf = io.StringIO()
+        with patch("scripts.ingest.get_top_dynamic_keywords_for_lane", return_value={"subjects": [], "incidents": []}), \
+             patch("urllib.request.urlopen", side_effect=http_503) as mock_open, \
+             redirect_stdout(buf):
+            results = fetch_google_news_multilane(
+                max_per_lane=5,
+                max_total_items=30,
+                recency_days=7,
+                known_urls=set(),
+                known_titles=set(),
+                max_consecutive_errors=5,
+            )
+
+        self.assertEqual(results, [])
+        self.assertEqual(mock_open.call_count, 5, "Circuit breaker must stop issuing queries at 5 consecutive errors.")
+        self.assertIn("[GOOGLE NEWS CIRCUIT BREAKER]", buf.getvalue())
+        self.assertIn("HTTP 503", buf.getvalue())
+
+    def test_fetch_google_news_multilane_resets_breaker_on_empty_200_ok_feeds(self):
+        import io
+        import urllib.error
+        from contextlib import redirect_stdout
+
+        empty_rss = b'<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel></channel></rss>'
+        valid_rss = b"""<?xml version="1.0" encoding="UTF-8"?>
+        <rss version="2.0"><channel><item>
+          <title>AI Agent Outage Hits Enterprise Customers - Reuters</title>
+          <link>https://example.com/ai-outage-hit</link>
+          <pubDate>Thu, 03 Dec 2026 09:00:00 GMT</pubDate>
+          <description>Widespread outage affected API endpoints.</description>
+        </item></channel></rss>"""
+
+        call_idx = 0
+
+        def fake_urlopen(req, timeout=8):
+            nonlocal call_idx
+            call_idx += 1
+            # 3 errors, then 1 empty 200-OK feed (resets counter), then 3 errors, then valid feed
+            if call_idx in (1, 2, 3, 5, 6, 7):
+                raise urllib.error.HTTPError(req.full_url, 429, "Too Many Requests", {}, None)
+            resp = MagicMock()
+            resp.read.return_value = empty_rss if call_idx == 4 else valid_rss
+            resp.__enter__.return_value = resp
+            return resp
+
+        with patch("scripts.ingest.get_top_dynamic_keywords_for_lane", return_value={"subjects": [], "incidents": []}), \
+             patch("urllib.request.urlopen", side_effect=fake_urlopen), \
+             redirect_stdout(io.StringIO()):
+            results = fetch_google_news_multilane(
+                max_per_lane=1,
+                max_total_items=1,
+                recency_days=7,
+                known_urls=set(),
+                known_titles=set(),
+                max_consecutive_errors=5,
+            )
+
+        self.assertEqual(len(results), 1)
+        self.assertEqual(results[0]["link"], "https://example.com/ai-outage-hit")
+        self.assertEqual(call_idx, 8)
+
+    def test_fetch_google_news_multilane_wall_clock_cap_stops_early(self):
+        import io
+        from contextlib import redirect_stdout
+
+        buf = io.StringIO()
+        # Return 0.0 on first monotonic() at function start, then 100.0 on loop check
+        with patch("scripts.ingest.get_top_dynamic_keywords_for_lane", return_value={"subjects": [], "incidents": []}), \
+             patch("scripts.ingest.fetch_google_news") as mock_fetch, \
+             patch("time.monotonic", side_effect=[0.0, 100.0]), \
+             redirect_stdout(buf):
+            results = fetch_google_news_multilane(
+                max_per_lane=2,
+                max_total_items=10,
+                max_wall_clock_sec=5.0,
+            )
+
+        self.assertEqual(results, [])
+        mock_fetch.assert_not_called()
+        self.assertIn("[GOOGLE NEWS CIRCUIT BREAKER] Wall-clock cap", buf.getvalue())
+
+    def test_fetch_arxiv_populates_pre_scraped_text_and_bypasses_html_rescrape(self):
+        # Case A: abstract already long in /list/<cat>/recent
+        # Case B: short/missing abstract in /list/<cat>/recent triggers /abs/<id> enrichment
+        list_html = """
+        <dl>
+          <dt><a href="/abs/2612.11111" title="Abstract">arXiv:2612.11111</a></dt>
+          <dd>
+            <div class="list-title"><span class="descriptor">Title:</span>Prompt Injection Exploits in LLM Autonomous Coding Agents</div>
+            <div class="list-subjects"><span class="primary-subject">Cryptography and Security (cs.CR)</span></div>
+            <p class="mathjax">We present a comprehensive empirical evaluation of indirect prompt injection exploits across LLM autonomous coding agents in production repositories.</p>
+          </dd>
+          <dt><a href="/abs/2612.22222" title="Abstract">arXiv:2612.22222</a></dt>
+          <dd>
+            <div class="list-title"><span class="descriptor">Title:</span>Jailbreak Vulnerability in Multimodal Models</div>
+            <div class="list-subjects"><span class="primary-subject">Artificial Intelligence (cs.AI)</span></div>
+          </dd>
+        </dl>
+        """
+        abs_html = """
+        <html><body>
+          <blockquote class="abstract mathjax">
+            <span class="descriptor">Abstract:</span> Detailed empirical study showing cross-modal jailbreak bypasses against safety guardrails.
+          </blockquote>
+        </body></html>
+        """
+
+        def fake_safe_get(url, headers=None, timeout=10, max_redirects=2):
+            resp = MagicMock()
+            resp.status_code = 200
+            if "/list/cs.CR/recent" in url:
+                resp.content = list_html.encode("utf-8")
+                resp.headers = {"Content-Type": "text/html; charset=utf-8"}
+                resp.encoding = "utf-8"
+                resp.text = list_html
+            elif "/abs/2612.22222" in url:
+                resp.content = abs_html.encode("utf-8")
+                resp.headers = {"Content-Type": "text/html"}
+                resp.encoding = "ISO-8859-1"
+                resp.text = abs_html
+            else:
+                resp.status_code = 404
+                resp.content = b""
+                resp.text = ""
+            return resp
+
+        with patch("scripts.ingest.safe_requests_get", side_effect=fake_safe_get), \
+             patch("scripts.ingest.urllib.request.urlopen", side_effect=OSError("mocked offline fallback")):
+            papers = fetch_arxiv(max_items=5)
+
+        self.assertEqual(len(papers), 2)
+        for p in papers:
+            self.assertIn("pre_scraped_text", p)
+            self.assertIn("Title:", p["pre_scraped_text"])
+            self.assertIn("Subjects:", p["pre_scraped_text"])
+            self.assertIn("Abstract:", p["pre_scraped_text"])
+            self.assertNotIn("cat", p)
+            self.assertNotIn("_raw_title", p)
+            self.assertNotIn("_subjects", p)
+
+        by_link = {p["link"]: p for p in papers}
+        self.assertIn("indirect prompt injection exploits", by_link["https://arxiv.org/abs/2612.11111"]["pre_scraped_text"])
+        self.assertIn("cross-modal jailbreak bypasses", by_link["https://arxiv.org/abs/2612.22222"]["pre_scraped_text"])
+
+        # Stage 1.5 batch_scrape_candidates must preserve pre_scraped_text without scraping arXiv HTML
+        with patch("scripts.ingest.fetch_full_text_and_title") as mock_scrape:
+            scraped = batch_scrape_candidates(papers, max_workers=2)
+        mock_scrape.assert_not_called()
+        for item in scraped:
+            self.assertEqual(item["scraped_text"], item["pre_scraped_text"])
+
+    def test_fetch_full_text_and_title_decodes_utf8_without_iso8859_1_mojibake(self):
+        from scripts.ingest import fetch_full_text_and_title
+
+        utf8_html = (
+            "<html><head><title>AI Safety Update · Oh My AI — Report</title></head>"
+            "<body><p>A critical vulnerability was disclosed today · impacting AI agents’ execution "
+            "pipelines across multiple enterprise deployments — read the full advisory.</p></body></html>"
+        ).encode("utf-8")
+
+        mock_resp = MagicMock()
+        mock_resp.status_code = 200
+        # Simulate requests' default ISO-8859-1 encoding when Content-Type omits charset
+        mock_resp.headers = {"Content-Type": "text/html"}
+        mock_resp.encoding = "ISO-8859-1"
+        mock_resp.iter_content.return_value = [utf8_html]
+
+        with patch("scripts.ingest.safe_requests_get", return_value=mock_resp):
+            res = fetch_full_text_and_title("https://example.com/utf8-no-charset")
+
+        self.assertEqual(res["title"], "AI Safety Update · Oh My AI — Report")
+        self.assertIn("today · impacting AI agents’ execution", res["full_text"])
+        self.assertIn("deployments — read the full advisory.", res["full_text"])
+        self.assertNotIn("Â·", res["title"])
+        self.assertNotIn("Â·", res["full_text"])
+        self.assertNotIn("â€”", res["full_text"])
+
+        # Explicit charset=iso-8859-1 and genuine Latin-1 bytes must also decode cleanly
+        latin1_html = (
+            "<html><head><title>Störung bei KI-System</title></head>"
+            "<body><p>Größere Sicherheitslücke in der KI-Steuerung führte zu einem schwerwiegenden Ausfall "
+            "über mehrere Stunden bei zahlreichen europäischen Industriekunden und Behörden.</p></body></html>"
+        ).encode("iso-8859-1")
+        mock_latin_resp = MagicMock()
+        mock_latin_resp.status_code = 200
+        mock_latin_resp.headers = {"Content-Type": "text/html; charset=iso-8859-1"}
+        mock_latin_resp.encoding = "iso-8859-1"
+        mock_latin_resp.iter_content.return_value = [latin1_html]
+
+        with patch("scripts.ingest.safe_requests_get", return_value=mock_latin_resp):
+            res_latin = fetch_full_text_and_title("https://example.com/latin1")
+
+        self.assertEqual(res_latin["title"], "Störung bei KI-System")
+        self.assertIn("Größere Sicherheitslücke", res_latin["full_text"])
+
+        # Missing charset header with genuine non-UTF-8 Latin-1 bytes falls back cleanly
+        mock_latin_no_header = MagicMock()
+        mock_latin_no_header.status_code = 200
+        mock_latin_no_header.headers = {"Content-Type": "text/html"}
+        mock_latin_no_header.encoding = "ISO-8859-1"
+        mock_latin_no_header.iter_content.return_value = [latin1_html]
+
+        with patch("scripts.ingest.safe_requests_get", return_value=mock_latin_no_header):
+            res_latin_fallback = fetch_full_text_and_title("https://example.com/latin1-fallback")
+
+        self.assertEqual(res_latin_fallback["title"], "Störung bei KI-System")
+        self.assertIn("Größere Sicherheitslücke", res_latin_fallback["full_text"])
+
+    def test_decode_html_bytes_meta_charset_and_whatwg_windows1252_probes(self):
+        from scripts.ingest import _decode_html_bytes
+
+        # 1) <meta charset="windows-1252"> without HTTP charset (requests sets ISO-8859-1)
+        win1252_bytes = (
+            '<html><head><meta charset="windows-1252"><title>“AI Outage” — €5M Loss · äöüß</title></head></html>'
+        ).encode("cp1252")
+        decoded_win1252 = _decode_html_bytes(
+            win1252_bytes,
+            content_type="text/html",
+            resp_encoding="ISO-8859-1",
+        )
+        self.assertIn("“AI Outage” — €5M Loss · äöüß", decoded_win1252)
+        for ctrl in ("\x93", "\x94", "\x97", "\x80"):
+            self.assertNotIn(ctrl, decoded_win1252)
+
+        # 2) <meta http-equiv="Content-Type" content="text/html; charset=iso-8859-2"> without HTTP charset
+        iso2_bytes = (
+            '<html><head><meta http-equiv="Content-Type" content="text/html; charset=iso-8859-2">'
+            '<title>Błąd systemu AI: wyciek</title></head></html>'
+        ).encode("iso-8859-2")
+        decoded_iso2 = _decode_html_bytes(
+            iso2_bytes,
+            content_type="text/html",
+            resp_encoding="ISO-8859-1",
+        )
+        self.assertIn("Błąd systemu AI: wyciek", decoded_iso2)
+
+        # 3) <meta charset="utf-8"> without HTTP charset + 1 stray invalid byte 0xff in body
+        utf8_with_bad_byte = (
+            b'<html><head><meta charset="utf-8"><title>'
+            + "AI Update · äöüß".encode("utf-8")
+            + b'</title></head><body>bad\xffbyte</body></html>'
+        )
+        decoded_utf8_stray = _decode_html_bytes(
+            utf8_with_bad_byte,
+            content_type="text/html",
+            resp_encoding="ISO-8859-1",
+        )
+        self.assertIn("AI Update · äöüß", decoded_utf8_stray)
+        self.assertNotIn("Â·", decoded_utf8_stray)
+        self.assertNotIn("Ã¤", decoded_utf8_stray)
+
+        # 4) Explicit HTTP charset=iso-8859-1 serving Windows-1252 smart quotes (WHATWG HTML5 rule)
+        explicit_iso1_cp1252 = (
+            '<html><head><title>“Störung” — KI-Ausfall</title></head></html>'
+        ).encode("cp1252")
+        decoded_whatwg = _decode_html_bytes(
+            explicit_iso1_cp1252,
+            content_type="text/html; charset=iso-8859-1",
+            resp_encoding="iso-8859-1",
+        )
+        self.assertIn("“Störung” — KI-Ausfall", decoded_whatwg)
+        for ctrl in ("\x93", "\x94", "\x97"):
+            self.assertNotIn(ctrl, decoded_whatwg)
+
+    def test_bearer_scrubbing_direct_stage3_exception_and_summary_reconciliation(self):
+        import io
+        from contextlib import redirect_stdout
+        from scripts.ingest import _format_concise_llm_error, process_candidates_concurrently
+
+        # 1) Bearer token & short api_key scrubbing probes
+        bearer_1 = _format_concise_llm_error(
+            RuntimeError("HTTP 401 Authorization: Bearer ya29.a0AfH6SMBxSecretBearerToken999"),
+            model_name="gemini-3.8-flash",
+        )
+        self.assertNotIn("ya29.a0AfH6SMBxSecretBearerToken999", bearer_1)
+        self.assertIn("[REDACTED]", bearer_1)
+
+        bearer_2 = _format_concise_llm_error(
+            RuntimeError("Token rejected: Bearer sk-proj-SecretOpenAITokenValue12345"),
+            model_name="gemini-3.8-flash",
+        )
+        self.assertNotIn("sk-proj-SecretOpenAITokenValue12345", bearer_2)
+        self.assertIn("Bearer [REDACTED]", bearer_2)
+
+        short_key_err = _format_concise_llm_error(
+            RuntimeError("Failed with key k123 on endpoint"),
+            api_key="k123",
+        )
+        self.assertNotIn("k123", short_key_err)
+        self.assertIn("[REDACTED_KEY]", short_key_err)
+
+        # 2) Direct stage3_extract_taxonomy exception + unhandled pipeline exception reconciliation
+        candidates = [
+            {
+                "title": "Direct Stage3 Boom",
+                "link": "https://example.com/s3boom",
+                "scraped_title": "Direct Stage3 Boom",
+                "scraped_text": "Detailed AI system outage report exceeding forty characters in body.",
+            },
+            {
+                "title": "Unhandled Pipeline Boom",
+                "link": "https://example.com/pipeboom",
+                "scraped_title": "Unhandled Pipeline Boom",
+                "scraped_text": "Another AI system failure report exceeding forty characters in body.",
+            },
+        ]
+
+        def fake_gatekeeper(title, text, api_key):
+            if "Unhandled Pipeline Boom" in title:
+                raise RuntimeError("Crash with Bearer secretPipelineTokenXYZ")
+            return {"is_ai_incident": True, "confidence": 0.95, "rejection_reason": ""}
+
+        def fake_stage3_raises(title, text, api_key):
+            raise RuntimeError("Stage 3 crash Authorization: Bearer ya29.SecretStage3Token")
+
+        buf = io.StringIO()
+        with patch("scripts.ingest._pace_llm_request"), \
+             patch("scripts.ingest.stage2_binary_gatekeeper", side_effect=fake_gatekeeper), \
+             patch("scripts.ingest.stage3_extract_taxonomy", side_effect=fake_stage3_raises):
+            with redirect_stdout(buf):
+                results = process_candidates_concurrently(candidates, api_key="k99", max_workers=2)
+
+        output = buf.getvalue()
+        self.assertEqual(results, [])
+        self.assertIn("[STAGE 3 FAILED] 'Direct Stage3 Boom...' Reason:", output)
+        self.assertNotIn("ya29.SecretStage3Token", output)
+        self.assertNotIn("secretPipelineTokenXYZ", output)
+        self.assertIn(
+            "[STAGE 2/3 SUMMARY] Total: 2 | Passed: 0 | Stage 2 Rejected: 0 | Stage 2 Errors: 0 | Stage 3 Failed: 1 | Pipeline Errors: 1",
+            output,
+        )
+
+
 if __name__ == "__main__":
     unittest.main()
 

@@ -21,6 +21,7 @@ import threading
 import random
 import urllib.parse
 import urllib.request
+import urllib.error
 import socket
 import ipaddress
 import xml.etree.ElementTree as ET
@@ -129,7 +130,108 @@ _WORKING_MODEL_LOCK = threading.Lock()
 _WORKING_MODEL_STAGE2 = None
 _WORKING_MODEL_STAGE3 = None
 
+_LLM_RATE_LIMIT_LOCK = threading.Lock()
+_LLM_COOLDOWN_UNTIL = 0.0
+_LLM_LAST_REQUEST_AT = 0.0
+try:
+    _LLM_MIN_REQUEST_INTERVAL_SEC = max(0.0, float(os.environ.get("LLM_MIN_REQUEST_INTERVAL_SEC", "0.2") or 0.2))
+except ValueError:
+    _LLM_MIN_REQUEST_INTERVAL_SEC = 0.2
+
+_THREAD_LOCAL_RATE_LIMIT = threading.local()
+_THREAD_LOCAL_GNEWS_ERROR = threading.local()
 _THREAD_LOCAL_GENAI = threading.local()
+
+
+def _is_rate_limit_error(err_str: str) -> bool:
+    """Returns True when an LLM error message indicates HTTP 429, RESOURCE_EXHAUSTED, or quota limits."""
+    if not err_str:
+        return False
+    lower = err_str.lower()
+    return (
+        "429" in err_str
+        or "resource_exhausted" in lower
+        or "quota" in lower
+    )
+
+
+def _format_concise_llm_error(err: Any, model_name: str = "", api_key: str = "") -> str:
+    """Formats a concise, API-key-scrubbed error reason from an exception or failure message."""
+    if isinstance(err, BaseException):
+        raw_msg = f"{type(err).__name__}: {err}"
+    else:
+        raw_msg = str(err or "Unknown error")
+
+    if api_key and len(api_key) >= 3:
+        raw_msg = raw_msg.replace(api_key, "[REDACTED_KEY]")
+
+    raw_msg = re.sub(r'AIza[0-9A-Za-z\-_]{10,}', '[REDACTED_KEY]', raw_msg)
+    raw_msg = re.sub(r'(?i)Authorization\s*:\s*Bearer\s+[^\s,;\'"&]+', 'Authorization: [REDACTED]', raw_msg)
+    raw_msg = re.sub(r'(?i)\bBearer\s+[^\s,;\'"&]+', 'Bearer [REDACTED]', raw_msg)
+    raw_msg = re.sub(
+        r'(?i)\b(api[_-]?key|key|token|secret|authorization|bearer)\s*([=:])\s*([^\s,;\'"&]+)',
+        r'\1\2[REDACTED]',
+        raw_msg,
+    )
+    clean_msg = re.sub(r'\s+', ' ', raw_msg).strip()
+    if len(clean_msg) > 180:
+        clean_msg = clean_msg[:177] + "..."
+    if model_name:
+        return f"{model_name}: {clean_msg}"
+    return clean_msg
+
+
+def _wait_for_llm_cooldown() -> float:
+    """Sleeps if another thread triggered a shared 429/Quota cooldown not yet acknowledged by this thread."""
+    with _LLM_RATE_LIMIT_LOCK:
+        cooldown_until = _LLM_COOLDOWN_UNTIL
+        ack_until = getattr(_THREAD_LOCAL_RATE_LIMIT, "cooldown_ack_until", 0.0)
+        now = time.monotonic()
+        if cooldown_until <= now or ack_until >= cooldown_until:
+            return cooldown_until
+        remaining = min(cooldown_until - now, 10.0)
+    if remaining > 0.0:
+        time.sleep(remaining)
+    _THREAD_LOCAL_RATE_LIMIT.cooldown_ack_until = cooldown_until
+    return cooldown_until
+
+
+def _record_llm_cooldown(cooldown_sec: float) -> None:
+    """Updates the shared cross-thread cooldown window after a 429/Quota error."""
+    global _LLM_COOLDOWN_UNTIL
+    bounded = max(0.0, min(float(cooldown_sec), 10.0))
+    with _LLM_RATE_LIMIT_LOCK:
+        target = time.monotonic() + bounded
+        if target > _LLM_COOLDOWN_UNTIL:
+            _LLM_COOLDOWN_UNTIL = target
+        _THREAD_LOCAL_RATE_LIMIT.cooldown_ack_until = _LLM_COOLDOWN_UNTIL
+
+
+def _clear_llm_cooldown(seen_cooldown: float) -> None:
+    """Clears shared cooldown after a successful LLM response unless a newer cooldown was set."""
+    global _LLM_COOLDOWN_UNTIL
+    with _LLM_RATE_LIMIT_LOCK:
+        if _LLM_COOLDOWN_UNTIL <= seen_cooldown:
+            _LLM_COOLDOWN_UNTIL = 0.0
+
+
+def _pace_llm_request(min_interval: Optional[float] = None) -> None:
+    """Enforces lightweight thread-safe minimum inter-request pacing across LLM worker calls."""
+    global _LLM_LAST_REQUEST_AT
+    interval = _LLM_MIN_REQUEST_INTERVAL_SEC if min_interval is None else max(0.0, float(min_interval))
+    if interval <= 0.0:
+        return
+    with _LLM_RATE_LIMIT_LOCK:
+        now = time.monotonic()
+        wait_sec = (_LLM_LAST_REQUEST_AT + interval) - now
+        if wait_sec > 0.0:
+            wait_sec = min(wait_sec, 2.0)
+            _LLM_LAST_REQUEST_AT = now + wait_sec
+        else:
+            _LLM_LAST_REQUEST_AT = now
+            wait_sec = 0.0
+    if wait_sec > 0.0:
+        time.sleep(wait_sec)
 
 def get_thread_genai_client(api_key: str) -> Any:
     """Thread-local GenAI client to eliminate per-attempt client instantiation overhead."""
@@ -368,6 +470,68 @@ def safe_requests_get(url: str, headers: dict, timeout: Any = (1.5, 2.5), max_re
 
     return None
 
+def _normalize_html_charset(charset: str) -> str:
+    """Maps WHATWG ISO-8859-1 aliases to cp1252 so Windows-1252 smart quotes decode without C1 controls."""
+    norm = (charset or "").strip().lower()
+    if norm in ("iso-8859-1", "iso8859-1", "latin-1", "latin1", "l1", "csisolatin1"):
+        return "cp1252"
+    return (charset or "").strip()
+
+
+def _decode_html_bytes(
+    content_bytes: bytes,
+    content_type: str = "",
+    resp_encoding: Optional[str] = None,
+) -> str:
+    """
+    Decodes raw HTTP response bytes to text without falling into requests' ISO-8859-1
+    fallback mojibake (e.g. 'Â·') when Content-Type omits an explicit charset.
+    Honors HTTP Content-Type charset, then HTML <meta charset=...>, then UTF-8/WHATWG cp1252 fallback.
+    """
+    if not content_bytes:
+        return ""
+
+    charset_match = re.search(r'charset\s*=\s*["\']?([A-Za-z0-9._-]+)', content_type or "", re.IGNORECASE)
+    if charset_match:
+        declared = _normalize_html_charset(charset_match.group(1))
+        try:
+            return content_bytes.decode(declared, errors="replace")
+        except LookupError:
+            pass
+
+    meta_match = re.search(
+        rb'<meta[^>]+charset\s*=\s*["\']?\s*([A-Za-z0-9._-]+)',
+        content_bytes[:4096],
+        re.IGNORECASE,
+    )
+    if meta_match:
+        meta_charset = _normalize_html_charset(meta_match.group(1).decode("ascii", errors="ignore"))
+        if meta_charset:
+            try:
+                return content_bytes.decode(meta_charset, errors="replace")
+            except LookupError:
+                pass
+
+    enc_norm = (resp_encoding or "").strip().lower()
+    if not enc_norm or enc_norm in ("iso-8859-1", "iso8859-1", "latin-1", "latin1", "l1", "csisolatin1"):
+        try:
+            return content_bytes.decode("utf-8")
+        except UnicodeDecodeError as exc:
+            # Handle trailing multi-byte sequence truncated at the 500 KB stream cap
+            if exc.start >= max(0, len(content_bytes) - 4) and exc.end == len(content_bytes):
+                return content_bytes.decode("utf-8", errors="replace")
+            fallback_enc = _normalize_html_charset(resp_encoding or "cp1252")
+            try:
+                return content_bytes.decode(fallback_enc, errors="replace")
+            except LookupError:
+                return content_bytes.decode("utf-8", errors="replace")
+
+    try:
+        return content_bytes.decode(_normalize_html_charset(resp_encoding or "utf-8"), errors="replace")
+    except LookupError:
+        return content_bytes.decode("utf-8", errors="replace")
+
+
 def _raw_scrape_url(target_url: str, timeout: Any = (1.5, 2.5), max_redirects: int = 2) -> Dict[str, str]:
     """Helper to scrape title and full text paragraphs from a single URL with Hop-by-Hop SSRF protection."""
     if not target_url or not HAS_SCRAPER:
@@ -388,13 +552,23 @@ def _raw_scrape_url(target_url: str, timeout: Any = (1.5, 2.5), max_redirects: i
 
             content_bytes = b""
             for chunk in resp.iter_content(chunk_size=10240):
+                if isinstance(chunk, str):
+                    chunk = chunk.encode("utf-8", errors="replace")
                 content_bytes += chunk
                 if len(content_bytes) > 512000: # 500 KB limit
                     break
-            
-            html_content = content_bytes.decode(resp.encoding or 'utf-8', errors='ignore')
+
+            html_content = _decode_html_bytes(
+                content_bytes,
+                content_type=resp.headers.get("Content-Type", ""),
+                resp_encoding=getattr(resp, "encoding", None),
+            )
             soup = BeautifulSoup(html_content, 'html.parser')
-            html_title = soup.title.string.strip() if soup.title and soup.title.string else ""
+            html_title = (
+                soup.title.string.strip()
+                if soup.title and soup.title.string
+                else (soup.title.get_text().strip() if soup.title else "")
+            )
             
             for tag in soup(["script", "style", "nav", "header", "footer", "aside"]):
                 tag.extract()
@@ -482,7 +656,7 @@ def stage2_binary_gatekeeper(title: str, text: str, api_key: str) -> Dict[str, A
     """STAGE 2: Dedicated single-focus LLM Gatekeeper for Incident vs False Positive Rejection (Gemma Primary)."""
     global _WORKING_MODEL_STAGE2
     if not api_key:
-        return {"is_ai_incident": False, "confidence": 0.0, "rejection_reason": "No Gemini API Key provided"}
+        return {"is_ai_incident": False, "confidence": 0.0, "rejection_reason": "No Gemini API Key provided", "is_error": True}
 
     clean_title = sanitize_text_for_llm(title, max_chars=300)
     clean_text = sanitize_text_for_llm(text, max_chars=4000)
@@ -510,9 +684,12 @@ ARTICLE TEXT:
         candidate_models.remove(active_model)
         candidate_models.insert(0, active_model)
 
+    last_error = "google-genai SDK unavailable" if not HAS_GENAI else ""
+
     for model_name in candidate_models:
         if HAS_GENAI:
             for attempt in range(3):
+                seen_cooldown = _wait_for_llm_cooldown()
                 try:
                     from google.genai import types
                     client = get_thread_genai_client(api_key)
@@ -538,6 +715,14 @@ ARTICLE TEXT:
                         data = json.loads(text_clean.strip())
                         if isinstance(data, list) and len(data) > 0 and isinstance(data[0], dict):
                             data = data[0]
+                        if not isinstance(data, dict):
+                            last_error = _format_concise_llm_error(
+                                f"Invalid JSON payload ({type(data).__name__})",
+                                model_name=model_name,
+                                api_key=api_key,
+                            )
+                            break
+                        _clear_llm_cooldown(seen_cooldown)
                         with _WORKING_MODEL_LOCK:
                             _WORKING_MODEL_STAGE2 = model_name
                         return {
@@ -545,20 +730,44 @@ ARTICLE TEXT:
                             "confidence": float(data.get("confidence", 0.9)),
                             "rejection_reason": str(data.get("rejection_reason", ""))
                         }
+                    last_error = _format_concise_llm_error(
+                        "Empty response text from model",
+                        model_name=model_name,
+                        api_key=api_key,
+                    )
+                    break
                 except Exception as err:
                     err_str = str(err)
-                    if any(code in err_str for code in ("429", "RESOURCE_EXHAUSTED", "Quota")):
+                    last_error = _format_concise_llm_error(err, model_name=model_name, api_key=api_key)
+                    if _is_rate_limit_error(err_str):
                         sleep_sec = (1.5 ** attempt) + random.uniform(0.5, 1.5)
+                        _record_llm_cooldown(sleep_sec)
                         time.sleep(sleep_sec)
                         continue
                     break
 
-    return {"is_ai_incident": False, "confidence": 0.0, "rejection_reason": "LLM Gatekeeper execution error"}
+    reason_suffix = f" ({last_error})" if last_error else ""
+    return {
+        "is_ai_incident": False,
+        "confidence": 0.0,
+        "rejection_reason": f"LLM Gatekeeper execution error{reason_suffix}",
+        "is_error": True,
+    }
 
-def stage3_extract_taxonomy(title: str, text: str, api_key: str) -> Optional[Dict[str, Any]]:
+def stage3_extract_taxonomy(
+    title: str,
+    text: str,
+    api_key: str,
+    error_out: Optional[List[str]] = None,
+) -> Optional[Dict[str, Any]]:
     """STAGE 3: Deep Taxonomy and Financial Damage Extractor (Gemini Primary, Gemma Fallback)."""
     global _WORKING_MODEL_STAGE3
+    _THREAD_LOCAL_RATE_LIMIT.last_stage3_error = ""
     if not api_key:
+        err_msg = "Missing GEMINI_API_KEY"
+        _THREAD_LOCAL_RATE_LIMIT.last_stage3_error = err_msg
+        if error_out is not None:
+            error_out.append(err_msg)
         return None
 
     clean_title = sanitize_text_for_llm(title, max_chars=300)
@@ -587,9 +796,12 @@ ARTICLE FULL TEXT:
         candidate_models.remove(active_model)
         candidate_models.insert(0, active_model)
 
+    last_error = "google-genai SDK unavailable" if not HAS_GENAI else ""
+
     for model_name in candidate_models:
         if HAS_GENAI:
             for attempt in range(3):
+                seen_cooldown = _wait_for_llm_cooldown()
                 try:
                     from google.genai import types
                     client = get_thread_genai_client(api_key)
@@ -612,17 +824,40 @@ ARTICLE FULL TEXT:
                         if text_clean.endswith("```"):
                             text_clean = text_clean[:-3]
                         data = json.loads(text_clean.strip())
+                        if isinstance(data, list) and len(data) > 0 and isinstance(data[0], dict):
+                            data = data[0]
+                        if not data or not isinstance(data, dict):
+                            last_error = _format_concise_llm_error(
+                                f"Invalid or empty JSON payload ({type(data).__name__})",
+                                model_name=model_name,
+                                api_key=api_key,
+                            )
+                            break
+                        _clear_llm_cooldown(seen_cooldown)
+                        _THREAD_LOCAL_RATE_LIMIT.last_stage3_error = ""
                         with _WORKING_MODEL_LOCK:
                             _WORKING_MODEL_STAGE3 = model_name
                         return data
+                    last_error = _format_concise_llm_error(
+                        "Empty response text from model",
+                        model_name=model_name,
+                        api_key=api_key,
+                    )
+                    break
                 except Exception as err:
                     err_str = str(err)
-                    if any(code in err_str for code in ("429", "RESOURCE_EXHAUSTED", "Quota")):
+                    last_error = _format_concise_llm_error(err, model_name=model_name, api_key=api_key)
+                    if _is_rate_limit_error(err_str):
                         sleep_sec = (1.5 ** attempt) + random.uniform(0.5, 1.5)
+                        _record_llm_cooldown(sleep_sec)
                         time.sleep(sleep_sec)
                         continue
                     break
 
+    final_reason = last_error or "All Stage 3 candidate models failed"
+    _THREAD_LOCAL_RATE_LIMIT.last_stage3_error = final_reason
+    if error_out is not None:
+        error_out.append(final_reason)
     return None
 
 def _build_fallback_article_text(article: Dict[str, Any]) -> str:
@@ -644,6 +879,9 @@ def _build_fallback_article_text(article: Dict[str, Any]) -> str:
 
 def process_article_3stage_pipeline(article: Dict[str, Any], api_key: str) -> Optional[Dict[str, Any]]:
     """Executes the full 3-Stage Ingestion Pipeline on a candidate article."""
+    _THREAD_LOCAL_RATE_LIMIT.last_stage3_error = ""
+    _THREAD_LOCAL_RATE_LIMIT.last_pipeline_outcome = None
+
     if "scraped_text" in article or "scraped_title" in article or article.get("pre_scraped_text"):
         real_title = article.get("scraped_title") or article.get("title", "")
         real_text = (
@@ -665,19 +903,40 @@ def process_article_3stage_pipeline(article: Dict[str, Any], api_key: str) -> Op
             real_text = fallback_text
 
     if not real_title and not real_text:
+        _THREAD_LOCAL_RATE_LIMIT.last_pipeline_outcome = "stage2_rejected"
         return None
 
     # STAGE 2: BINARY GATEKEEPER
+    _pace_llm_request()
     gatekeeper_result = stage2_binary_gatekeeper(real_title, real_text, api_key)
     if not gatekeeper_result.get("is_ai_incident"):
-        print(f"  [STAGE 2 REJECTED] '{real_title[:45]}...' Reason: {gatekeeper_result.get('rejection_reason')}")
+        reason = str(gatekeeper_result.get("rejection_reason") or "")
+        is_s2_err = bool(gatekeeper_result.get("is_error")) or reason.startswith(
+            ("LLM Gatekeeper execution error", "No Gemini API Key provided")
+        )
+        _THREAD_LOCAL_RATE_LIMIT.last_pipeline_outcome = "stage2_errors" if is_s2_err else "stage2_rejected"
+        print(f"  [STAGE 2 REJECTED] '{real_title[:45]}...' Reason: {reason}")
         return None
 
     # STAGE 3: DEEP TAXONOMY & FINANCIAL DAMAGE EXTRACTION
-    data = stage3_extract_taxonomy(real_title, real_text, api_key)
+    _pace_llm_request()
+    try:
+        data = stage3_extract_taxonomy(real_title, real_text, api_key)
+    except Exception as stage3_exc:
+        reason = _format_concise_llm_error(stage3_exc, api_key=api_key)
+        _THREAD_LOCAL_RATE_LIMIT.last_pipeline_outcome = "stage3_failed"
+        print(f"  [STAGE 3 FAILED] '{(real_title or '')[:45]}...' Reason: {reason}")
+        return None
     if isinstance(data, list) and len(data) > 0 and isinstance(data[0], dict):
         data = data[0]
     if not data or not isinstance(data, dict):
+        reason = getattr(_THREAD_LOCAL_RATE_LIMIT, "last_stage3_error", "") or (
+            f"empty or invalid taxonomy payload ({type(data).__name__})"
+            if data is not None
+            else "Stage 3 returned None"
+        )
+        _THREAD_LOCAL_RATE_LIMIT.last_pipeline_outcome = "stage3_failed"
+        print(f"  [STAGE 3 FAILED] '{(real_title or '')[:45]}...' Reason: {reason}")
         return None
 
     data["source_urls"] = [article["link"]]
@@ -701,8 +960,9 @@ def process_article_3stage_pipeline(article: Dict[str, Any], api_key: str) -> Op
     data["date"] = article_pub_date
     if not data.get("alleged_incident_date"):
         data.pop("alleged_incident_date", None)
-        
-    print(f"  [STAGE 3 PASSED & ENRICHED] '{data.get('title')[:50]}...'")
+
+    _THREAD_LOCAL_RATE_LIMIT.last_pipeline_outcome = "passed"
+    print(f"  [STAGE 3 PASSED & ENRICHED] '{(data.get('title') or real_title or '')[:50]}...'")
     return data
 
 
@@ -827,12 +1087,22 @@ def _format_bounded_rss_subquery(
             return sub_query[:max_base_chars]
 
 
+def _record_gnews_error(err_msg: str, query: str, error_out: Optional[List[str]] = None) -> None:
+    """Records and logs a concise Google News RSS failure for circuit-breaker visibility."""
+    _THREAD_LOCAL_GNEWS_ERROR.last_error = err_msg
+    if error_out is not None:
+        error_out.append(err_msg)
+    print(f"  [GOOGLE NEWS WARN] Query failed ({err_msg}): {query[:80]}")
+
+
 def fetch_google_news(
     query: str,
     max_items: int = 12,
     recency_days: Optional[int] = None,
+    error_out: Optional[List[str]] = None,
 ) -> List[Dict[str, Any]]:
     """Fetches candidate articles from Google News RSS feed, optionally bounded by recency_days."""
+    _THREAD_LOCAL_GNEWS_ERROR.last_error = None
     effective_query = (query or "").strip()
     if recency_days is not None and int(recency_days) > 0 and "when:" not in effective_query.lower():
         when_suffix = f" when:{int(recency_days)}d"
@@ -849,6 +1119,7 @@ def fetch_google_news(
         with urllib.request.urlopen(req, timeout=8) as response:
             xml_data = response.read(1048576) # Max 1MB RSS XML
             if b'<!ENTITY' in xml_data or b'<!DOCTYPE' in xml_data:
+                _record_gnews_error("XXE/DOCTYPE payload rejected", effective_query, error_out)
                 return []
             root = ET.fromstring(xml_data)
             
@@ -876,8 +1147,16 @@ def fetch_google_news(
                     "description": description,
                     "source_type": "google_news_rss"
                 })
-    except Exception:
-        pass
+    except urllib.error.HTTPError as e:
+        _record_gnews_error(f"HTTP {e.code}: {e.reason}", effective_query, error_out)
+    except urllib.error.URLError as e:
+        _record_gnews_error(f"URLError: {e.reason}", effective_query, error_out)
+    except (TimeoutError, socket.timeout) as e:
+        _record_gnews_error(f"Timeout: {e}", effective_query, error_out)
+    except ET.ParseError as e:
+        _record_gnews_error(f"XMLParseError: {e}", effective_query, error_out)
+    except Exception as e:
+        _record_gnews_error(f"{type(e).__name__}: {str(e)[:120]}", effective_query, error_out)
     return articles
 
 
@@ -887,6 +1166,8 @@ def fetch_google_news_multilane(
     recency_days: Optional[int] = 7,
     known_urls: Optional[Set[str]] = None,
     known_titles: Optional[Set[str]] = None,
+    max_consecutive_errors: int = 5,
+    max_wall_clock_sec: float = 90.0,
 ) -> List[Dict[str, Any]]:
     """
     MULTI-LANE TOPIC-PARTITIONED GOOGLE NEWS RSS HARVESTER:
@@ -894,6 +1175,8 @@ def fetch_google_news_multilane(
     - Weaves learned dynamic keywords into early chunks and traverses (subject, incident)
       chunks in strided round-robin order across lanes to eliminate subject/lane starvation.
     - Filters already-known URLs/titles BEFORE counting toward lane/total caps.
+    - Trips a transport/parse circuit breaker after max_consecutive_errors consecutive failures
+      or max_wall_clock_sec elapsed to prevent multi-minute hangs.
     """
     lanes = _KW.get("rss", {}).get("lanes", {})
     if not lanes:
@@ -950,10 +1233,17 @@ def fetch_google_news_multilane(
     lane_keys = list(lanes.keys())
     lane_offsets = {k: 0 for k in lane_keys}
 
-    while len(collected_articles) < max_total_items:
+    attempted_queries = 0
+    failed_queries = 0
+    consecutive_errors = 0
+    last_error = ""
+    breaker_tripped = False
+    start_monotonic = time.monotonic()
+
+    while len(collected_articles) < max_total_items and not breaker_tripped:
         made_progress = False
         for lane_key in lane_keys:
-            if len(collected_articles) >= max_total_items:
+            if len(collected_articles) >= max_total_items or breaker_tripped:
                 break
             if len(lane_articles[lane_key]) >= max_per_lane:
                 continue
@@ -962,12 +1252,43 @@ def fetch_google_news_multilane(
             if idx >= len(pairs):
                 continue
 
+            if max_wall_clock_sec and max_wall_clock_sec > 0 and (time.monotonic() - start_monotonic) >= max_wall_clock_sec:
+                print(
+                    f"  [GOOGLE NEWS CIRCUIT BREAKER] Wall-clock cap ({max_wall_clock_sec:.1f}s) reached "
+                    f"after {attempted_queries} attempted queries ({failed_queries} failed). Last error: {last_error or 'none'}"
+                )
+                breaker_tripped = True
+                break
+
             made_progress = True
             s_c, i_c = pairs[idx]
             lane_offsets[lane_key] = idx + 1
 
             sub_query = _format_bounded_rss_subquery(s_c, i_c, max_base_chars=max_base_chars)
-            results = fetch_google_news(sub_query, max_items=5, recency_days=recency_days)
+            attempted_queries += 1
+            _THREAD_LOCAL_GNEWS_ERROR.last_error = None
+            query_err = None
+            try:
+                results = fetch_google_news(sub_query, max_items=5, recency_days=recency_days)
+                query_err = getattr(_THREAD_LOCAL_GNEWS_ERROR, "last_error", None)
+            except Exception as exc:
+                results = []
+                query_err = f"{type(exc).__name__}: {str(exc)[:120]}"
+
+            if query_err:
+                failed_queries += 1
+                consecutive_errors += 1
+                last_error = query_err
+                if max_consecutive_errors > 0 and consecutive_errors >= max_consecutive_errors:
+                    print(
+                        f"  [GOOGLE NEWS CIRCUIT BREAKER] Tripped after {consecutive_errors} consecutive errors "
+                        f"({attempted_queries} attempted, {failed_queries} failed). Last error: {last_error}"
+                    )
+                    breaker_tripped = True
+                    break
+                continue
+
+            consecutive_errors = 0
 
             added_this_query = 0
             for a in results:
@@ -1160,7 +1481,17 @@ def fetch_arxiv(max_items: int = 15) -> List[Dict[str, Any]]:
             html_text = ""
             resp = safe_requests_get(recent_url, headers=headers, timeout=10, max_redirects=2)
             if resp and getattr(resp, "status_code", None) == 200:
-                html_text = resp.text
+                resp_content = getattr(resp, "content", None)
+                if isinstance(resp_content, bytes) and resp_content:
+                    resp_headers = getattr(resp, "headers", None)
+                    ct = resp_headers.get("Content-Type", "") if hasattr(resp_headers, "get") else ""
+                    html_text = _decode_html_bytes(
+                        resp_content,
+                        content_type=ct,
+                        resp_encoding=getattr(resp, "encoding", None),
+                    )
+                else:
+                    html_text = resp.text
             else:
                 try:
                     req = urllib.request.Request(recent_url, headers=headers)
@@ -1212,7 +1543,9 @@ def fetch_arxiv(max_items: int = 15) -> List[Dict[str, Any]]:
                         "pub_date_clean": datetime.now().strftime("%Y-%m-%d"),
                         "description": desc or f"{title}. Subjects: {subj_text}",
                         "source_type": "arxiv",
-                        "cat": cat
+                        "cat": cat,
+                        "_raw_title": title,
+                        "_subjects": subj_text,
                     })
 
         # Round-robin fair interleaving across categories up to max_items
@@ -1230,30 +1563,74 @@ def fetch_arxiv(max_items: int = 15) -> List[Dict[str, Any]]:
                 break
             idx += 1
 
-        # Enrich descriptions with full abstract from /abs/<id>
+        # Enrich descriptions with full abstract from /abs/<id> and populate pre_scraped_text
         for paper in selected:
-            if paper.get("description") and len(paper["description"]) > 100 and "Subjects:" not in paper["description"]:
-                continue
-            abs_url = paper["link"]
-            try:
-                abs_resp = safe_requests_get(abs_url, headers=headers, timeout=4, max_redirects=2)
-                abs_html = abs_resp.text if abs_resp and getattr(abs_resp, "status_code", None) == 200 else ""
-                if not abs_html:
-                    req = urllib.request.Request(abs_url, headers=headers)
-                    with urllib.request.urlopen(req, timeout=4) as url_resp:
-                        raw = url_resp.read()
-                        abs_html = raw.decode("utf-8", errors="replace") if isinstance(raw, bytes) else str(raw)
-                if abs_html:
-                    abs_soup = BeautifulSoup(abs_html, "html.parser")
-                    abs_p = abs_soup.find("blockquote", class_="abstract")
-                    if abs_p:
-                        full_abs = re.sub(r'\s+', ' ', abs_p.text.replace("Abstract:", "")).strip()
-                        if full_abs:
-                            paper["description"] = full_abs
-            except Exception:
-                pass
-            if "cat" in paper:
-                del paper["cat"]
+            needs_abs_enrich = (
+                not paper.get("description")
+                or len(paper["description"]) <= 100
+                or "Subjects:" in paper["description"]
+            )
+            if needs_abs_enrich:
+                abs_url = paper["link"]
+                try:
+                    abs_resp = safe_requests_get(abs_url, headers=headers, timeout=4, max_redirects=2)
+                    abs_html = ""
+                    if abs_resp and getattr(abs_resp, "status_code", None) == 200:
+                        abs_content = getattr(abs_resp, "content", None)
+                        if isinstance(abs_content, bytes) and abs_content:
+                            abs_headers = getattr(abs_resp, "headers", None)
+                            abs_ct = abs_headers.get("Content-Type", "") if hasattr(abs_headers, "get") else ""
+                            abs_html = _decode_html_bytes(
+                                abs_content,
+                                content_type=abs_ct,
+                                resp_encoding=getattr(abs_resp, "encoding", None),
+                            )
+                        else:
+                            abs_html = abs_resp.text
+                    if not abs_html:
+                        req = urllib.request.Request(abs_url, headers=headers)
+                        with urllib.request.urlopen(req, timeout=4) as url_resp:
+                            raw = url_resp.read()
+                            abs_html = raw.decode("utf-8", errors="replace") if isinstance(raw, bytes) else str(raw)
+                    if abs_html:
+                        abs_soup = BeautifulSoup(abs_html, "html.parser")
+                        abs_p = abs_soup.find("blockquote", class_="abstract")
+                        if abs_p:
+                            full_abs = re.sub(r'\s+', ' ', abs_p.text.replace("Abstract:", "")).strip()
+                            if full_abs:
+                                paper["description"] = full_abs
+                        if not paper.get("_subjects"):
+                            subj_td = abs_soup.find("td", class_="subjects")
+                            if subj_td:
+                                paper["_subjects"] = re.sub(r'\s+', ' ', subj_td.get_text()).strip()
+                except Exception:
+                    pass
+
+            clean_title = (
+                paper.pop("_raw_title", "").strip()
+                or re.sub(r'^\[ArXiv\]\s*', '', str(paper.get("title") or "")).strip()
+            )
+            subjects_val = paper.pop("_subjects", "").strip()
+            paper.pop("cat", None)
+
+            abstract_val = str(paper.get("description") or "").strip()
+            if clean_title and abstract_val.startswith(f"{clean_title}. Subjects:"):
+                abstract_val = ""
+
+            pre_parts: List[str] = []
+            if clean_title:
+                pre_parts.append(f"Title: {clean_title}")
+            if subjects_val:
+                if subjects_val.lower().startswith("subjects:"):
+                    pre_parts.append(subjects_val)
+                else:
+                    pre_parts.append(f"Subjects: {subjects_val}")
+            if abstract_val:
+                pre_parts.append(f"Abstract: {abstract_val}")
+
+            pre_scraped = "\n".join(pre_parts).strip()
+            if pre_scraped:
+                paper["pre_scraped_text"] = pre_scraped
 
         articles = selected
         print(f"--> ArXiv Multi-Category Recent Harvester fetched {len(articles)} candidate research papers.")
@@ -1600,7 +1977,7 @@ def batch_scrape_candidates(candidates: List[Dict[str, Any]], max_workers: int =
 def process_candidates_concurrently(
     candidates: List[Dict[str, Any]], 
     api_key: str, 
-    max_workers: int = 4
+    max_workers: int = 2
 ) -> List[Dict[str, Any]]:
     """Evaluates candidates through Stage 2 & Stage 3 concurrently with error isolation."""
     if not candidates:
@@ -1608,20 +1985,52 @@ def process_candidates_concurrently(
 
     workers = min(max_workers, max(1, len(candidates)))
     new_incidents = []
+    counts = {
+        "passed": 0,
+        "stage2_rejected": 0,
+        "stage2_errors": 0,
+        "stage3_failed": 0,
+        "other_dropped": 0,
+    }
+
+    def _run_single(cand: Dict[str, Any]) -> Tuple[Optional[Dict[str, Any]], str]:
+        _THREAD_LOCAL_RATE_LIMIT.last_pipeline_outcome = None
+        result = process_article_3stage_pipeline(cand, api_key)
+        outcome = getattr(_THREAD_LOCAL_RATE_LIMIT, "last_pipeline_outcome", None)
+        if not outcome:
+            outcome = "passed" if result else "other_dropped"
+        return result, outcome
+
     with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as executor:
         future_to_cand = {
-            executor.submit(process_article_3stage_pipeline, cand, api_key): cand
+            executor.submit(_run_single, cand): cand
             for cand in candidates
         }
         for future in concurrent.futures.as_completed(future_to_cand):
             cand = future_to_cand[future]
             try:
-                result = future.result()
+                result, outcome = future.result()
+                if outcome in counts:
+                    counts[outcome] += 1
+                else:
+                    counts["other_dropped"] += 1
                 if result:
                     new_incidents.append(result)
             except Exception as e:
-                print(f"  [ERROR] Pipeline failed on candidate '{cand.get('title', '')[:40]}': {e}")
+                counts["other_dropped"] += 1
+                print(
+                    f"  [ERROR] Pipeline failed on candidate '{cand.get('title', '')[:40]}': "
+                    f"{_format_concise_llm_error(e, api_key=api_key)}"
+                )
 
+    summary_msg = (
+        f"  [STAGE 2/3 SUMMARY] Total: {len(candidates)} | Passed: {counts['passed']} | "
+        f"Stage 2 Rejected: {counts['stage2_rejected']} | Stage 2 Errors: {counts['stage2_errors']} | "
+        f"Stage 3 Failed: {counts['stage3_failed']}"
+    )
+    if counts["other_dropped"] > 0:
+        summary_msg += f" | Pipeline Errors: {counts['other_dropped']}"
+    print(summary_msg)
     return new_incidents
 
 def run_ingestion():
@@ -1678,11 +2087,11 @@ def run_ingestion():
 
     # STAGE 2 & 3: CONCURRENT GATEKEEPER & TAXONOMY EXTRACTION
     print("\n---> STAGE 2 & STAGE 3: RUNNING CONCURRENT LLM GATEKEEPER & TAXONOMY EXTRACTION...")
-    concurrency_env = os.environ.get("LLM_WORKER_CONCURRENCY", "4")
+    concurrency_env = os.environ.get("LLM_WORKER_CONCURRENCY", "2")
     try:
-        max_llm_workers = int(concurrency_env)
+        max_llm_workers = max(1, int(concurrency_env))
     except ValueError:
-        max_llm_workers = 4
+        max_llm_workers = 2
 
     new_incidents = process_candidates_concurrently(candidates, api_key=api_key, max_workers=max_llm_workers)
     print(f"\nIngestion Complete: {len(new_incidents)} validated incidents passed all 3 stages.")
