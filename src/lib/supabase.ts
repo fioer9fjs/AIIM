@@ -17,20 +17,33 @@ export const supabase = isSupabaseConfigured
  * SECURITY & PERFORMANCE FIX: Explicitly selects lightweight UI columns,
  * leaving raw article full_text protected inside PostgreSQL.
  */
+const SUPABASE_PAGE_SIZE = 1000;
+
 export async function fetchIncidentsFromSupabase(): Promise<AIIncident[]> {
   if (!supabase) return [];
 
-  const { data, error } = await supabase
-    .from('incidents')
-    .select('incident_id, title, summary, date, verification_status, severity, source_type, financial_damage_usd, taxonomy, confidence_scores, geographic_scope, affected_parties, source_urls, related_incidents')
-    .order('date', { ascending: false });
+  const allRows: Record<string, any>[] = [];
+  for (let from = 0; ; from += SUPABASE_PAGE_SIZE) {
+    const to = from + SUPABASE_PAGE_SIZE - 1;
+    const { data, error } = await supabase
+      .from('incidents')
+      .select('incident_id, title, summary, date, verification_status, severity, source_type, financial_damage_usd, taxonomy, confidence_scores, geographic_scope, affected_parties, source_urls, related_incidents')
+      .order('date', { ascending: false })
+      .order('incident_id', { ascending: true })
+      .range(from, to);
 
-  if (error || !data) {
-    console.error('Error fetching incidents from Supabase:', error);
-    return [];
+    if (error || !data) {
+      console.error('Error fetching incidents from Supabase:', error);
+      return [];
+    }
+
+    allRows.push(...data);
+    if (data.length < SUPABASE_PAGE_SIZE) {
+      break;
+    }
   }
 
-  return data.map((row) => ({
+  return allRows.map((row) => ({
     incident_id: row.incident_id,
     title: row.title,
     summary: row.summary,
@@ -82,16 +95,27 @@ export async function fetchIncidentsFromSupabase(): Promise<AIIncident[]> {
 export async function fetchEdgesFromSupabase(): Promise<GraphEdge[]> {
   if (!supabase) return [];
 
-  const { data, error } = await supabase
-    .from('edges')
-    .select('edge_id, source_id, target_id, relation_type, description, confidence');
+  const allRows: Record<string, any>[] = [];
+  for (let from = 0; ; from += SUPABASE_PAGE_SIZE) {
+    const to = from + SUPABASE_PAGE_SIZE - 1;
+    const { data, error } = await supabase
+      .from('edges')
+      .select('edge_id, source_id, target_id, relation_type, description, confidence')
+      .order('edge_id', { ascending: true })
+      .range(from, to);
 
-  if (error || !data) {
-    console.error('Error fetching Knowledge Graph edges from Supabase:', error);
-    return [];
+    if (error || !data) {
+      console.error('Error fetching Knowledge Graph edges from Supabase:', error);
+      return [];
+    }
+
+    allRows.push(...data);
+    if (data.length < SUPABASE_PAGE_SIZE) {
+      break;
+    }
   }
 
-  return data.map((row) => ({
+  return allRows.map((row) => ({
     edge_id: row.edge_id,
     source_id: row.source_id,
     target_id: row.target_id,

@@ -24,7 +24,9 @@ from scripts.dedup_engine import (
     consolidate_dataset_hybrid,
     verify_candidate_pair_llm,
     extract_distinct_entity_tokens,
+    ensure_unique_incident_ids,
 )
+import scripts.llm_gateway as llm_gateway
 
 
 class TestUnionFind(unittest.TestCase):
@@ -616,6 +618,12 @@ class TestLLMVerificationAndEventChain(unittest.TestCase):
     Unit Tests for Stage 4 LLM-assisted verification and temporal milestone extraction.
     """
 
+    def setUp(self):
+        llm_gateway.reset_llm_model_health()
+
+    def tearDown(self):
+        llm_gateway.reset_llm_model_health()
+
     def test_verify_candidate_pair_llm_aborts_cleanly_without_api_key(self):
         # --- ARRANGE ---
         inc1 = {"title": "Incident A", "summary": "Summary A"}
@@ -753,6 +761,109 @@ class TestHybridConsolidationAndCollisionShield(unittest.TestCase):
         self.assertEqual(len(canonical["source_urls"]), 3, "All unique source URLs must be preserved.")
         self.assertIn("timeline", canonical)
         self.assertEqual(len(canonical["timeline"]), 3, "Timeline must capture all 3 historical milestones.")
+
+
+class TestIncidentIdUniquenessAndSharedBreaker(unittest.TestCase):
+    def setUp(self):
+        llm_gateway.reset_llm_model_health()
+
+    def tearDown(self):
+        llm_gateway.reset_llm_model_health()
+
+    def test_ensure_unique_incident_ids_preserves_first_and_avoids_downstream_collision(self):
+        records = [
+            {"incident_id": "INC-20261023-001", "date": "2026-10-23", "title": "First"},
+            {"incident_id": "INC-20261023-001", "date": "2026-10-23", "title": "Duplicate colliding ID"},
+            {"incident_id": "", "date": "2026-10-24", "title": "Missing ID"},
+            {"incident_id": "INC-20261025-005", "date": "2026-10-25", "title": "Existing high ID"},
+        ]
+
+        repaired, count = ensure_unique_incident_ids(records)
+
+        self.assertEqual(count, 2)
+        ids = [r["incident_id"] for r in repaired]
+        self.assertEqual(len(ids), len(set(ids)))
+        self.assertEqual(ids[0], "INC-20261023-001")
+        self.assertEqual(ids[1], "INC-20261023-006")
+        self.assertEqual(ids[2], "INC-20261024-007")
+        self.assertEqual(ids[3], "INC-20261025-005")
+
+    def test_consolidate_new_against_existing_uses_max_seq_and_guards_collision(self):
+        existing = [
+            {
+                "incident_id": "INC-20261001-010",
+                "title": "Existing high sequence incident Alpha",
+                "date": "2026-10-01",
+                "summary": "Cloud billing spike from runaway agent.",
+                "affected_parties": ["Acme Cloud"],
+                "source_urls": ["https://news.example.com/alpha"],
+            }
+        ]
+        new_incidents = [
+            {
+                "title": "Brand new autonomous warehouse fork truck incident Beta",
+                "date": "2026-10-02",
+                "summary": "Forklift vision model misclassified pallet rack.",
+                "affected_parties": ["Beta Logistics"],
+                "source_urls": ["https://news.example.com/beta"],
+            },
+            {
+                "incident_id": "INC-20261001-010",
+                "title": "Novel medical chatbot triage misrouting incident Gamma",
+                "date": "2026-10-03",
+                "summary": "Triage bot dropped urgent symptom flags.",
+                "affected_parties": ["Gamma Health"],
+                "source_urls": ["https://news.example.com/gamma"],
+            },
+        ]
+
+        result = consolidate_new_against_existing(new_incidents, existing, api_key="")
+
+        self.assertEqual(len(result), 3)
+        ids = [r["incident_id"] for r in result]
+        self.assertEqual(len(ids), len(set(ids)))
+        # len(existing) == 1, but max_seq == 10 so novel IDs must start at 011/012.
+        self.assertEqual(ids[0], "INC-20261001-010")
+        self.assertEqual(ids[1], "INC-20261002-011")
+        self.assertEqual(ids[2], "INC-20261003-012")
+
+    @patch("scripts.dedup_engine.genai.Client")
+    def test_verify_candidate_pair_llm_skips_open_primary_model_via_gateway_breaker(self, mock_client_cls):
+        from scripts.dedup_engine import PREFERRED_MODELS_DEDUP
+
+        primary_model = PREFERRED_MODELS_DEDUP[0]
+        fallback_model = PREFERRED_MODELS_DEDUP[1]
+        llm_gateway.record_model_failure(primary_model, "429 RESOURCE_EXHAUSTED", exhausted_retries=True)
+
+        called_models = []
+
+        def fake_generate_content(**kwargs):
+            called_models.append(kwargs.get("model"))
+            resp = MagicMock()
+            resp.text = json.dumps({
+                "is_same_incident": True,
+                "confidence": 0.92,
+                "evolution_type": "new_milestone",
+                "milestone_phase": "investigation",
+                "summary_delta": "Added regulator inquiry update.",
+                "reasoning": "Matches primary incident report.",
+            })
+            return resp
+
+        mock_client = MagicMock()
+        mock_client.models.generate_content.side_effect = fake_generate_content
+        mock_client_cls.return_value = mock_client
+
+        is_same, conf, _reason, milestone = verify_candidate_pair_llm(
+            {"title": "Incident Alpha", "date": "2026-10-01"},
+            {"title": "Incident Alpha Inquiry", "date": "2026-10-02"},
+            api_key="sb_secret_test_key",
+        )
+
+        self.assertTrue(is_same)
+        self.assertAlmostEqual(conf, 0.92)
+        self.assertEqual(milestone.get("milestone_phase"), "investigation")
+        self.assertEqual(called_models, [fallback_model])
 
 
 if __name__ == "__main__":

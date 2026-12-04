@@ -6,6 +6,10 @@ on:
     - cron: '0 2 * * *'
   workflow_dispatch: # Allows manual trigger from GitHub UI
 
+concurrency:
+  group: daily-ai-incident-ingest-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   ingest:
     runs-on: ubuntu-latest
@@ -56,5 +60,6 @@ jobs:
           git config --local user.email "action@github.com"
           git config --local user.name "GitHub Action Bot"
           git add src/data/ config/dynamic_keywords.json
+          if [ -f config/seen_urls_cache.json ]; then git add config/seen_urls_cache.json; fi
           git status
-          git diff --staged --quiet || (git commit -m "auto: daily AI incident dataset update" && git push)
+          git diff --staged --quiet || (git commit -m "auto: daily AI incident dataset update" && git pull --rebase origin main && git push)

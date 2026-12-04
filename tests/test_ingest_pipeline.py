@@ -952,6 +952,7 @@ class TestPipelineReliabilityFixes(unittest.TestCase):
         ingest_mod._THREAD_LOCAL_RATE_LIMIT.last_stage3_error = ""
         ingest_mod._THREAD_LOCAL_RATE_LIMIT.last_pipeline_outcome = None
         ingest_mod._THREAD_LOCAL_GNEWS_ERROR.last_error = None
+        ingest_mod._LAST_STAGE2_REJECTED_URLS.clear()
 
     def tearDown(self):
         import scripts.ingest as ingest_mod
@@ -1731,6 +1732,170 @@ class TestPipelineReliabilityFixes(unittest.TestCase):
         # Case 3: Invalid STAGE23_MAX_WALL_CLOCK_SEC falls back safely to 1200.0
         _, cap_invalid = _invoke_with_env({"STAGE23_MAX_WALL_CLOCK_SEC": "not-a-float"})
         self.assertEqual(cap_invalid["max_wall_clock_sec"], 1200.0)
+
+
+class TestWave1BatchingCacheAndAtomicWrite(unittest.TestCase):
+    def setUp(self):
+        import scripts.ingest as ingest_mod
+
+        ingest_mod._reset_llm_model_health()
+        ingest_mod._LAST_STAGE2_REJECTED_URLS.clear()
+
+    def tearDown(self):
+        import scripts.ingest as ingest_mod
+
+        ingest_mod._reset_llm_model_health()
+        ingest_mod._LAST_STAGE2_REJECTED_URLS.clear()
+
+    def test_stage2_batch_gatekeeper_and_stage3_fast_path_skip(self):
+        import scripts.ingest as ingest_mod
+
+        candidates = [
+            {
+                "title": "Waymo Robotaxi Collision Forces Street Closure",
+                "link": "https://news.example.com/waymo-crash",
+                "summary": "An autonomous taxi collided with a utility pole in downtown San Francisco.",
+                "scraped_text": "An autonomous taxi operated by Waymo collided with a utility pole Tuesday, blocking traffic.",
+            },
+            {
+                "title": "Startup Launches New AI Note-Taking Feature",
+                "link": "https://news.example.com/startup-launch",
+                "summary": "A SaaS productivity startup announced a new meeting summarization tool.",
+                "scraped_text": "The startup launched its AI note-taking add-on for enterprise customers today.",
+            },
+        ]
+
+        gateway_payload = [
+            {"id": 0, "is_ai_incident": True, "rejection_reason": ""},
+            {"id": 1, "is_ai_incident": False, "rejection_reason": "Product announcement, not an AI failure."},
+        ]
+
+        with patch("scripts.ingest.llm_gateway.generate_json_with_fallback", return_value=(gateway_payload, "gemma-4-26b-a4b-it", "")) as mock_gw:
+            passed, rejected, err_count, deferred = ingest_mod.stage2_batch_gatekeeper(
+                candidates, api_key="fake-key", batch_size=8
+            )
+
+        mock_gw.assert_called_once()
+        self.assertEqual(len(passed), 1)
+        self.assertTrue(passed[0].get("_stage2_passed"))
+        self.assertEqual(len(rejected), 1)
+        self.assertEqual(rejected[0]["link"], "https://news.example.com/startup-launch")
+        self.assertEqual(err_count, 0)
+        self.assertEqual(deferred, 0)
+
+        with patch("scripts.ingest.stage2_binary_gatekeeper") as mock_single_s2, \
+             patch("scripts.ingest.stage3_extract_taxonomy", return_value={"title": "Waymo Crash", "severity": "medium", "taxonomy": {}, "date": "2026-12-01"}) as mock_s3:
+            enriched = ingest_mod.process_article_3stage_pipeline(passed[0], "fake-key")
+
+        mock_single_s2.assert_not_called()
+        mock_s3.assert_called_once()
+        self.assertIsNotNone(enriched)
+        self.assertEqual(enriched["title"], "Waymo Crash")
+
+    def test_stage2_batch_partial_fallback_and_api_errors_never_cached(self):
+        import scripts.ingest as ingest_mod
+
+        candidates = [
+            {
+                "title": "Hospital AI Triage Tool Misclassifies Patients",
+                "link": "https://news.example.com/hospital-triage",
+                "scraped_text": "Investigators found an emergency room AI triage model delayed care for acute cases.",
+            },
+            {
+                "title": "Autonomous Ferry Grounds During Harbor Trial",
+                "link": "https://news.example.com/ferry-grounding",
+                "scraped_text": "Software navigation fault caused the automated harbor ferry to run aground.",
+            },
+        ]
+
+        # Batch returns only id=0; id=1 must fall back to stage2_binary_gatekeeper.
+        partial_payload = [{"id": 0, "is_ai_incident": True, "rejection_reason": ""}]
+        with patch("scripts.ingest.llm_gateway.generate_json_with_fallback", return_value=(partial_payload, "gemma-4-26b-a4b-it", "")), \
+             patch("scripts.ingest.stage2_binary_gatekeeper", return_value={"is_ai_incident": False, "is_error": True, "rejection_reason": "LLM Gatekeeper execution error: 429"}) as mock_fallback:
+            passed, rejected, err_count, _deferred = ingest_mod.stage2_batch_gatekeeper(
+                candidates, api_key="fake-key", batch_size=8
+            )
+
+        mock_fallback.assert_called_once()
+        self.assertEqual(len(passed), 1)
+        # Transient 429 error in fallback must count as error and MUST NOT be added to rejected cache list.
+        self.assertEqual(err_count, 1)
+        self.assertEqual(rejected, [])
+
+        # Non-JSON gateway outage across concurrent run must leave _LAST_STAGE2_REJECTED_URLS empty.
+        with patch("scripts.ingest.llm_gateway.generate_json_with_fallback", return_value=(None, "", "429 RESOURCE_EXHAUSTED")):
+            res = ingest_mod.process_candidates_concurrently(candidates, api_key="fake-key", max_workers=1)
+        self.assertEqual(res, [])
+        self.assertEqual(ingest_mod._LAST_STAGE2_REJECTED_URLS, [])
+
+    def test_seen_urls_cache_ttl_pruning_max_entries_and_corrupt_recovery(self):
+        import tempfile
+        import scripts.ingest as ingest_mod
+
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            cache_path = os.path.join(tmp_dir, "seen_urls_cache.json")
+            incidents_path = os.path.join(tmp_dir, "incidents.json")
+            with open(incidents_path, "w", encoding="utf-8") as f:
+                json.dump([], f)
+
+            added = ingest_mod.record_rejected_candidate_urls(
+                [
+                    "https://www.news.example.com/spam-post?utm_source=twitter",
+                    "https://news.example.com/launch-promo",
+                ],
+                cache_path=cache_path,
+            )
+            self.assertEqual(added, 2)
+
+            filtered = ingest_mod.filter_known_candidate_urls(
+                [
+                    {"title": "Repeat Spam", "link": "http://news.example.com/spam-post"},
+                    {"title": "Fresh Incident", "link": "https://news.example.com/real-incident"},
+                ],
+                incidents_path=incidents_path,
+                seen_cache_path=cache_path,
+            )
+            self.assertEqual([c["link"] for c in filtered], ["https://news.example.com/real-incident"])
+
+            # Verify TTL expiry pruning and max_entries cap
+            old_ts = (datetime.now() - timedelta(days=30)).isoformat(timespec="seconds")
+            fresh_ts = datetime.now().isoformat(timespec="seconds")
+            ingest_mod._save_seen_urls_cache(
+                {
+                    "https://expired.example.com/a": old_ts,
+                    "https://keep.example.com/1": fresh_ts,
+                    "https://keep.example.com/2": fresh_ts,
+                    "https://keep.example.com/3": fresh_ts,
+                },
+                cache_path=cache_path,
+                max_entries=3,
+            )
+            loaded = ingest_mod._load_seen_urls_cache(cache_path=cache_path, ttl_days=21)
+            self.assertNotIn("https://expired.example.com/a", loaded)
+            self.assertLessEqual(len(loaded), 3)
+
+            # Corrupt JSON should degrade gracefully to {}
+            with open(cache_path, "w", encoding="utf-8") as f:
+                f.write("{corrupt-json")
+            self.assertEqual(ingest_mod._load_seen_urls_cache(cache_path=cache_path), {})
+
+    def test_atomic_write_json_replaces_cleanly_and_preserves_target_on_error(self):
+        import tempfile
+        import scripts.ingest as ingest_mod
+
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            target = os.path.join(tmp_dir, "payload.json")
+            ingest_mod._atomic_write_json(target, {"ok": [1, 2]})
+            with open(target, "r", encoding="utf-8") as f:
+                self.assertEqual(json.load(f), {"ok": [1, 2]})
+            self.assertEqual(os.listdir(tmp_dir), ["payload.json"])
+
+            with self.assertRaises(TypeError):
+                ingest_mod._atomic_write_json(target, {"bad": {1, 2}})
+            # Original valid file intact and temp file cleaned up
+            with open(target, "r", encoding="utf-8") as f:
+                self.assertEqual(json.load(f), {"ok": [1, 2]})
+            self.assertEqual(os.listdir(tmp_dir), ["payload.json"])
 
 
 if __name__ == "__main__":

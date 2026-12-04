@@ -37,52 +37,71 @@ def get_supabase_credentials():
             
     return url, key
 
-def post_to_supabase_table(url: str, key: str, table_name: str, records: List[Dict[str, Any]], primary_key: str) -> bool:
+HTTP_TIMEOUT_SEC = 30
+UPSERT_CHUNK_SIZE = 100
+FETCH_PAGE_SIZE = 1000
+DELETE_CHUNK_SIZE = 50
+
+
+def post_to_supabase_table(
+    url: str,
+    key: str,
+    table_name: str,
+    records: List[Dict[str, Any]],
+    primary_key: str,
+    chunk_size: int = UPSERT_CHUNK_SIZE,
+) -> bool:
     if not url or not key:
         print(f"Skipping {table_name}: Missing Supabase credentials.")
         return False
     if not records:
         print(f"Skipping {table_name}: No records to upload.")
         return False
-        
+
     endpoint = f"{url.rstrip('/')}/rest/v1/{table_name}"
-    data_bytes = json.dumps(records).encode("utf-8")
-    
-    req = urllib.request.Request(
-        endpoint,
-        data=data_bytes,
-        headers={
-            "apikey": key,
-            "Authorization": f"Bearer {key}",
-            "Content-Type": "application/json",
-            "Prefer": f"resolution=merge-duplicates,on_conflict={primary_key}"
-        },
-        method="POST"
-    )
-    
-    try:
-        with urllib.request.urlopen(req) as resp:
-            if resp.status in (200, 201, 204):
-                print(f"Successfully updated Supabase table '{table_name}'!")
-                return True
-    except urllib.error.HTTPError as e:
-        error_body = ""
+    headers = {
+        "apikey": key,
+        "Authorization": f"Bearer {key}",
+        "Content-Type": "application/json",
+        "Prefer": f"resolution=merge-duplicates,on_conflict={primary_key}",
+    }
+    step = max(1, int(chunk_size))
+
+    for offset in range(0, len(records), step):
+        batch = records[offset : offset + step]
+        data_bytes = json.dumps(batch).encode("utf-8")
+        req = urllib.request.Request(
+            endpoint,
+            data=data_bytes,
+            headers=headers,
+            method="POST",
+        )
         try:
-            error_body = e.read().decode('utf-8')
-        except Exception:
-            pass
-            
-        if e.code == 404 and "PGRST205" in error_body:
-            print(f"--> [NOTICE] Supabase table '{table_name}' does not exist yet. Run SQL in supabase_schema.sql to create it.")
+            with urllib.request.urlopen(req, timeout=HTTP_TIMEOUT_SEC) as resp:
+                if resp.status not in (200, 201, 204):
+                    print(f"Unexpected status {resp.status} updating Supabase table '{table_name}'.")
+                    return False
+        except urllib.error.HTTPError as e:
+            error_body = ""
+            try:
+                error_body = e.read().decode("utf-8", errors="replace")
+            except Exception:
+                pass
+
+            if e.code == 404 and "PGRST205" in error_body:
+                print(f"--> [NOTICE] Supabase table '{table_name}' does not exist yet. Run SQL in supabase_schema.sql to create it.")
+                return False
+
+            print(f"Error uploading to Supabase table '{table_name}': HTTP Error {e.code}: {e.reason}")
+            if error_body:
+                print(f"--> Supabase Error Details: {error_body}")
+            return False
+        except Exception as e:
+            print(f"Error uploading to Supabase table '{table_name}': {e}")
             return False
 
-        print(f"Error uploading to Supabase table '{table_name}': HTTP Error {e.code}: {e.reason}")
-        if error_body:
-            print(f"--> Supabase Error Details: {error_body}")
-    except Exception as e:
-        print(f"Error uploading to Supabase table '{table_name}': {e}")
-        
-    return False
+    print(f"Successfully updated Supabase table '{table_name}' ({len(records)} rows)!")
+    return True
 
 def record_daily_source_stats(
     stat_date: str,
@@ -111,11 +130,6 @@ def record_daily_source_stats(
     }]
     post_to_supabase_table(url, key, "daily_source_stats", record, "stat_date")
 
-try:
-    from scripts.ingest import consolidate_dataset
-except ImportError:
-    from ingest import consolidate_dataset
-
 def sync_supabase_records(url: str, key: str, table_name: str, records: List[Dict[str, Any]], primary_key: str) -> bool:
     if not url or not key:
         print(f"Skipping {table_name}: Missing Supabase credentials.")
@@ -123,48 +137,69 @@ def sync_supabase_records(url: str, key: str, table_name: str, records: List[Dic
     if not records:
         print(f"Skipping {table_name}: No records to upload.")
         return False
-        
-    # 1. Upsert all canonical records
+
+    # 1. Upsert all canonical records in bounded chunks
     ok = post_to_supabase_table(url, key, table_name, records, primary_key)
     if not ok:
         return False
-        
-    # 2. Fetch existing IDs from Supabase and delete any obsolete merged duplicates
+
+    # 2. Fetch existing IDs via Range pagination and batch-delete obsolete merged duplicates
     try:
-        valid_ids = {r[primary_key] for r in records if r.get(primary_key)}
-        get_req = urllib.request.Request(
-            f"{url.rstrip('/')}/rest/v1/{table_name}?select={primary_key}",
-            headers={
-                "apikey": key,
-                "Authorization": f"Bearer {key}"
-            },
-            method="GET"
+        valid_ids = {str(r[primary_key]) for r in records if r.get(primary_key)}
+        remote_ids = set()
+        start = 0
+        base_select_url = (
+            f"{url.rstrip('/')}/rest/v1/{table_name}"
+            f"?select={urllib.parse.quote(primary_key, safe='')}"
+            f"&order={urllib.parse.quote(primary_key, safe='')}.asc"
         )
-        with urllib.request.urlopen(get_req) as resp:
-            if resp.status == 200:
-                remote_rows = json.loads(resp.read().decode("utf-8"))
-                remote_ids = {row[primary_key] for row in remote_rows if primary_key in row}
-                obsolete_ids = remote_ids - valid_ids
-                if obsolete_ids:
-                    print(f"--> Cleaning {len(obsolete_ids)} obsolete merged duplicates from Supabase table '{table_name}'...")
-                    for obs_id in obsolete_ids:
-                        del_req = urllib.request.Request(
-                            f"{url.rstrip('/')}/rest/v1/{table_name}?{primary_key}=eq.{urllib.parse.quote(obs_id)}",
-                            headers={
-                                "apikey": key,
-                                "Authorization": f"Bearer {key}"
-                            },
-                            method="DELETE"
-                        )
-                        try:
-                            with urllib.request.urlopen(del_req):
-                                pass
-                        except Exception:
-                            pass
-                    print(f"--> Supabase table '{table_name}' is now strictly in sync with canonical dataset!")
+        while True:
+            end = start + FETCH_PAGE_SIZE - 1
+            get_req = urllib.request.Request(
+                base_select_url,
+                headers={
+                    "apikey": key,
+                    "Authorization": f"Bearer {key}",
+                    "Range": f"{start}-{end}",
+                },
+                method="GET",
+            )
+            with urllib.request.urlopen(get_req, timeout=HTTP_TIMEOUT_SEC) as resp:
+                if resp.status not in (200, 206):
+                    break
+                page_rows = json.loads(resp.read().decode("utf-8"))
+                if not isinstance(page_rows, list) or not page_rows:
+                    break
+                for row in page_rows:
+                    if isinstance(row, dict) and row.get(primary_key) is not None:
+                        remote_ids.add(str(row[primary_key]))
+                if len(page_rows) < FETCH_PAGE_SIZE:
+                    break
+                start += FETCH_PAGE_SIZE
+
+        obsolete_ids = sorted(remote_ids - valid_ids)
+        if obsolete_ids:
+            print(f"--> Cleaning {len(obsolete_ids)} obsolete merged duplicates from Supabase table '{table_name}'...")
+            for offset in range(0, len(obsolete_ids), DELETE_CHUNK_SIZE):
+                chunk = obsolete_ids[offset : offset + DELETE_CHUNK_SIZE]
+                in_expr = ",".join(urllib.parse.quote(str(oid), safe="-_.") for oid in chunk)
+                del_req = urllib.request.Request(
+                    f"{url.rstrip('/')}/rest/v1/{table_name}?{primary_key}=in.({in_expr})",
+                    headers={
+                        "apikey": key,
+                        "Authorization": f"Bearer {key}",
+                    },
+                    method="DELETE",
+                )
+                try:
+                    with urllib.request.urlopen(del_req, timeout=HTTP_TIMEOUT_SEC):
+                        pass
+                except Exception:
+                    pass
+            print(f"--> Supabase table '{table_name}' is now strictly in sync with canonical dataset!")
     except Exception as e:
         print(f"Note on Supabase sync cleanup: {e}")
-        
+
     return True
 
 def run_migration():

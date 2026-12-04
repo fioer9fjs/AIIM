@@ -20,7 +20,13 @@ try:
     from google import genai
     HAS_GENAI = True
 except ImportError:
+    genai = None  # type: ignore[assignment]
     HAS_GENAI = False
+
+try:
+    from scripts import llm_gateway
+except ImportError:
+    import llm_gateway
 
 # Preferred active models (Gemma-4-26B primary, Gemini >= 3.1 fallback)
 PREFERRED_MODELS_DEDUP = [
@@ -618,54 +624,35 @@ Respond strictly in valid JSON format:
   "reasoning": "Short explanation focusing on whether the real-world event is identical."
 }}"""
 
-    candidate_models = list(PREFERRED_MODELS_DEDUP)
     global _WORKING_DEDUP_MODEL
-    if _WORKING_DEDUP_MODEL and _WORKING_DEDUP_MODEL in candidate_models:
-        candidate_models.remove(_WORKING_DEDUP_MODEL)
-        candidate_models.insert(0, _WORKING_DEDUP_MODEL)
-
-    for model_name in candidate_models:
-        if HAS_GENAI:
-            for attempt in range(3):
-                try:
-                    from google.genai import types
-                    client = genai.Client(
-                        api_key=api_key,
-                        http_options=types.HttpOptions(timeout=12000)
-                    )
-                    response = client.models.generate_content(
-                        model=model_name,
-                        contents=prompt,
-                        config=types.GenerateContentConfig(
-                            response_mime_type="application/json",
-                            automatic_function_calling=types.AutomaticFunctionCallingConfig(disable=True)
-                        )
-                    )
-                    if response and response.text:
-                        text_clean = response.text.strip()
-                        if text_clean.startswith("```json"):
-                            text_clean = text_clean[7:]
-                        if text_clean.endswith("```"):
-                            text_clean = text_clean[:-3]
-                        data = json.loads(text_clean.strip())
-                        if isinstance(data, list) and len(data) > 0 and isinstance(data[0], dict):
-                            data = data[0]
-                        is_same = bool(data.get("is_same_incident", False))
-                        confidence = float(data.get("confidence", 0.90))
-                        reasoning = str(data.get("reasoning", ""))
-                        m_info = {
-                            "evolution_type": data.get("evolution_type", "new_milestone" if inc1.get("date") != inc2.get("date") else "redundant_copy"),
-                            "milestone_phase": data.get("milestone_phase", "follow_up"),
-                            "summary_delta": data.get("summary_delta", "")
-                        }
-                        _WORKING_DEDUP_MODEL = model_name
-                        return is_same, confidence, reasoning, m_info
-                except Exception as err:
-                    err_str = str(err)
-                    if any(code in err_str for code in ("429", "RESOURCE_EXHAUSTED", "Quota")):
-                        time.sleep(1.0 * (attempt + 1))
-                        continue
-                    break
+    data, used_model, _last_error = llm_gateway.generate_json_with_fallback(
+        prompt,
+        list(PREFERRED_MODELS_DEDUP),
+        api_key or "",
+        timeout_ms=12000,
+        working_model=_WORKING_DEDUP_MODEL,
+        client_factory=lambda key: llm_gateway.get_thread_genai_client(
+            key, genai_module=genai if HAS_GENAI else None
+        ),
+        has_genai=HAS_GENAI,
+        allow_all_open_wait=False,
+        expect_list=False,
+    )
+    if isinstance(data, dict) and data:
+        is_same = bool(data.get("is_same_incident", False))
+        confidence = float(data.get("confidence", 0.90))
+        reasoning = str(data.get("reasoning", ""))
+        m_info = {
+            "evolution_type": data.get(
+                "evolution_type",
+                "new_milestone" if inc1.get("date") != inc2.get("date") else "redundant_copy",
+            ),
+            "milestone_phase": data.get("milestone_phase", "follow_up"),
+            "summary_delta": data.get("summary_delta", ""),
+        }
+        if used_model:
+            _WORKING_DEDUP_MODEL = used_model
+        return is_same, confidence, reasoning, m_info
 
     return False, 0.0, "LLM call failed", default_milestone
 
@@ -754,6 +741,71 @@ def consolidate_dataset_hybrid(
     print(f"[DEDUP ENGINE TELEMETRY] Exact Matches: {exact_match_count} | LLM Calls: {llm_call_count}")
     return consolidated_records
 
+def _extract_incident_seq_num(incident_id: Optional[str]) -> int:
+    """Extracts the trailing numeric sequence from an INC-YYYYMMDD-NNN identifier."""
+    if not incident_id:
+        return 0
+    match = re.search(r"-(\d+)$", str(incident_id).strip())
+    if not match:
+        return 0
+    try:
+        return int(match.group(1))
+    except ValueError:
+        return 0
+
+
+def _next_unique_incident_id(
+    date_value: Any, existing_ids: Set[str], max_seq: int
+) -> Tuple[str, int]:
+    """Generates a monotonically increasing, collision-free INC-YYYYMMDD-NNN identifier."""
+    raw_date = str(date_value or "").strip()
+    date_prefix = re.sub(r"[^0-9]", "", raw_date)[:8]
+    if len(date_prefix) != 8:
+        date_prefix = datetime.now().strftime("%Y%m%d")
+
+    seq_num = max(0, int(max_seq)) + 1
+    while f"INC-{date_prefix}-{seq_num:03d}" in existing_ids:
+        seq_num += 1
+    new_id = f"INC-{date_prefix}-{seq_num:03d}"
+    existing_ids.add(new_id)
+    return new_id, seq_num
+
+
+def ensure_unique_incident_ids(
+    incidents: List[Dict[str, Any]],
+) -> Tuple[List[Dict[str, Any]], int]:
+    """
+    Repairs missing or duplicate incident_id values while keeping all valid unique IDs
+    and record ordering intact. Returns (repaired_records, repaired_count).
+    """
+    catalog = [dict(inc) for inc in incidents]
+    all_ids: Set[str] = {
+        str(inc.get("incident_id"))
+        for inc in catalog
+        if inc.get("incident_id")
+    }
+    max_seq = max(
+        (_extract_incident_seq_num(inc.get("incident_id")) for inc in catalog),
+        default=0,
+    )
+    claimed_ids: Set[str] = set()
+    repaired_count = 0
+
+    for inc in catalog:
+        raw_id = inc.get("incident_id")
+        inc_id = str(raw_id).strip() if raw_id else ""
+        if not inc_id or inc_id in claimed_ids:
+            new_id, max_seq = _next_unique_incident_id(inc.get("date"), all_ids, max_seq)
+            inc["incident_id"] = new_id
+            claimed_ids.add(new_id)
+            repaired_count += 1
+        else:
+            inc["incident_id"] = inc_id
+            claimed_ids.add(inc_id)
+
+    return catalog, repaired_count
+
+
 def consolidate_new_against_existing(
     new_incidents: List[Dict[str, Any]],
     existing_incidents: List[Dict[str, Any]],
@@ -782,6 +834,16 @@ def consolidate_new_against_existing(
     effective_api_key = api_key or ""
 
     canonical_catalog = [dict(inc) for inc in existing_incidents]
+    existing_ids: Set[str] = set()
+    max_seq = 0
+    for inc in canonical_catalog:
+        inc_id = inc.get("incident_id")
+        if inc_id:
+            inc_id_str = str(inc_id)
+            existing_ids.add(inc_id_str)
+            seq = _extract_incident_seq_num(inc_id_str)
+            if seq > max_seq:
+                max_seq = seq
 
     # Step 1: Pre-build index of exact URLs and titles from existing canonical records
     url_to_index: Dict[str, int] = {}
@@ -909,11 +971,17 @@ def consolidate_new_against_existing(
         if merged:
             continue
 
-        # Step 4: Truly novel incident -> Assign ID, add to catalog, and update cached vectors in O(1)
-        if not new_inc.get("incident_id"):
-            date_prefix = (new_inc.get("date") or datetime.now().strftime("%Y-%m-%d")).replace("-", "")
-            seq_num = len(canonical_catalog) + 1
-            new_inc["incident_id"] = f"INC-{date_prefix}-{seq_num:03d}"
+        # Step 4: Truly novel incident -> Assign unique ID, add to catalog, and update cached vectors in O(1)
+        raw_inc_id = new_inc.get("incident_id")
+        if not raw_inc_id or str(raw_inc_id) in existing_ids:
+            new_id, max_seq = _next_unique_incident_id(new_inc.get("date"), existing_ids, max_seq)
+            new_inc["incident_id"] = new_id
+        else:
+            inc_id_str = str(raw_inc_id)
+            existing_ids.add(inc_id_str)
+            seq = _extract_incident_seq_num(inc_id_str)
+            if seq > max_seq:
+                max_seq = seq
 
         new_idx = len(canonical_catalog)
         canonical_catalog.append(new_inc)

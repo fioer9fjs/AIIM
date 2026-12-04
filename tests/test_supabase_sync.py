@@ -126,6 +126,111 @@ class TestSupabaseRecordSync(unittest.TestCase):
             self.assertEqual(url, "https://xyz.supabase.co")
             self.assertEqual(key, "sb_secret_prod_valid_token_789")
 
+    @patch("scripts.migrate_json_to_supabase.urllib.request.urlopen")
+    def test_post_to_supabase_table_chunks_250_records_with_timeout(self, mock_urlopen):
+        records = [{"incident_id": f"INC-20261001-{i:03d}"} for i in range(250)]
+        mock_resp = MagicMock()
+        mock_resp.status = 201
+        mock_urlopen.return_value.__enter__.return_value = mock_resp
+
+        ok = post_to_supabase_table(
+            "https://xyz.supabase.co",
+            "sb_secret_test",
+            "incidents",
+            records,
+            "incident_id",
+        )
+
+        self.assertTrue(ok)
+        self.assertEqual(mock_urlopen.call_count, 3)
+        chunk_sizes = []
+        for call in mock_urlopen.call_args_list:
+            req_obj = call.args[0]
+            self.assertEqual(call.kwargs.get("timeout"), 30)
+            chunk_sizes.append(len(json.loads(req_obj.data.decode("utf-8"))))
+        self.assertEqual(chunk_sizes, [100, 100, 50])
+
+    @patch("scripts.migrate_json_to_supabase.urllib.request.urlopen")
+    def test_post_to_supabase_table_aborts_when_second_chunk_fails(self, mock_urlopen):
+        import urllib.error
+
+        records = [{"incident_id": f"INC-20261001-{i:03d}"} for i in range(250)]
+        ok_resp = MagicMock()
+        ok_resp.status = 201
+        ok_cm = MagicMock()
+        ok_cm.__enter__.return_value = ok_resp
+
+        http_500 = urllib.error.HTTPError(
+            "https://xyz.supabase.co/rest/v1/incidents",
+            500,
+            "Internal Server Error",
+            hdrs=None,
+            fp=io.BytesIO(b"server overloaded"),
+        )
+        mock_urlopen.side_effect = [ok_cm, http_500]
+
+        ok = post_to_supabase_table(
+            "https://xyz.supabase.co",
+            "sb_secret_test",
+            "incidents",
+            records,
+            "incident_id",
+        )
+
+        self.assertFalse(ok)
+        # Chunk 3 must not be sent after chunk 2 failed.
+        self.assertEqual(mock_urlopen.call_count, 2)
+
+    @patch("scripts.migrate_json_to_supabase.urllib.request.urlopen")
+    @patch("scripts.migrate_json_to_supabase.post_to_supabase_table", return_value=True)
+    def test_sync_supabase_records_paginates_remote_ids_and_batch_deletes_obsolete(
+        self, _mock_post, mock_urlopen
+    ):
+        local_records = [{"incident_id": f"INC-20261001-{i:04d}"} for i in range(1190)]
+        remote_page_1 = [{"incident_id": f"INC-20261001-{i:04d}"} for i in range(1000)]
+        # Includes 60 obsolete IDs (1190..1249) beyond local_records (0..1189).
+        remote_page_2 = [{"incident_id": f"INC-20261001-{i:04d}"} for i in range(1000, 1250)]
+
+        requests_seen = []
+
+        def fake_urlopen(req, timeout=None):
+            requests_seen.append((req.get_method(), req.full_url, dict(req.header_items()), timeout))
+            cm = MagicMock()
+            resp = MagicMock()
+            if req.get_method() == "GET":
+                range_hdr = req.headers.get("Range")
+                resp.status = 206 if range_hdr == "0-999" else 200
+                payload = remote_page_1 if range_hdr == "0-999" else remote_page_2
+                resp.read.return_value = json.dumps(payload).encode("utf-8")
+            else:
+                resp.status = 204
+                resp.read.return_value = b""
+            cm.__enter__.return_value = resp
+            return cm
+
+        mock_urlopen.side_effect = fake_urlopen
+
+        ok = sync_supabase_records(
+            "https://xyz.supabase.co",
+            "sb_secret_test",
+            "incidents",
+            local_records,
+            "incident_id",
+        )
+
+        self.assertTrue(ok)
+        get_calls = [r for r in requests_seen if r[0] == "GET"]
+        del_calls = [r for r in requests_seen if r[0] == "DELETE"]
+        self.assertEqual(len(get_calls), 2)
+        self.assertEqual(get_calls[0][2].get("Range"), "0-999")
+        self.assertEqual(get_calls[1][2].get("Range"), "1000-1999")
+        self.assertTrue(all(r[3] == 30 for r in requests_seen))
+
+        # 60 obsolete IDs deleted in 2 chunks of 50 and 10 via in.(...)
+        self.assertEqual(len(del_calls), 2)
+        self.assertIn("incident_id=in.(", del_calls[0][1])
+        self.assertIn("incident_id=in.(", del_calls[1][1])
+
 
 if __name__ == "__main__":
     unittest.main()
