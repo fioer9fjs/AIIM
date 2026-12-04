@@ -944,6 +944,7 @@ class TestPipelineReliabilityFixes(unittest.TestCase):
         with ingest_mod._WORKING_MODEL_LOCK:
             ingest_mod._WORKING_MODEL_STAGE2 = None
             ingest_mod._WORKING_MODEL_STAGE3 = None
+        ingest_mod._reset_llm_model_health()
         with ingest_mod._LLM_RATE_LIMIT_LOCK:
             ingest_mod._LLM_COOLDOWN_UNTIL = 0.0
             ingest_mod._LLM_LAST_REQUEST_AT = 0.0
@@ -953,7 +954,9 @@ class TestPipelineReliabilityFixes(unittest.TestCase):
         ingest_mod._THREAD_LOCAL_GNEWS_ERROR.last_error = None
 
     def tearDown(self):
+        import scripts.ingest as ingest_mod
         self.setUp()
+        ingest_mod._reset_llm_model_health()
 
     def test_stage2_and_stage3_capture_scrubbed_error_reasons(self):
         from scripts.ingest import stage2_binary_gatekeeper, stage3_extract_taxonomy
@@ -1458,6 +1461,276 @@ class TestPipelineReliabilityFixes(unittest.TestCase):
             "[STAGE 2/3 SUMMARY] Total: 2 | Passed: 0 | Stage 2 Rejected: 0 | Stage 2 Errors: 0 | Stage 3 Failed: 1 | Pipeline Errors: 1",
             output,
         )
+
+    def test_prioritize_candidates_by_speed_orders_news_before_curated(self):
+        from scripts.ingest import prioritize_candidates_by_speed
+
+        # Boundary cases: empty list & single element
+        self.assertEqual(prioritize_candidates_by_speed([]), [])
+        single = [{"title": "Only", "source_type": "arxiv"}]
+        self.assertEqual(prioritize_candidates_by_speed(single), single)
+
+        # Mixed tiers with multiple items per tier to verify stable relative ordering
+        candidates = [
+            {"id": "arxiv-1", "source_type": "arxiv"},
+            {"id": "gnews-1", "source_type": "google_news_rss"},
+            {"id": "aiid-1", "source_type": "aiid"},
+            {"id": "nvd-1", "source_type": "nist_nvd"},
+            {"id": "vendor-1", "source_type": "vendor_status"},
+            {"id": "gdelt-1", "source_type": "gdelt"},
+            {"id": "atlas-1", "source_type": "mitre_atlas"},
+            {"id": "unknown-1", "source_type": "custom_unknown_feed"},
+            {"id": "missing-1"},  # missing source_type -> default tier 3
+            {"id": "ghsa-1", "source_type": "github_advisory"},
+            {"id": "secrss-1", "source_type": "security_rss"},
+            {"id": "ohmyai-1", "source_type": "ohmyai_feed"},
+            {"id": "gnews-2", "source_type": "google_news_rss"},
+            {"id": "gdelt-2", "source_type": "gdelt"},
+            {"id": "arxiv-2", "source_type": "arxiv"},
+        ]
+
+        ordered = prioritize_candidates_by_speed(candidates)
+        ordered_ids = [c["id"] for c in ordered]
+
+        self.assertEqual(
+            ordered_ids,
+            [
+                # Tier 0: google_news_rss
+                "gnews-1",
+                "gnews-2",
+                # Tier 1: gdelt
+                "gdelt-1",
+                "gdelt-2",
+                # Tier 2: vendor_status / security_rss
+                "vendor-1",
+                "secrss-1",
+                # Tier 3: nist_nvd / github_advisory / ohmyai_feed / unknown / missing
+                "nvd-1",
+                "unknown-1",
+                "missing-1",
+                "ghsa-1",
+                "ohmyai-1",
+                # Tier 4: aiid / mitre_atlas / arxiv
+                "arxiv-1",
+                "aiid-1",
+                "atlas-1",
+                "arxiv-2",
+            ],
+        )
+
+    def test_collapse_duplicate_news_candidates_merges_urls_picks_richest_text_and_protects_cves(self):
+        import io
+        from contextlib import redirect_stdout
+        from scripts.ingest import (
+            collapse_duplicate_news_candidates,
+            process_article_3stage_pipeline,
+        )
+        from scripts.dedup_engine import normalize_url
+
+        # 1) Boundary cases: empty list, single candidate, short/stopword titles (< 3 content tokens), non-news sources
+        self.assertEqual(collapse_duplicate_news_candidates([]), [])
+        only_one = [{"title": "Single AI Outage", "link": "https://example.com/only", "source_type": "google_news_rss"}]
+        self.assertEqual(len(collapse_duplicate_news_candidates(only_one)), 1)
+
+        short_titles = [
+            {"title": "AI News Update", "link": "https://example.com/short-1", "source_type": "google_news_rss", "scraped_text": "Body 1"},
+            {"title": "AI Model Report", "link": "https://example.com/short-2", "source_type": "google_news_rss", "scraped_text": "Body 2"},
+        ]
+        self.assertEqual(len(collapse_duplicate_news_candidates(short_titles)), 2)
+
+        arxiv_dups = [
+            {"title": "Prompt Injection Exploits in Autonomous Coding Agents", "link": "https://arxiv.org/abs/2612.11111", "source_type": "arxiv", "scraped_text": "Short"},
+            {"title": "Prompt Injection Exploits in Autonomous Coding Agents", "link": "https://arxiv.org/abs/2612.22222", "source_type": "arxiv", "scraped_text": "Longer text"},
+        ]
+        self.assertEqual(len(collapse_duplicate_news_candidates(arxiv_dups)), 2)
+
+        # 2) 3 near-duplicate Google News articles on same Perplexity AI agent attack -> collapse to richest text & merge URLs
+        cand_a = {
+            "title": "Perplexity AI Comet Agent Exploited in Enterprise Data Breach",
+            "scraped_title": "Perplexity AI Comet Agent Exploited in Enterprise Data Breach",
+            "link": "https://news-a.example.com/perplexity?utm_source=rss",
+            "source_type": "google_news_rss",
+            "scraped_text": "Short snippet on Perplexity Comet breach.",
+            "pub_date_clean": "2026-12-04",
+        }
+        cand_b = {
+            "title": "Enterprise Data Breach: Perplexity AI Comet Agent Exploited",
+            "scraped_title": "Enterprise Data Breach: Perplexity AI Comet Agent Exploited",
+            "link": "https://news-b.example.com/perplexity-attack",
+            "source_type": "google_news_rss",
+            "scraped_text": (
+                "Comprehensive technical report detailing how the Perplexity AI Comet browser agent "
+                "was exploited via indirect prompt injection to exfiltrate enterprise credentials and customer records."
+            ),
+            "pub_date_clean": "2026-12-04",
+        }
+        cand_c = {
+            "title": "Perplexity Comet Agent Exploited During Enterprise Data Breach",
+            "scraped_title": "Perplexity Comet Agent Exploited During Enterprise Data Breach",
+            "link": "https://news-c.example.com/perplexity-comet",
+            "source_type": "google_news_rss",
+            "scraped_text": "Medium length summary of the Perplexity Comet agent enterprise data breach.",
+            "pub_date_clean": "2026-12-04",
+        }
+
+        buf = io.StringIO()
+        with redirect_stdout(buf):
+            collapsed = collapse_duplicate_news_candidates([cand_a, cand_b, cand_c])
+
+        self.assertEqual(len(collapsed), 1)
+        self.assertIn("[STAGE 1.5 STORY COLLAPSE] Collapsed 2 near-duplicate news candidate(s); 1 unique candidate(s)", buf.getvalue())
+        winner = collapsed[0]
+        self.assertEqual(winner["link"], cand_b["link"])
+        self.assertEqual(winner["scraped_text"], cand_b["scraped_text"])
+        combined_norm_urls = {normalize_url(u) for u in [winner["link"], *winner.get("_extra_source_urls", [])]}
+        expected_norm_urls = {normalize_url(cand_a["link"]), normalize_url(cand_b["link"]), normalize_url(cand_c["link"])}
+        self.assertEqual(combined_norm_urls, expected_norm_urls)
+
+        # Verify _extra_source_urls flow into data["source_urls"] in process_article_3stage_pipeline
+        with patch("scripts.ingest._pace_llm_request"), \
+             patch("scripts.ingest.stage2_binary_gatekeeper", return_value={"is_ai_incident": True, "confidence": 0.97, "rejection_reason": ""}), \
+             patch("scripts.ingest.stage3_extract_taxonomy", return_value={"title": "Perplexity Comet Agent Exploited", "summary": "Prompt injection data breach.", "severity": "high", "affected_parties": ["Perplexity"], "geographic_scope": ["Global"]}), \
+             patch("scripts.ingest.assign_compliance_frameworks"), \
+             patch("scripts.ingest.assign_impact_scope"), \
+             patch("scripts.ingest.estimate_financial_damage", return_value=(0, "unspecified")):
+            with redirect_stdout(io.StringIO()):
+                enriched = process_article_3stage_pipeline(winner, api_key="test-key")
+
+        self.assertIsNotNone(enriched)
+        self.assertEqual(enriched["source_urls"][0], cand_b["link"])
+        self.assertEqual(len(enriched["source_urls"]), 3)
+        self.assertEqual({normalize_url(u) for u in enriched["source_urls"]}, expected_norm_urls)
+
+        # 3) Distinct NVD CVEs with nearly identical titles must NOT collapse
+        nvd_pair = [
+            {"title": "CVE-2026-114494 Critical Remote Code Execution in AgentFlow Server", "link": "https://nvd.nist.gov/vuln/detail/CVE-2026-114494", "source_type": "nist_nvd", "scraped_text": "NVD advisory 1"},
+            {"title": "CVE-2026-114495 Critical Remote Code Execution in AgentFlow Server", "link": "https://nvd.nist.gov/vuln/detail/CVE-2026-114495", "source_type": "nist_nvd", "scraped_text": "NVD advisory 2"},
+        ]
+        self.assertEqual(len(collapse_duplicate_news_candidates(nvd_pair)), 2)
+
+        # 4) News articles mentioning different explicit CVE IDs must NOT collapse
+        news_cve_pair = [
+            {"title": "Critical Prompt Injection Vulnerability CVE-2026-114494 Disclosed in AgentFlow", "link": "https://news.example.com/cve-1", "source_type": "google_news_rss", "scraped_text": "Report 1"},
+            {"title": "Critical Prompt Injection Vulnerability CVE-2026-114495 Disclosed in AgentFlow", "link": "https://news.example.com/cve-2", "source_type": "google_news_rss", "scraped_text": "Report 2"},
+        ]
+        self.assertEqual(len(collapse_duplicate_news_candidates(news_cve_pair)), 2)
+
+    def test_run_ingestion_applies_speed_priority_story_collapse_and_deadline_budget(self):
+        import io
+        import sys
+        from contextlib import redirect_stdout
+        import scripts.ingest as ingest_mod
+
+        def _make_sample_pool():
+            return {
+                "arxiv": [
+                    {
+                        "title": "Empirical Prompt Injection Study on Coding Agents",
+                        "link": "https://arxiv.org/abs/2612.99999",
+                        "source_type": "arxiv",
+                        "pre_scraped_text": "Detailed academic study on prompt injection.",
+                    }
+                ],
+                "gnews": [
+                    {
+                        "title": "Perplexity AI Comet Agent Exploited in Enterprise Data Breach",
+                        "link": "https://news-1.example.com/perplexity-comet",
+                        "source_type": "google_news_rss",
+                        "description": "Short description",
+                    },
+                    {
+                        "title": "Enterprise Data Breach: Perplexity AI Comet Agent Exploited",
+                        "link": "https://news-2.example.com/perplexity-comet-full",
+                        "source_type": "google_news_rss",
+                        "description": "Longer description",
+                    },
+                ],
+            }
+
+        real_prioritize = ingest_mod.prioritize_candidates_by_speed
+        real_collapse = ingest_mod.collapse_duplicate_news_candidates
+
+        def _invoke_with_env(env_overrides):
+            pool = _make_sample_pool()
+            call_order = []
+            captured = {}
+
+            def spy_prioritize(cands):
+                call_order.append("prioritize")
+                res = real_prioritize(cands)
+                captured["prioritized_types"] = [c.get("source_type") for c in res]
+                return res
+
+            def fake_scrape(cands, max_workers=16):
+                call_order.append("batch_scrape")
+                out = []
+                for idx, c in enumerate(cands):
+                    item = dict(c)
+                    item["scraped_title"] = item["title"]
+                    item["scraped_text"] = item.get("pre_scraped_text") or (
+                        "Long detailed scraped investigation text for Perplexity Comet exploit."
+                        if "news-2" in item["link"]
+                        else f"Short text #{idx}."
+                    )
+                    out.append(item)
+                return out
+
+            def spy_collapse(cands):
+                call_order.append("collapse")
+                return real_collapse(cands)
+
+            def fake_process_concurrently(cands, api_key, max_workers=2, max_wall_clock_sec=None):
+                call_order.append("process_candidates_concurrently")
+                captured["cands"] = list(cands)
+                captured["max_workers"] = max_workers
+                captured["max_wall_clock_sec"] = max_wall_clock_sec
+                return []
+
+            mock_migrate_mod = MagicMock()
+            clean_env = dict(os.environ)
+            clean_env.pop("STAGE23_MAX_WALL_CLOCK_SEC", None)
+            clean_env["GEMINI_API_KEY"] = "test-gemini-key"
+            clean_env.update(env_overrides)
+
+            with patch.dict(os.environ, clean_env, clear=True), \
+                 patch.dict(sys.modules, {"migrate_json_to_supabase": mock_migrate_mod}), \
+                 patch("scripts.ingest.load_env_file"), \
+                 patch("scripts.ingest._load_known_urls_and_titles", return_value=(set(), set())), \
+                 patch("scripts.ingest.fetch_google_news_multilane", return_value=pool["gnews"]), \
+                 patch("scripts.ingest.fetch_gdelt_bigquery", return_value=[]), \
+                 patch("scripts.ingest.fetch_arxiv", return_value=pool["arxiv"]), \
+                 patch("scripts.ingest.fetch_aiid_rss", return_value=[]), \
+                 patch("scripts.ingest.fetch_all_additional_sources", return_value=[]), \
+                 patch("scripts.ingest.filter_known_candidate_urls", side_effect=lambda c: list(c)), \
+                 patch("scripts.ingest.prioritize_candidates_by_speed", side_effect=spy_prioritize), \
+                 patch("scripts.ingest.batch_scrape_candidates", side_effect=fake_scrape), \
+                 patch("scripts.ingest.collapse_duplicate_news_candidates", side_effect=spy_collapse), \
+                 patch("scripts.ingest.process_candidates_concurrently", side_effect=fake_process_concurrently), \
+                 patch("scripts.ingest.save_to_incidents_json"), \
+                 patch("scripts.ingest.learn_and_update_keywords"):
+                with redirect_stdout(io.StringIO()):
+                    ingest_mod.run_ingestion()
+            return call_order, captured
+
+        # Case 1: Default budget (unset -> 1200.0), verify wiring order, priority sort, and story collapse
+        order_default, cap_default = _invoke_with_env({})
+        self.assertEqual(
+            order_default,
+            ["prioritize", "batch_scrape", "collapse", "process_candidates_concurrently"],
+        )
+        self.assertEqual(cap_default["prioritized_types"], ["google_news_rss", "google_news_rss", "arxiv"])
+        self.assertEqual(len(cap_default["cands"]), 2, "2 near-duplicate news articles should collapse to 1 before Stage 2/3.")
+        self.assertEqual(cap_default["cands"][0]["source_type"], "google_news_rss")
+        self.assertEqual(cap_default["cands"][1]["source_type"], "arxiv")
+        self.assertEqual(cap_default["max_wall_clock_sec"], 1200.0)
+
+        # Case 2: Valid STAGE23_MAX_WALL_CLOCK_SEC env override
+        _, cap_override = _invoke_with_env({"STAGE23_MAX_WALL_CLOCK_SEC": "450.5"})
+        self.assertEqual(cap_override["max_wall_clock_sec"], 450.5)
+
+        # Case 3: Invalid STAGE23_MAX_WALL_CLOCK_SEC falls back safely to 1200.0
+        _, cap_invalid = _invoke_with_env({"STAGE23_MAX_WALL_CLOCK_SEC": "not-a-float"})
+        self.assertEqual(cap_invalid["max_wall_clock_sec"], 1200.0)
 
 
 if __name__ == "__main__":

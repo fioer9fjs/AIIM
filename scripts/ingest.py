@@ -123,7 +123,9 @@ PREFERRED_MODELS_STAGE3 = [
     "gemini-3.8-flash",
     "gemini-3.6-flash",
     "gemini-3.5-flash",
-    "gemma-4-31b-it"
+    "gemini-3.5-flash-lite",
+    "gemma-4-26b-a4b-it",
+    "gemma-4-31b-it",
 ]
 
 _WORKING_MODEL_LOCK = threading.Lock()
@@ -138,9 +140,38 @@ try:
 except ValueError:
     _LLM_MIN_REQUEST_INTERVAL_SEC = 0.2
 
+_LLM_MODEL_COOLDOWNS: Dict[str, float] = {}
+_LLM_MODEL_BREAKER: Dict[str, Dict[str, Any]] = {}
+_LLM_MODEL_STATS: Dict[str, Dict[str, int]] = {}
+
 _THREAD_LOCAL_RATE_LIMIT = threading.local()
 _THREAD_LOCAL_GNEWS_ERROR = threading.local()
 _THREAD_LOCAL_GENAI = threading.local()
+
+
+def _reset_llm_model_health() -> None:
+    """Resets global/per-model cooldowns, circuit breaker states, and telemetry counters."""
+    global _LLM_COOLDOWN_UNTIL
+    with _LLM_RATE_LIMIT_LOCK:
+        _LLM_COOLDOWN_UNTIL = 0.0
+        _LLM_MODEL_COOLDOWNS.clear()
+        _LLM_MODEL_BREAKER.clear()
+        _LLM_MODEL_STATS.clear()
+    _THREAD_LOCAL_RATE_LIMIT.cooldown_ack_until = 0.0
+    _THREAD_LOCAL_RATE_LIMIT.cooldown_ack_map = {}
+
+
+def _ensure_model_health_entries_locked(model_name: str) -> Tuple[Dict[str, Any], Dict[str, int]]:
+    """Initializes breaker and stats entries for a model under _LLM_RATE_LIMIT_LOCK."""
+    breaker = _LLM_MODEL_BREAKER.setdefault(
+        model_name,
+        {"open_until": 0.0, "consecutive_429": 0, "consecutive_5xx": 0, "trips": 0, "reason": ""},
+    )
+    stats = _LLM_MODEL_STATS.setdefault(
+        model_name,
+        {"ok": 0, "err_429": 0, "err_5xx": 0, "err_other": 0, "breaker_skips": 0},
+    )
+    return breaker, stats
 
 
 def _is_rate_limit_error(err_str: str) -> bool:
@@ -153,6 +184,96 @@ def _is_rate_limit_error(err_str: str) -> bool:
         or "resource_exhausted" in lower
         or "quota" in lower
     )
+
+
+def _is_transient_server_error(err_str: str) -> bool:
+    """Returns True when an LLM error message indicates transient server overload or timeout."""
+    if not err_str:
+        return False
+    lower = err_str.lower()
+    return any(
+        tok in lower
+        for tok in ("503", "504", "unavailable", "deadline_exceeded", "timed out", "timeout", "overloaded")
+    )
+
+
+def _is_permanent_model_error(err_str: str) -> bool:
+    """Returns True when an LLM error message indicates a permanent model availability or permission error."""
+    if not err_str:
+        return False
+    lower = err_str.lower()
+    return any(
+        tok in lower
+        for tok in ("404", "not_found", "403", "permission_denied", "model not found")
+    )
+
+
+def _is_model_circuit_open(model_name: str) -> Tuple[bool, float]:
+    """Checks whether the per-model circuit breaker is open and tracks skip telemetry."""
+    with _LLM_RATE_LIMIT_LOCK:
+        breaker = _LLM_MODEL_BREAKER.get(model_name)
+        if not breaker:
+            return False, 0.0
+        now = time.monotonic()
+        open_until = float(breaker.get("open_until", 0.0) or 0.0)
+        if open_until > now:
+            _, stats = _ensure_model_health_entries_locked(model_name)
+            stats["breaker_skips"] += 1
+            return True, open_until - now
+        return False, 0.0
+
+
+def _record_model_success(model_name: str) -> None:
+    """Resets per-model failure counters and increments ok telemetry after a successful call."""
+    with _LLM_RATE_LIMIT_LOCK:
+        breaker, stats = _ensure_model_health_entries_locked(model_name)
+        breaker["consecutive_429"] = 0
+        breaker["consecutive_5xx"] = 0
+        breaker["trips"] = 0
+        breaker["open_until"] = 0.0
+        breaker["reason"] = ""
+        stats["ok"] += 1
+
+
+def _record_model_failure(model_name: str, err_str: str, exhausted_retries: bool = False) -> None:
+    """Updates per-model error telemetry and opens the circuit breaker when thresholds are reached."""
+    with _LLM_RATE_LIMIT_LOCK:
+        breaker, stats = _ensure_model_health_entries_locked(model_name)
+        now = time.monotonic()
+        if _is_rate_limit_error(err_str):
+            stats["err_429"] += 1
+            breaker["consecutive_429"] += 1
+            if exhausted_retries:
+                breaker["trips"] += 1
+                trips = breaker["trips"]
+                breaker["open_until"] = now + min(600.0, 60.0 * (2 ** min(trips - 1, 3)))
+                breaker["reason"] = "429_quota"
+        elif _is_transient_server_error(err_str):
+            stats["err_5xx"] += 1
+            breaker["consecutive_5xx"] += 1
+            if breaker["consecutive_5xx"] >= 2:
+                breaker["trips"] += 1
+                trips = breaker["trips"]
+                breaker["open_until"] = now + min(240.0, 60.0 * (2 ** min(trips - 1, 2)))
+                breaker["reason"] = "503_504_overload"
+        elif _is_permanent_model_error(err_str):
+            stats["err_other"] += 1
+            breaker["open_until"] = now + 3600.0
+            breaker["reason"] = "permanent_error"
+        else:
+            stats["err_other"] += 1
+
+
+def _format_llm_model_telemetry() -> str:
+    """Formats per-model health and circuit-breaker telemetry for Stage 2/3 summary output."""
+    with _LLM_RATE_LIMIT_LOCK:
+        if not _LLM_MODEL_STATS:
+            return ""
+        parts = [
+            f"{m}(ok={s['ok']},429={s['err_429']},5xx={s['err_5xx']},skip={s['breaker_skips']})"
+            for m, s in _LLM_MODEL_STATS.items()
+        ]
+    return "  [LLM MODEL TELEMETRY] " + " | ".join(parts)
 
 
 def _format_concise_llm_error(err: Any, model_name: str = "", api_key: str = "") -> str:
@@ -181,38 +302,77 @@ def _format_concise_llm_error(err: Any, model_name: str = "", api_key: str = "")
     return clean_msg
 
 
-def _wait_for_llm_cooldown() -> float:
-    """Sleeps if another thread triggered a shared 429/Quota cooldown not yet acknowledged by this thread."""
+def _get_thread_cooldown_ack_map() -> Dict[str, float]:
+    """Returns the thread-local per-model cooldown acknowledgment map."""
+    ack_map = getattr(_THREAD_LOCAL_RATE_LIMIT, "cooldown_ack_map", None)
+    if not isinstance(ack_map, dict):
+        ack_map = {}
+        _THREAD_LOCAL_RATE_LIMIT.cooldown_ack_map = ack_map
+    return ack_map
+
+
+def _wait_for_llm_cooldown(model_name: Optional[str] = None) -> float:
+    """Sleeps if another thread triggered a 429/Quota cooldown not yet acknowledged by this thread."""
+    if model_name is None:
+        with _LLM_RATE_LIMIT_LOCK:
+            cooldown_until = _LLM_COOLDOWN_UNTIL
+            ack_until = getattr(_THREAD_LOCAL_RATE_LIMIT, "cooldown_ack_until", 0.0)
+            now = time.monotonic()
+            if cooldown_until <= now or ack_until >= cooldown_until:
+                return cooldown_until
+            remaining = min(cooldown_until - now, 10.0)
+        if remaining > 0.0:
+            time.sleep(remaining)
+        _THREAD_LOCAL_RATE_LIMIT.cooldown_ack_until = cooldown_until
+        return cooldown_until
+
+    ack_map = _get_thread_cooldown_ack_map()
     with _LLM_RATE_LIMIT_LOCK:
-        cooldown_until = _LLM_COOLDOWN_UNTIL
-        ack_until = getattr(_THREAD_LOCAL_RATE_LIMIT, "cooldown_ack_until", 0.0)
+        cooldown_until = _LLM_MODEL_COOLDOWNS.get(model_name, 0.0)
+        ack_until = ack_map.get(model_name, 0.0)
         now = time.monotonic()
         if cooldown_until <= now or ack_until >= cooldown_until:
             return cooldown_until
         remaining = min(cooldown_until - now, 10.0)
     if remaining > 0.0:
         time.sleep(remaining)
-    _THREAD_LOCAL_RATE_LIMIT.cooldown_ack_until = cooldown_until
+    ack_map[model_name] = cooldown_until
     return cooldown_until
 
 
-def _record_llm_cooldown(cooldown_sec: float) -> None:
-    """Updates the shared cross-thread cooldown window after a 429/Quota error."""
+def _record_llm_cooldown(cooldown_sec: float, model_name: Optional[str] = None) -> None:
+    """Updates the shared cross-thread cooldown window (global or per-model) after a 429/Quota error."""
     global _LLM_COOLDOWN_UNTIL
     bounded = max(0.0, min(float(cooldown_sec), 10.0))
+    if model_name is None:
+        with _LLM_RATE_LIMIT_LOCK:
+            target = time.monotonic() + bounded
+            if target > _LLM_COOLDOWN_UNTIL:
+                _LLM_COOLDOWN_UNTIL = target
+            _THREAD_LOCAL_RATE_LIMIT.cooldown_ack_until = _LLM_COOLDOWN_UNTIL
+        return
+
+    ack_map = _get_thread_cooldown_ack_map()
     with _LLM_RATE_LIMIT_LOCK:
         target = time.monotonic() + bounded
-        if target > _LLM_COOLDOWN_UNTIL:
-            _LLM_COOLDOWN_UNTIL = target
-        _THREAD_LOCAL_RATE_LIMIT.cooldown_ack_until = _LLM_COOLDOWN_UNTIL
+        current = _LLM_MODEL_COOLDOWNS.get(model_name, 0.0)
+        if target > current:
+            _LLM_MODEL_COOLDOWNS[model_name] = target
+        else:
+            _LLM_MODEL_COOLDOWNS[model_name] = current
+        ack_map[model_name] = _LLM_MODEL_COOLDOWNS[model_name]
 
 
-def _clear_llm_cooldown(seen_cooldown: float) -> None:
-    """Clears shared cooldown after a successful LLM response unless a newer cooldown was set."""
+def _clear_llm_cooldown(seen_cooldown: float, model_name: Optional[str] = None) -> None:
+    """Clears cooldown after a successful LLM response unless a newer cooldown was set."""
     global _LLM_COOLDOWN_UNTIL
     with _LLM_RATE_LIMIT_LOCK:
-        if _LLM_COOLDOWN_UNTIL <= seen_cooldown:
-            _LLM_COOLDOWN_UNTIL = 0.0
+        if model_name is None:
+            if _LLM_COOLDOWN_UNTIL <= seen_cooldown:
+                _LLM_COOLDOWN_UNTIL = 0.0
+        else:
+            if _LLM_MODEL_COOLDOWNS.get(model_name, 0.0) <= seen_cooldown:
+                _LLM_MODEL_COOLDOWNS[model_name] = 0.0
 
 
 def _pace_llm_request(min_interval: Optional[float] = None) -> None:
@@ -688,8 +848,13 @@ ARTICLE TEXT:
 
     for model_name in candidate_models:
         if HAS_GENAI:
+            is_open, remaining = _is_model_circuit_open(model_name)
+            if is_open:
+                if not last_error:
+                    last_error = f"{model_name}: circuit open ({remaining:.0f}s remaining)"
+                continue
             for attempt in range(3):
-                seen_cooldown = _wait_for_llm_cooldown()
+                seen_cooldown = _wait_for_llm_cooldown(model_name=model_name)
                 try:
                     from google.genai import types
                     client = get_thread_genai_client(api_key)
@@ -722,7 +887,8 @@ ARTICLE TEXT:
                                 api_key=api_key,
                             )
                             break
-                        _clear_llm_cooldown(seen_cooldown)
+                        _clear_llm_cooldown(seen_cooldown, model_name=model_name)
+                        _record_model_success(model_name)
                         with _WORKING_MODEL_LOCK:
                             _WORKING_MODEL_STAGE2 = model_name
                         return {
@@ -741,9 +907,11 @@ ARTICLE TEXT:
                     last_error = _format_concise_llm_error(err, model_name=model_name, api_key=api_key)
                     if _is_rate_limit_error(err_str):
                         sleep_sec = (1.5 ** attempt) + random.uniform(0.5, 1.5)
-                        _record_llm_cooldown(sleep_sec)
+                        _record_llm_cooldown(sleep_sec, model_name=model_name)
                         time.sleep(sleep_sec)
+                        _record_model_failure(model_name, err_str, exhausted_retries=(attempt == 2))
                         continue
+                    _record_model_failure(model_name, err_str, exhausted_retries=True)
                     break
 
     reason_suffix = f" ({last_error})" if last_error else ""
@@ -763,6 +931,7 @@ def stage3_extract_taxonomy(
     """STAGE 3: Deep Taxonomy and Financial Damage Extractor (Gemini Primary, Gemma Fallback)."""
     global _WORKING_MODEL_STAGE3
     _THREAD_LOCAL_RATE_LIMIT.last_stage3_error = ""
+    _THREAD_LOCAL_RATE_LIMIT.last_stage3_model = ""
     if not api_key:
         err_msg = "Missing GEMINI_API_KEY"
         _THREAD_LOCAL_RATE_LIMIT.last_stage3_error = err_msg
@@ -800,8 +969,13 @@ ARTICLE FULL TEXT:
 
     for model_name in candidate_models:
         if HAS_GENAI:
+            is_open, remaining = _is_model_circuit_open(model_name)
+            if is_open:
+                if not last_error:
+                    last_error = f"{model_name}: circuit open ({remaining:.0f}s remaining)"
+                continue
             for attempt in range(3):
-                seen_cooldown = _wait_for_llm_cooldown()
+                seen_cooldown = _wait_for_llm_cooldown(model_name=model_name)
                 try:
                     from google.genai import types
                     client = get_thread_genai_client(api_key)
@@ -814,7 +988,7 @@ ARTICLE FULL TEXT:
                         config=types.GenerateContentConfig(
                             response_mime_type="application/json",
                             automatic_function_calling=types.AutomaticFunctionCallingConfig(disable=True),
-                            http_options=types.HttpOptions(timeout=25000)
+                            http_options=types.HttpOptions(timeout=18000)
                         )
                     )
                     if response and response.text:
@@ -833,8 +1007,10 @@ ARTICLE FULL TEXT:
                                 api_key=api_key,
                             )
                             break
-                        _clear_llm_cooldown(seen_cooldown)
+                        _clear_llm_cooldown(seen_cooldown, model_name=model_name)
+                        _record_model_success(model_name)
                         _THREAD_LOCAL_RATE_LIMIT.last_stage3_error = ""
+                        _THREAD_LOCAL_RATE_LIMIT.last_stage3_model = model_name
                         with _WORKING_MODEL_LOCK:
                             _WORKING_MODEL_STAGE3 = model_name
                         return data
@@ -849,9 +1025,11 @@ ARTICLE FULL TEXT:
                     last_error = _format_concise_llm_error(err, model_name=model_name, api_key=api_key)
                     if _is_rate_limit_error(err_str):
                         sleep_sec = (1.5 ** attempt) + random.uniform(0.5, 1.5)
-                        _record_llm_cooldown(sleep_sec)
+                        _record_llm_cooldown(sleep_sec, model_name=model_name)
                         time.sleep(sleep_sec)
+                        _record_model_failure(model_name, err_str, exhausted_retries=(attempt == 2))
                         continue
+                    _record_model_failure(model_name, err_str, exhausted_retries=True)
                     break
 
     final_reason = last_error or "All Stage 3 candidate models failed"
@@ -880,6 +1058,7 @@ def _build_fallback_article_text(article: Dict[str, Any]) -> str:
 def process_article_3stage_pipeline(article: Dict[str, Any], api_key: str) -> Optional[Dict[str, Any]]:
     """Executes the full 3-Stage Ingestion Pipeline on a candidate article."""
     _THREAD_LOCAL_RATE_LIMIT.last_stage3_error = ""
+    _THREAD_LOCAL_RATE_LIMIT.last_stage3_model = ""
     _THREAD_LOCAL_RATE_LIMIT.last_pipeline_outcome = None
 
     if "scraped_text" in article or "scraped_title" in article or article.get("pre_scraped_text"):
@@ -939,7 +1118,9 @@ def process_article_3stage_pipeline(article: Dict[str, Any], api_key: str) -> Op
         print(f"  [STAGE 3 FAILED] '{(real_title or '')[:45]}...' Reason: {reason}")
         return None
 
-    data["source_urls"] = [article["link"]]
+    data["source_urls"] = _dedupe_candidate_urls(
+        [article.get("link")] + list(article.get("_extra_source_urls") or [])
+    )
     data["source_type"] = article.get("source_type", "google_news_rss")
     if real_text:
         data["full_text"] = real_text[:4000]
@@ -962,7 +1143,9 @@ def process_article_3stage_pipeline(article: Dict[str, Any], api_key: str) -> Op
         data.pop("alleged_incident_date", None)
 
     _THREAD_LOCAL_RATE_LIMIT.last_pipeline_outcome = "passed"
-    print(f"  [STAGE 3 PASSED & ENRICHED] '{(data.get('title') or real_title or '')[:50]}...'")
+    stage3_model = getattr(_THREAD_LOCAL_RATE_LIMIT, "last_stage3_model", "")
+    model_suffix = f" ({stage3_model})" if stage3_model else ""
+    print(f"  [STAGE 3 PASSED & ENRICHED] '{(data.get('title') or real_title or '')[:50]}...'{model_suffix}")
     return data
 
 
@@ -1974,17 +2157,176 @@ def batch_scrape_candidates(candidates: List[Dict[str, Any]], max_workers: int =
 
     return candidates
 
+
+_SOURCE_SPEED_TIERS: Dict[str, int] = {
+    "google_news_rss": 0,
+    "gdelt": 1,
+    "vendor_status": 2,
+    "security_rss": 2,
+    "nist_nvd": 3,
+    "github_advisory": 3,
+    "github_advisories": 3,
+    "ohmyai_feed": 3,
+    "aiid": 4,
+    "mitre_atlas": 4,
+    "arxiv": 4,
+}
+
+_NEWS_COLLAPSE_SOURCE_TYPES: Set[str] = {
+    "google_news_rss",
+    "gdelt",
+    "security_rss",
+    "ohmyai_feed",
+}
+
+_ADVISORY_ID_RE = re.compile(
+    r"\b(?:CVE-\d{4}-\d{4,}|GHSA-[a-z0-9]{4}-[a-z0-9]{4}-[a-z0-9]{4}|AML\.CS\d+)\b",
+    re.IGNORECASE,
+)
+
+_NEWS_COLLAPSE_STOPWORDS: Set[str] = {
+    "ai", "artificial", "intelligence", "model", "models", "report", "reports",
+    "says", "said", "new", "news", "over", "after", "with", "from", "into",
+    "that", "this", "about", "using", "used", "amid", "warn", "warns", "warning",
+    "update", "latest", "breaking", "exclusive", "the", "and", "for", "are",
+    "was", "were", "has", "have", "had", "its", "can", "will", "may", "how",
+    "why", "what",
+}
+
+
+def prioritize_candidates_by_speed(candidates: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """Orders Stage 1 candidates by ingestion speed tier while preserving relative order within each tier."""
+    if not candidates:
+        return []
+    return sorted(
+        candidates,
+        key=lambda c: _SOURCE_SPEED_TIERS.get(str((c or {}).get("source_type") or "").strip().lower(), 3),
+    )
+
+
+def _dedupe_candidate_urls(urls: List[Any]) -> List[str]:
+    """Deduplicates candidate URLs in insertion order using normalize_url."""
+    try:
+        from scripts.dedup_engine import normalize_url
+    except ImportError:
+        from dedup_engine import normalize_url
+
+    seen: Set[str] = set()
+    result: List[str] = []
+    for raw_u in urls:
+        u_str = str(raw_u or "").strip()
+        if not u_str:
+            continue
+        norm_u = normalize_url(u_str) or u_str
+        if norm_u in seen:
+            continue
+        seen.add(norm_u)
+        result.append(u_str)
+    return result
+
+
+def _extract_advisory_ids(cand: Dict[str, Any]) -> Set[str]:
+    """Extracts normalized CVE/GHSA/ATLAS advisory IDs from a candidate's title fields."""
+    combined = f"{cand.get('scraped_title') or ''} {cand.get('title') or ''}"
+    return {m.upper() for m in _ADVISORY_ID_RE.findall(combined)}
+
+
+def _tokenize_news_title(cand: Dict[str, Any]) -> Set[str]:
+    """Tokenizes a candidate's effective title into filtered content tokens of length >= 3."""
+    effective_title = str(cand.get("scraped_title") or cand.get("title") or "").strip().lower()
+    words = re.findall(r"[a-z0-9]{3,}", effective_title)
+    return {w for w in words if w not in _NEWS_COLLAPSE_STOPWORDS}
+
+
+def collapse_duplicate_news_candidates(candidates: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """Collapses near-duplicate breaking-news candidates pre-LLM while protecting distinct advisory IDs."""
+    if not candidates:
+        return []
+
+    output_slots: List[Dict[str, Any]] = []
+    clusters: List[Dict[str, Any]] = []
+    collapsed_count = 0
+
+    for cand in candidates:
+        source_type = str((cand or {}).get("source_type") or "").strip().lower()
+        if source_type not in _NEWS_COLLAPSE_SOURCE_TYPES:
+            output_slots.append(cand)
+            continue
+
+        tokens = _tokenize_news_title(cand)
+        adv_ids = _extract_advisory_ids(cand)
+        if len(tokens) < 3:
+            output_slots.append(dict(cand))
+            continue
+
+        matched_cluster: Optional[Dict[str, Any]] = None
+        for cluster in clusters:
+            if adv_ids and cluster["advisory_ids"] and adv_ids.isdisjoint(cluster["advisory_ids"]):
+                continue
+            rep_tokens = cluster["rep_tokens"]
+            shared = tokens & rep_tokens
+            if len(shared) < 3:
+                continue
+            min_len = min(len(tokens), len(rep_tokens))
+            union_len = len(tokens | rep_tokens)
+            if (len(shared) / min_len >= 0.60) or (len(shared) / union_len >= 0.45):
+                matched_cluster = cluster
+                break
+
+        if matched_cluster is None:
+            cand_copy = dict(cand)
+            slot_idx = len(output_slots)
+            output_slots.append(cand_copy)
+            clusters.append(
+                {
+                    "slot_idx": slot_idx,
+                    "rep_tokens": tokens,
+                    "advisory_ids": set(adv_ids),
+                    "best_text_len": len(str(cand_copy.get("scraped_text") or "")),
+                    "urls": [cand_copy.get("link")] + list(cand_copy.get("_extra_source_urls") or []),
+                }
+            )
+            continue
+
+        collapsed_count += 1
+        matched_cluster["advisory_ids"].update(adv_ids)
+        cand_urls = [cand.get("link")] + list(cand.get("_extra_source_urls") or [])
+        cand_text_len = len(str(cand.get("scraped_text") or ""))
+        slot_idx = matched_cluster["slot_idx"]
+
+        if cand_text_len > matched_cluster["best_text_len"]:
+            winner = dict(cand)
+            matched_cluster["best_text_len"] = cand_text_len
+            output_slots[slot_idx] = winner
+        else:
+            winner = output_slots[slot_idx]
+
+        matched_cluster["urls"].extend(cand_urls)
+        winner["_extra_source_urls"] = _dedupe_candidate_urls(
+            [winner.get("link")] + matched_cluster["urls"]
+        )
+
+    if collapsed_count > 0:
+        print(
+            f"  [STAGE 1.5 STORY COLLAPSE] Collapsed {collapsed_count} near-duplicate news candidate(s); "
+            f"{len(output_slots)} unique candidate(s) advancing to Stage 2/3."
+        )
+    return output_slots
+
+
 def process_candidates_concurrently(
-    candidates: List[Dict[str, Any]], 
-    api_key: str, 
-    max_workers: int = 2
+    candidates: List[Dict[str, Any]],
+    api_key: str,
+    max_workers: int = 2,
+    max_wall_clock_sec: Optional[float] = None,
 ) -> List[Dict[str, Any]]:
-    """Evaluates candidates through Stage 2 & Stage 3 concurrently with error isolation."""
+    """Evaluates candidates through Stage 2 & Stage 3 concurrently with error isolation and wall-clock budget."""
+    _reset_llm_model_health()
     if not candidates:
         return []
 
     workers = min(max_workers, max(1, len(candidates)))
-    new_incidents = []
+    new_incidents: List[Dict[str, Any]] = []
     counts = {
         "passed": 0,
         "stage2_rejected": 0,
@@ -2001,27 +2343,64 @@ def process_candidates_concurrently(
             outcome = "passed" if result else "other_dropped"
         return result, outcome
 
+    start_monotonic = time.monotonic()
+    next_idx = 0
+    deadline_reached = False
+    in_flight: Dict[concurrent.futures.Future, Dict[str, Any]] = {}
+
+    def _budget_expired() -> bool:
+        return (
+            max_wall_clock_sec is not None
+            and max_wall_clock_sec > 0
+            and (time.monotonic() - start_monotonic) >= max_wall_clock_sec
+        )
+
     with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as executor:
-        future_to_cand = {
-            executor.submit(_run_single, cand): cand
-            for cand in candidates
-        }
-        for future in concurrent.futures.as_completed(future_to_cand):
-            cand = future_to_cand[future]
-            try:
-                result, outcome = future.result()
-                if outcome in counts:
-                    counts[outcome] += 1
-                else:
+        while next_idx < len(candidates) and len(in_flight) < workers:
+            if _budget_expired():
+                deadline_reached = True
+                break
+            cand = candidates[next_idx]
+            in_flight[executor.submit(_run_single, cand)] = cand
+            next_idx += 1
+
+        while in_flight:
+            done, _ = concurrent.futures.wait(
+                in_flight.keys(),
+                return_when=concurrent.futures.FIRST_COMPLETED,
+            )
+            for future in done:
+                cand = in_flight.pop(future)
+                try:
+                    result, outcome = future.result()
+                    if outcome in counts:
+                        counts[outcome] += 1
+                    else:
+                        counts["other_dropped"] += 1
+                    if result:
+                        new_incidents.append(result)
+                except Exception as e:
                     counts["other_dropped"] += 1
-                if result:
-                    new_incidents.append(result)
-            except Exception as e:
-                counts["other_dropped"] += 1
-                print(
-                    f"  [ERROR] Pipeline failed on candidate '{cand.get('title', '')[:40]}': "
-                    f"{_format_concise_llm_error(e, api_key=api_key)}"
-                )
+                    print(
+                        f"  [ERROR] Pipeline failed on candidate '{cand.get('title', '')[:40]}': "
+                        f"{_format_concise_llm_error(e, api_key=api_key)}"
+                    )
+
+            while next_idx < len(candidates) and len(in_flight) < workers and not deadline_reached:
+                if _budget_expired():
+                    deadline_reached = True
+                    break
+                cand = candidates[next_idx]
+                in_flight[executor.submit(_run_single, cand)] = cand
+                next_idx += 1
+
+    skipped_deadline = (len(candidates) - next_idx) if deadline_reached else 0
+    if deadline_reached and skipped_deadline > 0 and max_wall_clock_sec is not None:
+        print(
+            f"  [STAGE 2/3 DEADLINE] Wall-clock budget ({max_wall_clock_sec:.1f}s) reached after "
+            f"{next_idx}/{len(candidates)} candidate(s); flushing {len(new_incidents)} enriched incident(s) "
+            f"to Stage 4/5 ({skipped_deadline} deferred)."
+        )
 
     summary_msg = (
         f"  [STAGE 2/3 SUMMARY] Total: {len(candidates)} | Passed: {counts['passed']} | "
@@ -2030,10 +2409,16 @@ def process_candidates_concurrently(
     )
     if counts["other_dropped"] > 0:
         summary_msg += f" | Pipeline Errors: {counts['other_dropped']}"
+    if skipped_deadline > 0:
+        summary_msg += f" | Deferred (Deadline): {skipped_deadline}"
     print(summary_msg)
+    telemetry_line = _format_llm_model_telemetry()
+    if telemetry_line:
+        print(telemetry_line)
     return new_incidents
 
 def run_ingestion():
+    _reset_llm_model_health()
     load_env_file()
     api_key = os.environ.get("GEMINI_API_KEY", "")
     if not api_key:
@@ -2078,12 +2463,14 @@ def run_ingestion():
 
     print(f"Total Candidate Pool: {len(candidates)} articles across 5 source pipelines.")
     candidates = filter_known_candidate_urls(candidates)
+    candidates = prioritize_candidates_by_speed(candidates)
 
     # STAGE 1.5: HIGH-THROUGHPUT CONCURRENT SCRAPING
     print(f"\n---> STAGE 1.5: CONCURRENT BATCH SCRAPING ({len(candidates)} candidates)...")
     candidates = batch_scrape_candidates(candidates, max_workers=16)
     scraped_count = sum(1 for c in candidates if c.get("scraped_text"))
     print(f"Batch Scraping Complete: {scraped_count}/{len(candidates)} articles successfully scraped.")
+    candidates = collapse_duplicate_news_candidates(candidates)
 
     # STAGE 2 & 3: CONCURRENT GATEKEEPER & TAXONOMY EXTRACTION
     print("\n---> STAGE 2 & STAGE 3: RUNNING CONCURRENT LLM GATEKEEPER & TAXONOMY EXTRACTION...")
@@ -2093,7 +2480,20 @@ def run_ingestion():
     except ValueError:
         max_llm_workers = 2
 
-    new_incidents = process_candidates_concurrently(candidates, api_key=api_key, max_workers=max_llm_workers)
+    budget_env = (os.environ.get("STAGE23_MAX_WALL_CLOCK_SEC") or "1200.0").strip()
+    try:
+        stage23_budget_sec = float(budget_env)
+        if not (0.0 < stage23_budget_sec < float("inf")):
+            stage23_budget_sec = 1200.0
+    except ValueError:
+        stage23_budget_sec = 1200.0
+
+    new_incidents = process_candidates_concurrently(
+        candidates,
+        api_key=api_key,
+        max_workers=max_llm_workers,
+        max_wall_clock_sec=stage23_budget_sec,
+    )
     print(f"\nIngestion Complete: {len(new_incidents)} validated incidents passed all 3 stages.")
 
 
