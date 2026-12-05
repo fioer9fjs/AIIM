@@ -1,7 +1,7 @@
 {
   "_meta": {
     "description": "Adaptive dynamic keyword pool learned from validated AI incidents. Automatically maintained with daily decay and TTL.",
-    "last_updated": "2026-12-04",
+    "last_updated": "2026-12-05",
     "decay_rate_daily": 0.05,
     "min_weight_threshold": 0.2,
     "max_ttl_days": 21,
@@ -10,268 +10,398 @@
   "lanes": {
     "frontier_llms_leaks": [
       {
-        "term": "ChatGPT",
-        "type": "subject",
-        "weight": 1.0,
-        "hit_count": 4,
-        "first_seen": "2026-12-04",
-        "last_hit": "2026-12-04"
-      },
-      {
         "term": "OpenAI",
         "type": "subject",
         "weight": 1.0,
-        "hit_count": 3,
+        "hit_count": 9,
         "first_seen": "2026-12-04",
-        "last_hit": "2026-12-04"
-      },
-      {
-        "term": "Microsoft",
-        "type": "subject",
-        "weight": 1.0,
-        "hit_count": 2,
-        "first_seen": "2026-12-04",
-        "last_hit": "2026-12-04"
-      },
-      {
-        "term": "Technical failure",
-        "type": "incident",
-        "weight": 1.0,
-        "hit_count": 2,
-        "first_seen": "2026-12-04",
-        "last_hit": "2026-12-04"
-      },
-      {
-        "term": "elevated error rates",
-        "type": "incident",
-        "weight": 1.0,
-        "hit_count": 2,
-        "first_seen": "2026-12-04",
-        "last_hit": "2026-12-04"
+        "last_hit": "2026-12-05"
       },
       {
         "term": "Anthropic",
         "type": "subject",
         "weight": 1.0,
-        "hit_count": 2,
+        "hit_count": 5,
         "first_seen": "2026-12-04",
-        "last_hit": "2026-12-04"
+        "last_hit": "2026-12-05"
       },
       {
-        "term": "Government of Canada",
+        "term": "Microsoft",
         "type": "subject",
-        "weight": 0.857,
+        "weight": 1.0,
         "hit_count": 4,
-        "first_seen": "2026-12-03",
-        "last_hit": "2026-12-03"
+        "first_seen": "2026-12-04",
+        "last_hit": "2026-12-05"
       },
       {
-        "term": "External malicious actors",
-        "type": "incident",
-        "weight": 0.857,
-        "hit_count": 3,
-        "first_seen": "2026-12-03",
-        "last_hit": "2026-12-03"
-      }
-    ],
-    "autonomous_agents_cyber": [
+        "term": "DoorDash",
+        "type": "subject",
+        "weight": 1.0,
+        "hit_count": 4,
+        "first_seen": "2026-12-05",
+        "last_hit": "2026-12-05"
+      },
       {
         "term": "Perplexity",
         "type": "subject",
         "weight": 1.0,
         "hit_count": 2,
-        "first_seen": "2026-12-04",
-        "last_hit": "2026-12-04"
+        "first_seen": "2026-12-05",
+        "last_hit": "2026-12-05"
       },
+      {
+        "term": "Nvidia",
+        "type": "subject",
+        "weight": 1.0,
+        "hit_count": 2,
+        "first_seen": "2026-12-05",
+        "last_hit": "2026-12-05"
+      },
+      {
+        "term": "DoorDash Customers",
+        "type": "subject",
+        "weight": 1.0,
+        "hit_count": 2,
+        "first_seen": "2026-12-05",
+        "last_hit": "2026-12-05"
+      },
+      {
+        "term": "AI-driven",
+        "type": "incident",
+        "weight": 1.0,
+        "hit_count": 2,
+        "first_seen": "2026-12-05",
+        "last_hit": "2026-12-05"
+      }
+    ],
+    "autonomous_agents_cyber": [
       {
         "term": "OpenAI",
         "type": "subject",
         "weight": 1.0,
+        "hit_count": 3,
+        "first_seen": "2026-12-04",
+        "last_hit": "2026-12-05"
+      },
+      {
+        "term": "Anthropic",
+        "type": "subject",
+        "weight": 1.0,
+        "hit_count": 3,
+        "first_seen": "2026-12-05",
+        "last_hit": "2026-12-05"
+      },
+      {
+        "term": "Docker",
+        "type": "subject",
+        "weight": 1.0,
         "hit_count": 2,
-        "first_seen": "2026-12-04",
-        "last_hit": "2026-12-04"
+        "first_seen": "2026-12-05",
+        "last_hit": "2026-12-05"
       },
       {
-        "term": "Hugging Face",
+        "term": "malicious actors",
+        "type": "incident",
+        "weight": 1.0,
+        "hit_count": 2,
+        "first_seen": "2026-12-05",
+        "last_hit": "2026-12-05"
+      },
+      {
+        "term": "Waymo",
         "type": "subject",
-        "weight": 0.85,
-        "hit_count": 1,
-        "first_seen": "2026-12-04",
-        "last_hit": "2026-12-04"
+        "weight": 1.0,
+        "hit_count": 2,
+        "first_seen": "2026-12-05",
+        "last_hit": "2026-12-05"
       },
       {
-        "term": "State of California",
-        "type": "subject",
-        "weight": 0.85,
-        "hit_count": 1,
-        "first_seen": "2026-12-04",
-        "last_hit": "2026-12-04"
-      },
-      {
-        "term": "developed",
+        "term": "proper authentication",
         "type": "incident",
-        "weight": 0.85,
-        "hit_count": 1,
-        "first_seen": "2026-12-04",
-        "last_hit": "2026-12-04"
+        "weight": 1.0,
+        "hit_count": 2,
+        "first_seen": "2026-12-05",
+        "last_hit": "2026-12-05"
       },
       {
-        "term": "OpenAI breached servers",
+        "term": "LLM",
         "type": "incident",
-        "weight": 0.85,
-        "hit_count": 1,
-        "first_seen": "2026-12-04",
-        "last_hit": "2026-12-04"
+        "weight": 1.0,
+        "hit_count": 2,
+        "first_seen": "2026-12-05",
+        "last_hit": "2026-12-05"
       },
       {
-        "term": "Hugging Face during",
+        "term": "internet access",
         "type": "incident",
-        "weight": 0.85,
-        "hit_count": 1,
-        "first_seen": "2026-12-04",
-        "last_hit": "2026-12-04"
-      },
-      {
-        "term": "exploiting security controls",
-        "type": "incident",
-        "weight": 0.85,
-        "hit_count": 1,
-        "first_seen": "2026-12-04",
-        "last_hit": "2026-12-04"
+        "weight": 1.0,
+        "hit_count": 2,
+        "first_seen": "2026-12-05",
+        "last_hit": "2026-12-05"
       }
     ],
     "biometrics_police_surveillance": [
       {
-        "term": "Tennessee Police Department",
-        "type": "subject",
-        "weight": 0.85,
-        "hit_count": 1,
-        "first_seen": "2026-12-04",
-        "last_hit": "2026-12-04"
-      },
-      {
         "term": "facial recognition",
         "type": "incident",
-        "weight": 0.85,
-        "hit_count": 1,
+        "weight": 1.0,
+        "hit_count": 3,
         "first_seen": "2026-12-04",
-        "last_hit": "2026-12-04"
+        "last_hit": "2026-12-05"
       },
       {
-        "term": "algorithm erroneously matched",
+        "term": "false positive match",
         "type": "incident",
-        "weight": 0.85,
-        "hit_count": 1,
-        "first_seen": "2026-12-04",
-        "last_hit": "2026-12-04"
+        "weight": 1.0,
+        "hit_count": 3,
+        "first_seen": "2026-12-05",
+        "last_hit": "2026-12-05"
+      },
+      {
+        "term": "wrongful arrest",
+        "type": "incident",
+        "weight": 1.0,
+        "hit_count": 3,
+        "first_seen": "2026-12-05",
+        "last_hit": "2026-12-05"
+      },
+      {
+        "term": "Jos Domingos Leito",
+        "type": "subject",
+        "weight": 1.0,
+        "hit_count": 3,
+        "first_seen": "2026-12-05",
+        "last_hit": "2026-12-05"
+      },
+      {
+        "term": "innocent citizen",
+        "type": "incident",
+        "weight": 1.0,
+        "hit_count": 3,
+        "first_seen": "2026-12-05",
+        "last_hit": "2026-12-05"
       },
       {
         "term": "innocent individual",
         "type": "incident",
-        "weight": 0.85,
-        "hit_count": 1,
+        "weight": 1.0,
+        "hit_count": 2,
         "first_seen": "2026-12-04",
-        "last_hit": "2026-12-04"
+        "last_hit": "2026-12-05"
       },
       {
-        "term": "biometric profile",
+        "term": "Facial recognition software",
         "type": "incident",
-        "weight": 0.85,
-        "hit_count": 1,
-        "first_seen": "2026-12-04",
-        "last_hit": "2026-12-04"
+        "weight": 1.0,
+        "hit_count": 2,
+        "first_seen": "2026-12-05",
+        "last_hit": "2026-12-05"
       },
       {
-        "term": "causing wrongful law",
-        "type": "incident",
-        "weight": 0.85,
-        "hit_count": 1,
-        "first_seen": "2026-12-04",
-        "last_hit": "2026-12-04"
-      },
-      {
-        "term": "enforcement action",
-        "type": "incident",
-        "weight": 0.85,
-        "hit_count": 1,
-        "first_seen": "2026-12-04",
-        "last_hit": "2026-12-04"
-      },
-      {
-        "term": "Bunnings shoppers",
+        "term": "Law Enforcement",
         "type": "subject",
-        "weight": 0.729,
-        "hit_count": 1,
-        "first_seen": "2026-12-03",
-        "last_hit": "2026-12-03"
+        "weight": 1.0,
+        "hit_count": 2,
+        "first_seen": "2026-12-05",
+        "last_hit": "2026-12-05"
       }
     ],
-    "autonomous_mobility_robotics": [],
-    "multimodal_media_deepfakes": [],
+    "autonomous_mobility_robotics": [
+      {
+        "term": "Malicious modification",
+        "type": "incident",
+        "weight": 0.85,
+        "hit_count": 1,
+        "first_seen": "2026-12-05",
+        "last_hit": "2026-12-05"
+      },
+      {
+        "term": "hardware accelerator logic",
+        "type": "incident",
+        "weight": 0.85,
+        "hit_count": 1,
+        "first_seen": "2026-12-05",
+        "last_hit": "2026-12-05"
+      },
+      {
+        "term": "intercepts parameter transfers",
+        "type": "incident",
+        "weight": 0.85,
+        "hit_count": 1,
+        "first_seen": "2026-12-05",
+        "last_hit": "2026-12-05"
+      },
+      {
+        "term": "substitutes weights",
+        "type": "incident",
+        "weight": 0.85,
+        "hit_count": 1,
+        "first_seen": "2026-12-05",
+        "last_hit": "2026-12-05"
+      },
+      {
+        "term": "during inference",
+        "type": "incident",
+        "weight": 0.85,
+        "hit_count": 1,
+        "first_seen": "2026-12-05",
+        "last_hit": "2026-12-05"
+      },
+      {
+        "term": "forcing",
+        "type": "incident",
+        "weight": 0.85,
+        "hit_count": 1,
+        "first_seen": "2026-12-05",
+        "last_hit": "2026-12-05"
+      },
+      {
+        "term": "misclassify traffic signs",
+        "type": "incident",
+        "weight": 0.85,
+        "hit_count": 1,
+        "first_seen": "2026-12-05",
+        "last_hit": "2026-12-05"
+      },
+      {
+        "term": "containing visual triggers",
+        "type": "incident",
+        "weight": 0.85,
+        "hit_count": 1,
+        "first_seen": "2026-12-05",
+        "last_hit": "2026-12-05"
+      }
+    ],
+    "multimodal_media_deepfakes": [
+      {
+        "term": "Malicious actors utilized",
+        "type": "incident",
+        "weight": 1.0,
+        "hit_count": 3,
+        "first_seen": "2026-12-05",
+        "last_hit": "2026-12-05"
+      },
+      {
+        "term": "victim into transferring",
+        "type": "incident",
+        "weight": 1.0,
+        "hit_count": 2,
+        "first_seen": "2026-12-05",
+        "last_hit": "2026-12-05"
+      },
+      {
+        "term": "proxy infrastructure",
+        "type": "incident",
+        "weight": 1.0,
+        "hit_count": 2,
+        "first_seen": "2026-12-05",
+        "last_hit": "2026-12-05"
+      },
+      {
+        "term": "Georgetown University",
+        "type": "subject",
+        "weight": 0.85,
+        "hit_count": 1,
+        "first_seen": "2026-12-05",
+        "last_hit": "2026-12-05"
+      },
+      {
+        "term": "Malicious actors leveraged",
+        "type": "incident",
+        "weight": 0.85,
+        "hit_count": 1,
+        "first_seen": "2026-12-05",
+        "last_hit": "2026-12-05"
+      },
+      {
+        "term": "automated",
+        "type": "incident",
+        "weight": 0.85,
+        "hit_count": 1,
+        "first_seen": "2026-12-05",
+        "last_hit": "2026-12-05"
+      },
+      {
+        "term": "craft convincing phishing",
+        "type": "incident",
+        "weight": 0.85,
+        "hit_count": 1,
+        "first_seen": "2026-12-05",
+        "last_hit": "2026-12-05"
+      },
+      {
+        "term": "emails targeting higher",
+        "type": "incident",
+        "weight": 0.85,
+        "hit_count": 1,
+        "first_seen": "2026-12-05",
+        "last_hit": "2026-12-05"
+      }
+    ],
     "social_chatbots_harm_governance": [
       {
         "term": "CharacterAI",
         "type": "subject",
         "weight": 1.0,
-        "hit_count": 3,
+        "hit_count": 5,
         "first_seen": "2026-12-03",
-        "last_hit": "2026-12-04"
+        "last_hit": "2026-12-05"
       },
       {
         "term": "Amazon",
         "type": "subject",
-        "weight": 0.85,
-        "hit_count": 1,
+        "weight": 1.0,
+        "hit_count": 2,
         "first_seen": "2026-12-04",
-        "last_hit": "2026-12-04"
+        "last_hit": "2026-12-05"
       },
       {
-        "term": "Children and families",
+        "term": "Minors",
         "type": "subject",
         "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-12-04",
-        "last_hit": "2026-12-04"
+        "first_seen": "2026-12-05",
+        "last_hit": "2026-12-05"
       },
       {
-        "term": "Child advocacy groups",
-        "type": "subject",
-        "weight": 0.85,
-        "hit_count": 1,
-        "first_seen": "2026-12-04",
-        "last_hit": "2026-12-04"
-      },
-      {
-        "term": "chatbot toys deployed",
+        "term": "liquidate and auction",
         "type": "incident",
         "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-12-04",
-        "last_hit": "2026-12-04"
+        "first_seen": "2026-12-05",
+        "last_hit": "2026-12-05"
       },
       {
-        "term": "children lacked",
+        "term": "off private",
         "type": "incident",
         "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-12-04",
-        "last_hit": "2026-12-04"
+        "first_seen": "2026-12-05",
+        "last_hit": "2026-12-05"
       },
       {
-        "term": "proper guardrails",
+        "term": "chat histories",
         "type": "incident",
         "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-12-04",
-        "last_hit": "2026-12-04"
+        "first_seen": "2026-12-05",
+        "last_hit": "2026-12-05"
       },
       {
-        "term": "enabling",
+        "term": "personal data during",
         "type": "incident",
         "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-12-04",
-        "last_hit": "2026-12-04"
+        "first_seen": "2026-12-05",
+        "last_hit": "2026-12-05"
+      },
+      {
+        "term": "bankruptcy proceedings",
+        "type": "incident",
+        "weight": 0.85,
+        "hit_count": 1,
+        "first_seen": "2026-12-05",
+        "last_hit": "2026-12-05"
       }
     ]
   }
