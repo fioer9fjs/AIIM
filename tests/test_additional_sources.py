@@ -83,7 +83,7 @@ class TestAdditionalSourcesConfig(unittest.TestCase):
         self.assertLessEqual(int(cfg["http"]["max_xml_bytes"]), 1048576)
 
         feeds = cfg["feeds"]
-        self.assertEqual(len(feeds), 17)
+        self.assertEqual(len(feeds), 20)
         source_types = {f["source_type"] for f in feeds}
         self.assertEqual(
             source_types,
@@ -99,10 +99,18 @@ class TestAdditionalSourcesConfig(unittest.TestCase):
         self.assertTrue(by_name["Golem.de"]["require_ai_filter"])
         self.assertTrue(by_name["BleepingComputer"]["require_ai_filter"])
         self.assertTrue(by_name["BleepingComputer"]["require_incident_filter"])
-        self.assertTrue(by_name["US FTC Press Releases"]["require_ai_filter"])
-        self.assertFalse(by_name["US FTC Press Releases"]["require_incident_filter"])
-        self.assertTrue(by_name["UK ICO News"]["require_ai_filter"])
-        self.assertFalse(by_name["UK ICO News"]["require_incident_filter"])
+        self.assertTrue(by_name["EU EDPB News"]["require_ai_filter"])
+        self.assertFalse(by_name["EU EDPB News"]["require_incident_filter"])
+        self.assertTrue(by_name["EU Digital Strategy"]["require_ai_filter"])
+        self.assertTrue(by_name["EU Digital Strategy"]["require_incident_filter"])
+        self.assertTrue(by_name["CNIL News (EN)"]["require_ai_filter"])
+        self.assertFalse(by_name["CNIL News (EN)"]["require_incident_filter"])
+        self.assertTrue(by_name["US DOJ Press Releases"]["require_ai_filter"])
+        self.assertFalse(by_name["US DOJ Press Releases"]["require_incident_filter"])
+        self.assertTrue(by_name["CISA News"]["require_ai_filter"])
+        self.assertFalse(by_name["CISA News"]["require_incident_filter"])
+        self.assertNotIn("US FTC Press Releases", by_name)
+        self.assertNotIn("UK ICO News", by_name)
         self.assertTrue(by_name["OpenAI Status"]["require_outage_filter"])
         self.assertFalse(by_name["OpenAI Status"]["require_ai_filter"])
         self.assertTrue(by_name["GitHub Status"]["require_outage_filter"])
@@ -480,25 +488,25 @@ class TestOptionBFeedHarvesters(unittest.TestCase):
 
     def test_regulatory_rss_requires_ai_only_and_bypasses_incident_keyword_gate(self):
         recent_rss = _recent_rfc2822(1)
-        ftc_rss = f"""<?xml version="1.0" encoding="UTF-8"?>
-        <rss version="2.0"><channel><title>US FTC Press Releases</title>
+        edpb_rss = f"""<?xml version="1.0" encoding="UTF-8"?>
+        <rss version="2.0"><channel><title>EU EDPB News</title>
           <item>
-            <title>FTC Orders AI Chatbot Maker to Delete Unlawfully Collected Data</title>
-            <link>https://www.ftc.gov/news-events/news/press-releases/2026/12/ftc-ai-chatbot-order</link>
+            <title>EDPB Orders AI Chatbot Maker to Delete Unlawfully Collected Data</title>
+            <link>https://www.edpb.europa.eu/news/2026/12/edpb-ai-chatbot-order_en</link>
             <pubDate>{recent_rss}</pubDate>
-            <description>The Commission finalized a consent order against an artificial intelligence vendor.</description>
+            <description>The Board finalized a binding decision against an artificial intelligence vendor.</description>
           </item>
           <item>
-            <title>FTC Approves Regional Grocery Merger Conditions</title>
-            <link>https://www.ftc.gov/news-events/news/press-releases/2026/12/ftc-grocery-merger</link>
+            <title>EDPB Adopts Annual Administrative Budget Overview</title>
+            <link>https://www.edpb.europa.eu/news/2026/12/edpb-budget-overview_en</link>
             <pubDate>{recent_rss}</pubDate>
-            <description>Antitrust review concluded for supermarket chains.</description>
+            <description>Routine administrative budget review concluded for European supervisory authorities.</description>
           </item>
         </channel></rss>""".encode("utf-8")
 
         def fake_get(url, **kwargs):
-            if "ftc.gov" in url:
-                return _make_mock_response(200, ftc_rss)
+            if "edpb.europa.eu" in url:
+                return _make_mock_response(200, edpb_rss)
             return None
 
         with patch("scripts.additional_sources.safe_requests_get", side_effect=fake_get):
@@ -508,8 +516,8 @@ class TestOptionBFeedHarvesters(unittest.TestCase):
 
         self.assertEqual(len(results), 1)
         self.assertEqual(results[0]["source_type"], "regulatory_rss")
-        self.assertEqual(results[0]["source_name"], "US FTC Press Releases")
-        self.assertIn("FTC Orders AI Chatbot Maker", results[0]["title"])
+        self.assertEqual(results[0]["source_name"], "EU EDPB News")
+        self.assertIn("EDPB Orders AI Chatbot Maker", results[0]["title"])
 
     def test_vendor_status_handles_openai_github_copilot_maintenance_and_recency(self):
         recent_rss = _recent_rfc2822(1)
@@ -649,12 +657,12 @@ class TestZeroYieldDiagnosticsAndAggregator(unittest.TestCase):
         }
         reg_title_dup = {
             "title": "shared ai outage story",
-            "link": "https://www.ftc.gov/unique-url",
+            "link": "https://www.edpb.europa.eu/unique-url",
             "pub_date": "2026-12-06",
             "pub_date_clean": "2026-12-06",
             "description": "Duplicate title.",
             "source_type": "regulatory_rss",
-            "source_name": "US FTC Press Releases",
+            "source_name": "EU EDPB News",
         }
         status_unique = {
             "title": "Anthropic Claude API Degraded Performance",

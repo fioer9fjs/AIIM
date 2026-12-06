@@ -873,8 +873,7 @@ class TestIncidentIdUniquenessAndSharedBreaker(unittest.TestCase):
             [
                 "gemini-3.5-flash-lite",
                 "gemini-3.6-flash",
-                "gemma-4-26b-a4b-it",
-                "gemma-4-31b-it",
+                "gemini-3.5-flash",
             ],
         )
 
@@ -909,6 +908,78 @@ class TestIncidentIdUniquenessAndSharedBreaker(unittest.TestCase):
         self.assertIn("<1-2 concise sentences describing new developments>", captured["prompt"])
         self.assertTrue(captured["kwargs"].get("allow_all_open_wait"))
         self.assertEqual(captured["kwargs"].get("deadline_monotonic"), 9876.5)
+
+    def test_stale_low_score_shared_entity_does_not_waste_llm_calls(self):
+        from scripts.dedup_engine import (
+            build_incident_corpus,
+            build_tfidf_index,
+            compute_boost_from_metadata,
+            cosine_similarity_vectors,
+            extract_incident_entity_metadata,
+            vectorize_single_document,
+        )
+
+        existing_stale = [
+            {
+                "incident_id": "INC-20260701-001",
+                "title": "Perplexity Publishing Copyright Dispute Over News Summarization",
+                "summary": "European publishers filed administrative complaints regarding search citations in July.",
+                "date": "2026-07-01",
+                "affected_parties": ["Perplexity"],
+                "source_urls": ["https://example.com/july-perplexity"],
+            }
+        ]
+        novel = [
+            {
+                "title": "Pipedream Workflow Integration Outage Exposes API Credentials",
+                "summary": "Automation platform shut down after credential theft affecting Perplexity connectors.",
+                "date": "2026-12-06",
+                "affected_parties": ["Pipedream"],
+                "source_urls": ["https://example.com/dec-pipedream"],
+            }
+        ]
+
+        # Precondition: verify stale pair genuinely has non-empty shared_entities (would trigger old
+        # `or len(shared_entities) > 0` rule) while staying strictly below the 0.20 score floor.
+        stale_vecs, idf_dict, total_docs = build_tfidf_index([build_incident_corpus(existing_stale[0])])
+        novel_vec = vectorize_single_document(build_incident_corpus(novel[0]), idf_dict, total_docs)
+        sim = cosine_similarity_vectors(novel_vec, stale_vecs[0])
+        boost, shared_entities = compute_boost_from_metadata(
+            extract_incident_entity_metadata(novel[0]),
+            extract_incident_entity_metadata(existing_stale[0]),
+        )
+        eff_score = sim + boost
+        self.assertGreater(len(shared_entities), 0, "Fixture must produce non-empty shared_entities to prove guard.")
+        self.assertGreaterEqual(eff_score, 0.12)
+        self.assertLess(eff_score, 0.20)
+
+        llm_calls = []
+
+        def spy_verify(cand, new_inc, **kwargs):
+            llm_calls.append(cand.get("incident_id"))
+            return False, 0.99, "Distinct events", None
+
+        with patch("scripts.dedup_engine.verify_candidate_pair_llm", side_effect=spy_verify):
+            result = consolidate_new_against_existing(novel, existing_stale, api_key="test-key")
+
+        self.assertEqual(llm_calls, [], "Stale shared-entity candidate below 0.20 score floor must not invoke LLM.")
+        self.assertEqual(len(result), 2)
+
+        # Positive control: recent (within 7 days) shared-entity candidate crosses >= 0.20 boost and IS verified
+        existing_recent = [
+            {
+                "incident_id": "INC-20261205-010",
+                "title": "Pipedream Service Shutdown After Token Exposure",
+                "summary": "Customer connector credentials were compromised during a December intrusion.",
+                "date": "2026-12-05",
+                "affected_parties": ["Pipedream"],
+                "source_urls": ["https://example.com/dec-pipedream-prev"],
+            }
+        ]
+        with patch("scripts.dedup_engine.verify_candidate_pair_llm", side_effect=spy_verify):
+            consolidate_new_against_existing(novel, existing_recent, api_key="test-key")
+
+        self.assertEqual(llm_calls, ["INC-20261205-010"])
 
     def test_consolidate_propagates_deadline_and_checks_top_3_candidates(self):
         import os

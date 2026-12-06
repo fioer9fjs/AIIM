@@ -15,7 +15,7 @@ A fully automated, zero-maintenance web platform designed to continuously harves
 • Multi-Lane Google News RSS     • Operational Incident Gatekeeper              • Incidents Table (Hybrid JSONB)    • Daily Briefing (1-Page)
 • GDELT 2.0 (GCP BigQuery)       • EU AI Act & NIST Classification              • Directed Causal Edges Table       • Incident Feed & Research Lab
 • Tech/AI & Security RSS (+DACH) • Hybrid Semantic Deduplication                • Row Level Security (RLS)          • GIS World Map (Leaflet)
-• Regulatory (FTC/ICO) & Status  • Adaptive Trend Keyword Evolution             • Column-Level full_text Security   • Compliance Analytics & About
+• Regulatory (EDPB/DOJ) & Status • Adaptive Trend Keyword Evolution             • Column-Level full_text Security   • Compliance Analytics & About
 • AIID & ArXiv (Research Lab)    • Per-Model Cooldowns & Circuit Breaker        • Daily Source Stats Telemetry
 ```
 
@@ -24,7 +24,7 @@ A fully automated, zero-maintenance web platform designed to continuously harves
 ## ⚙️ Core Components
 
 ### 1. Automated Harvester & AI Pipeline (`scripts/ingest.py`)
-- **Multi-Source Ingestion**: Automated daily harvesting focused on real-world operational AI incidents across Multi-Lane Google News RSS (with `googlenewsdecoder` URL unrolling and `seen_urls_cache.json` pre-quota deduplication), GDELT 2.0 BigQuery, direct Tech/AI & Security News RSS (including DACH feeds: heise online, Golem.de), Regulatory & Enforcement RSS (US FTC, UK ICO), frontier Vendor Status pages (OpenAI, Anthropic, GitHub Copilot), and the AI Incident Database (AIID), plus ArXiv AI safety preprints routed exclusively to the Research Lab.
+- **Multi-Source Ingestion**: Automated daily harvesting focused on real-world operational AI incidents across Multi-Lane Google News RSS (with `googlenewsdecoder` URL unrolling and `seen_urls_cache.json` pre-quota deduplication), GDELT 2.0 BigQuery, direct Tech/AI & Security News RSS (including DACH feeds: heise online, Golem.de), Regulatory & Enforcement RSS (EU EDPB, EU Digital Strategy, CNIL, US DOJ, CISA), frontier Vendor Status pages (OpenAI, Anthropic, GitHub Copilot), and the AI Incident Database (AIID), plus ArXiv AI safety preprints routed exclusively to the Research Lab.
 - **Resilient LLM Gateway (`scripts/llm_gateway.py`)**: Shared thread-safe rate limiting, per-model cooldowns, circuit breakers, and fallback chains across **Gemini 3.5 Flash-Lite**, **Gemini 3.6 Flash**, and **Gemma 4**.
 - **Binary Gatekeeper**: Batched LLM verification separating genuine real-world operational AI incidents from pure product launches, speculative commentary, or routine corporate chatter.
 - **Deep Taxonomy & Damage Extraction**: Multi-model extraction mapping incidents to international regulatory standards (EU AI Act, NIST AI RMF, ISO 42001) with financial damage guardrails.

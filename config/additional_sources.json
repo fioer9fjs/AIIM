@@ -359,16 +359,40 @@
       "require_outage_filter": false
     },
     {
-      "name": "US FTC Press Releases",
-      "url": "https://www.ftc.gov/feeds/press-release.xml",
+      "name": "EU EDPB News",
+      "url": "https://www.edpb.europa.eu/feed/news_en",
       "source_type": "regulatory_rss",
       "require_ai_filter": true,
       "require_incident_filter": false,
       "require_outage_filter": false
     },
     {
-      "name": "UK ICO News",
-      "url": "https://ico.org.uk/about-the-ico/media-centre/news-and-blogs/rss/",
+      "name": "EU Digital Strategy",
+      "url": "https://digital-strategy.ec.europa.eu/en/rss.xml",
+      "source_type": "regulatory_rss",
+      "require_ai_filter": true,
+      "require_incident_filter": true,
+      "require_outage_filter": false
+    },
+    {
+      "name": "CNIL News (EN)",
+      "url": "https://www.cnil.fr/en/rss.xml",
+      "source_type": "regulatory_rss",
+      "require_ai_filter": true,
+      "require_incident_filter": false,
+      "require_outage_filter": false
+    },
+    {
+      "name": "US DOJ Press Releases",
+      "url": "https://www.justice.gov/news/rss?type=press_release&m=1",
+      "source_type": "regulatory_rss",
+      "require_ai_filter": true,
+      "require_incident_filter": false,
+      "require_outage_filter": false
+    },
+    {
+      "name": "CISA News",
+      "url": "https://www.cisa.gov/news.xml",
       "source_type": "regulatory_rss",
       "require_ai_filter": true,
       "require_incident_filter": false,

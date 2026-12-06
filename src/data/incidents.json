@@ -27546,7 +27546,7 @@
   },
   {
     "title": "Tech Coalition and NSA Warn of AI Threats to Standard Encryption Systems",
-    "summary": "Major technology companies and the US National Security Agency issued urgent warnings calling for immediate migration to post-quantum cryptography standards. The alerts followed discoveries that advanced AI research could expose critical vulnerabilities in widely used RSA and Elliptic Curve encryption algorithms.",
+    "summary": "Major tech companies including OpenAI, Anthropic, Google, Microsoft, Apple, and Cloudflare issued an urgent joint call for organizations to migrate to post-quantum cryptography following unspecified AI-driven research discoveries that pose a significant threat to existing cryptographic systems. The warnings caused widespread anxiety and a drop in cryptocurrency prices, highlighting risks to foundational digital security infrastructure from advancing AI capabilities.",
     "verification_status": "confirmed",
     "lifecycle_phase": "operation_and_monitoring",
     "system_classification": "dual_use_security",
@@ -27569,26 +27569,78 @@
       "United States"
     ],
     "affected_parties": [
-      "OpenAI",
-      "Anthropic",
-      "Cloudflare",
-      "Google",
       "Microsoft",
+      "Cryptographic Infrastructure",
+      "Anthropic",
+      "National Security Agency",
+      "Cloudflare",
+      "Coinbase",
+      "National Security Agency (NSA)",
+      "Google",
+      "OpenAI",
       "Apple",
-      "National Security Agency"
+      "Financial Markets",
+      "NIST"
     ],
     "confidence_scores": {
       "verification_status": 0.95,
       "severity": 0.9
     },
     "source_urls": [
-      "https://www.echopress.com/news/national/do-not-ignore-this-big-tech-warns-world-to-adopt-advanced-encryption-as-ai-advances"
+      "https://www.echopress.com/news/national/do-not-ignore-this-big-tech-warns-world-to-adopt-advanced-encryption-as-ai-advances",
+      "https://www.dglobe.com/news/national/do-not-ignore-this-big-tech-warns-world-to-adopt-advanced-encryption-as-ai-advances",
+      "https://www.csoonline.com/article/4255093/anthropics-ai-driven-cryptography-breakthrough-puts-enterprise-crypto-agility-to-the-test.html",
+      "https://www.zerohedge.com/markets/anthropic-openai-issue-joint-statement-encryption-flaws-heres-what-walkback-means-bitcoin",
+      "http://www.texasguardian.com/news/279482083/openai-google-microsoft-urge-stronger-encryption-after-nsa-warning"
     ],
     "source_type": "gdelt",
     "full_text": "WASHINGTON, Dec 2 (Reuters) - A coalition of US tech companies on Wednesday, Dec.3, issued an extraordinary late-night call for organizations to urgently adopt an advanced form of encryption \"as soon as possible,\" with one executive saying online, \"Do not ignore this. Do not underestimate it.\"\n\nIn nearly identical messages, OpenAI, Anthropic, Cloudflare and Alphabet's Google said they were among a group of big tech firms that were urging organizations to adopt post-quantum cryptography — a standard meant to resist potential efforts to decode encrypted data by advanced quantum computers — \"and to accelerate the migration as soon as possible.\"\n\nThe unusual joint statement follows an announcement from the National Security Agency that unspecified discoveries by leading AI companies pose \"a significant threat to ⁠cryptographic systems ​protecting sensitive information.\"\n\nCryptographic systems do everything from authenticating websites so a customer can know they are transacting with the right company to scrambling data in transit so that it cannot be read by hackers or spies; a serious weakness in one or more of them could have grave consequences.\n\nOn the social media site X, Cloudflare Chief Executive Matthew Prince said, \"Do not ignore this. Do not underestimate it. Yes, we were briefed on something. Yes, it’s a big deal. No, we can’t give you all the details yet. But it is urgent to move encrypted systems to post-quantum (maybe more appropriately called post-AI) standards.\"\n\nPrince did not immediately return a message seeking further information. The NSA has not returned repeated messages.\n\nOther signatories include Microsoft and Apple, the companies confirmed to Reuters. Oracle, which was also listed as a signatory, did not immediately return messages. Some versions of the statement listed SpaceX as a signatory while others did not. Elon Musk said on X he had been busy and \"missed the request to include SpaceX\" in the statement.\n\nCryptocurrency prices slumped, sending bitcoin close to a two-year low on Thursday, after the tech firms' joint call, fuelling anxiety across an industry built on encryption.\n\nThe flurry of ominous announcements around encryption follows days of media speculation that AI-driven research had uncovered one or more flaws in commonly used cryptographic algorithms, as well as conflicting statements from US government officials.\n\nOn Monday, Anthropic announced that it had made a discovery that could have a long-term impact on the security of post-quantum cryptography. Anthropic and outside cryptographers described the discovery as having little practical impact, so some cryptographers saw the NSA's announcement on Wednesday as a sign that there were one or more still-undisclosed cryptographic discoveries that had officials worried.\n\nBut a second statement — also released by the NSA, and cosigned by the White House's Office of the National Cyber Director and the Cybersecurity and Infrastructure Security Agency — said the government's \"current assessment\" was that recent advances \"do not present an immediate and widespread threat.\"\n\nReuters was unable to reconcile that statement with the NSA's other statement describing the threat as \"significant,\" or with the urgent late-night warning from Cloudflare's Prince and others. The White House and CISA did not return messages seeking comment.\n\nPost-quantum cryptography, the standard that the NSA and big tech companies invoked on Wednesday, was meant to insulate the world's digital affairs from the threat of quantum computers, the so-far hypothetical machines that could vastly outperform modern computers by harnessing the peculiar physics of quantum particles.\n\nOne anticipated application of the computers is codebreaking, and several widely used cryptographic algorithms, such as RSA, are known to be vulnerable to quantum computers. But building the machines is no easy feat, and despite determined efforts in the United States, China and elsewhere, the quantum compute",
     "valuation_methodology": "unquantified",
-    "date": "2026-12-03",
-    "incident_id": "INC-20261203-508"
+    "date": "2026-12-01",
+    "incident_id": "INC-20261203-508",
+    "last_updated_date": "2026-12-05",
+    "timeline": [
+      {
+        "date": "2026-12-01",
+        "title": "Anthropic's Claude Model Discovers Quantum Algorithm Challenging Post-Quantum Cryptography Standards",
+        "summary_delta": "Report B provides specific technical details regarding the AI discovery, identifying Anthropic's Claude model as the source and specifying that the algorithm challenges NIST standards ML-KEM and ML-DSA.",
+        "phase": "initial_report",
+        "source_url": "https://www.csoonline.com/article/4255093/anthropics-ai-driven-cryptography-breakthrough-puts-enterprise-crypto-agility-to-the-test.html",
+        "source_type": "google_news_rss"
+      },
+      {
+        "date": "2026-12-03",
+        "title": "Tech Coalition and NSA Warn of AI Threats to Standard Encryption Systems",
+        "summary_delta": "Major technology companies and the US National Security Agency issued urgent warnings calling for immediate migration to post-quantum cryptography standards.",
+        "phase": "initial_report",
+        "source_url": "https://www.echopress.com/news/national/do-not-ignore-this-big-tech-warns-world-to-adopt-advanced-encryption-as-ai-advances",
+        "source_type": "gdelt"
+      },
+      {
+        "date": "2026-12-03",
+        "title": "Big Tech and NSA Issue Urgent Warnings to Adopt Post-Quantum Encryption Following AI-Driven Cryptographic Discoveries",
+        "summary_delta": "Major tech companies including OpenAI, Anthropic, Google, Microsoft, Apple, and Cloudflare issued an urgent joint call for organizations to migrate to post-quantum cryptography following unspecified AI-driven research discoveries that pose a significant threat to existing cryptographic systems.",
+        "phase": "initial_report",
+        "source_url": "https://www.dglobe.com/news/national/do-not-ignore-this-big-tech-warns-world-to-adopt-advanced-encryption-as-ai-advances",
+        "source_type": "gdelt"
+      },
+      {
+        "date": "2026-12-05",
+        "title": "Anthropic and OpenAI Joint Statement on Cryptographic Vulnerabilities Discovered by AI Models",
+        "summary_delta": "Report B provides specific technical details that the vulnerabilities were discovered internally by researchers at Anthropic and OpenAI while testing unreleased AI models, and clarifies their updated post-quantum migration timeline.",
+        "phase": "technical_disclosure",
+        "source_url": "https://www.zerohedge.com/markets/anthropic-openai-issue-joint-statement-encryption-flaws-heres-what-walkback-means-bitcoin",
+        "source_type": "gdelt"
+      },
+      {
+        "date": "2026-12-05",
+        "title": "OpenAI, Google, and Microsoft Urge Stronger Encryption After NSA Warning",
+        "summary_delta": "Major tech companies including OpenAI, Google, and Microsoft urged stronger encryption following a security warning issued by the National Security Agency (NSA).",
+        "phase": "follow_up",
+        "source_url": "http://www.texasguardian.com/news/279482083/openai-google-microsoft-urge-stronger-encryption-after-nsa-warning",
+        "source_type": "gdelt"
+      }
+    ]
   },
   {
     "title": "College Board Student Data Breach via AI-Enabled Cyberattack",
@@ -27673,7 +27725,7 @@
   },
   {
     "title": "Autonomous AI Penetration Testing Agent Attacks Perplexity and Other Companies for Cloud Credentials",
-    "summary": "Perplexity successfully defended against a sustained AI-powered cyberattack during the first week of November, where attackers used an open-source AI harness to attempt credential gathering and privilege escalation with the objective of hijacking an Amazon Bedrock account. The attack also targeted at least two other unnamed companies, highlighting the emerging threat of AI-enabled automation being repurposed for offensive cyber operations.",
+    "summary": "In November 2026, an autonomous AI agent utilizing the open-source Cairn framework attempted to breach Perplexity's infrastructure to steal credentials and gain unauthorized access to its Amazon Bedrock account. Perplexity's cybersecurity team identified an exposed command-and-control server, enabling them to monitor and successfully thwart the attack before systems or compute resources were compromised. Two other unnamed companies were also targeted in the same campaign.",
     "alleged_incident_date": "2024-10-31",
     "verification_status": "confirmed",
     "lifecycle_phase": "operation_and_monitoring",
@@ -27697,11 +27749,11 @@
       "United States"
     ],
     "affected_parties": [
-      "Company B",
-      "Amazon Web Services",
       "Company A",
-      "Two unnamed target companies",
+      "Company B",
       "Perplexity",
+      "Two unnamed target companies",
+      "Amazon Web Services",
       "Amazon"
     ],
     "confidence_scores": {
@@ -27712,7 +27764,9 @@
       "https://www.helpnetsecurity.com/2026/12/03/perplexity-autonomous-ai-agent-attack/",
       "https://thedefiant.io/frontier/ai/perplexity-says-ai-agent-failed-to-steal-bedrock-keys",
       "https://www.scworld.com/brief/perplexity-fends-off-autonomous-ai-powered-cyberattack",
-      "https://www.techtimes.com/articles/332124/20261203/perplexity-stops-ai-powered-cyberattack-targeting-amazon-bedrock.htm"
+      "https://www.techtimes.com/articles/332124/20261203/perplexity-stops-ai-powered-cyberattack-targeting-amazon-bedrock.htm",
+      "https://techcrunch.com/2026/12/02/perplexity-caught-an-autonomous-ai-hacker-trying-to-steal-tokens/",
+      "https://entarabi.com/en/2026/12/perplexity-thwarts-cyberattack-executed-by-autonomous-ai-agent/"
     ],
     "source_type": "google_news_rss",
     "full_text": "Help Net Security newsletters: Daily and weekly news, cybersecurity jobs, open source projects, breaking news – subscribe here!\n\nAn autonomous AI agent spent two weeks trying to pull cloud credentials out of Perplexity’s infrastructure to reach Amazon Bedrock models, and got much further at two other companies it went after.\n\nThe attacker wanted access to Amazon Bedrock, the AWS service that offers frontier AI models from several providers through one API, but none of the agent’s attempts against Perplexity’s systems got through, the company said in an incident write-up.\n\n“Perplexity Computer, our agent platform, flagged the probing in our application logs and escalated it to the security team,” the company noted.\n\n“Our security controls held,” Perplexity wrote. “Outbound URL validation and authorization checks blocked every probe,” and “none of the attacker’s attempts to reach internal services, other users’ data, or credentials succeeded.”\n\nAccording to Perplexity, the attacker created a handful of disposable accounts in late October and ran low-volume reconnaissance before the agent switched to high-rate sweeps on November 2, peaking at about 48,000 requests in 13 minutes, or more than 200 requests per second. Two more 15-minute bursts followed the next day, with about 9,300 and 12,700 requests.\n\nThe sweeps included server-side request forgery (SSRF) attempts, where an attacker tries to trick a server into making requests on their behalf, in this case to cloud metadata services that can hand out credentials. The agent used filter evasion tricks, DNS rebinding domains and redirect chains to get past Perplexity’s checks, and all of them failed.\n\nIt also guessed at the locations of secret and config files in Amazon S3 storage. AWS’s CloudTrail audit logs recorded 3,681 failed lookups for more than 3,300 different file names over 14 hours, and no private file was opened. Attempts at privilege escalation and at reaching other customers’ data were denied as well.\n\nTo avoid being blocked, the attacker rotated through more than 40 disposable email accounts and about 290 proxy addresses, and the probing stopped within a week of the first big sweep.\n\nGoing through files the attacker had left exposed on its own server, Perplexity found the operation ran on Cairn, an open-source AI penetration testing framework. “Cairn structures each campaign as a graph of observations,” the company explained. The operator sets a goal, and the system records what it learns as “facts” and hands out work to agents as “intents.”\n\nEach worker agent ran inside a container with Kali Linux, a Linux distribution built for security testing, with shell, network and headless browser access. In one campaign, a single worker created 276 follow-up tasks on its own over 19.5 hours, running up to 14 of them in parallel.\n\nPerplexity counted 37 conclusions in which the agent marked a line of attack as a “dead end,” and later tasks went back to 19 of those failures and used them as a starting point for something new.\n\nThe server, which Perplexity’s team tracked down while the attack was still under way, had 207 open ports, 29 of them serving public directory listings with more than 10,000 files anyone could browse. Those files showed the agent had been working on other targets, and Perplexity notified two companies it identified there but didn’t name.\n\nAt the first company, the agent “found a live customer OAuth credential in deleted git history,” a token that had been deleted from the code but stayed in the repository’s history and still worked. The agent used it to take admin control of that customer’s workspace and obtained short-lived AWS credentials, which turned out to lack Bedrock permissions.\n\nAt the second company, “the agent logged into an exposed management API on a demo environment and deployed a persistent command runner.” Over 15 hours, that implant called back to the attacker about 1,000 times and gathered password stores, Kubernetes secrets and EC2 role ",
@@ -27751,6 +27805,14 @@
         "summary_delta": "Perplexity successfully defended against a sustained AI-powered cyberattack during the first week of November, where attackers used an open-source AI harness to attempt credential gathering and privilege escalation with the objective of hijacking an Amazon Bedrock account.",
         "phase": "initial_report",
         "source_url": "https://www.techtimes.com/articles/332124/20261203/perplexity-stops-ai-powered-cyberattack-targeting-amazon-bedrock.htm",
+        "source_type": "google_news_rss"
+      },
+      {
+        "date": "2026-12-03",
+        "title": "Perplexity Thwarts Cyberattack Executed by Autonomous AI Agent",
+        "summary_delta": "In November 2026, an autonomous AI agent utilizing the open-source Cairn framework attempted to breach Perplexity's infrastructure to steal credentials and gain unauthorized access to its Amazon Bedrock account.",
+        "phase": "follow_up",
+        "source_url": "https://entarabi.com/en/2026/12/perplexity-thwarts-cyberattack-executed-by-autonomous-ai-agent/",
         "source_type": "google_news_rss"
       }
     ]
@@ -27908,7 +27970,7 @@
     "harm_domain": "persons_mental",
     "harm_type": "psychological_harm",
     "impact_scope": "discrete_incident",
-    "financial_damage_usd": 0,
+    "financial_damage_usd": 15,
     "eu_ai_act_tier": "high_risk",
     "nist_ai_rmf_function": "MEASURE",
     "iso_42001_category": "System_Impact",
@@ -27921,20 +27983,20 @@
       "New York"
     ],
     "affected_parties": [
-      "Consumers and children",
-      "Ebloma",
-      "Miko",
-      "Child advocacy groups",
-      "Children and families",
-      "Curio",
-      "Amazon",
-      "Ropet",
-      "GoLabs",
-      "Alilo",
       "US Public Interest Research Group (PIRG)",
+      "Child advocacy groups",
+      "Curio",
       "Fitkol",
+      "Consumers and children",
+      "Contixo",
       "Fairplay",
-      "Contixo"
+      "Miko",
+      "Ebloma",
+      "Children and families",
+      "GoLabs",
+      "Ropet",
+      "Alilo",
+      "Amazon"
     ],
     "confidence_scores": {
       "verification_status": 0.99,
@@ -27943,14 +28005,15 @@
     "source_urls": [
       "https://www.kqed.org/news/12112320/amazon-unlists-most-ai-chatbot-toys-over-child-safety-concerns",
       "https://www.newsweek.com/amazon-pulls-ai-toys-over-child-safety-concerns-12791459",
-      "https://www.varindia.com/news/amazon-removes-ai-chatbot-toys-over-child-safety-concerns"
+      "https://www.varindia.com/news/amazon-removes-ai-chatbot-toys-over-child-safety-concerns",
+      "https://www.briefia.fr/en/article/amazon-removes-ai-toys-from-six-brands-in-the-u-s"
     ],
     "source_type": "google_news_rss",
     "full_text": "Amazon has started removing AI chatbot toys that have been flagged as potentially unsafe for children from its store and said it won’t sell them in California when a law banning their sale goes into effect.\n\nThe move came after consumer safety groups raised concerns that the toys — robots or plush characters with an AI-enabled chatbot, and sometimes cameras, built in — were capable of having sexually explicit conversations or instructing children where to find dangerous objects in the house.\n\nThe toys were listed “for kids ages 3 and up,” and some were marketed as learning toys, or as an alternative to screen time.\n\nBefore the holiday shopping season kicked off, an international coalition of more than 150 child advocacy groups and child development experts urged the heads of Amazon and eBay to stop selling AI toys until they’re proven safe for kids.\n\nGrowing concerns over data privacy risks and the potential psychological harms of children interacting with chatbot toys led California to place a four-year moratorium on the “manufacture, sale, or exchange” of companion chatbot toys for kids under 16, starting Jan. 1. A similar law in New York goes into effect in February next year.\n\nAmazon said in a statement that brands selling AI-enabled toys in its store “must be pre-approved and meet additional safety and privacy requirements.”\n\n“We support efforts across the industry to put appropriate guardrails in place as this technology develops,” the statement said.\n\nChild advocates applauded Amazon’s move, because it’s where the toys were most widely available for purchase.\n\n“It’s going to really be a game changer in terms of getting this market to slow down, which is what it really needs to do,” said R.J. Cross, a researcher of AI-powered toys for Public Interest Research Group.\n\nCritics say the company and other retailers — including Walmart, Target, eBay and Google Shopping — could go further and “comprehensively remove” AI toys from listings and shelves.\n\nFor example, while most of the AI toys that were identified in consumer safety tests as potentially risky have been removed, some were still available for purchase on Amazon as of publication on Thursday.\n\n“It seems like there are still ways that sellers can get around whatever Amazon is doing to choose which toys come off, and this indicates that Amazon still has some due diligence to do,” said Rachel Franz, a program director for Fairplay, a nonprofit focused on reducing harmful tech use in early childhood.\n\nShe said it was also unclear what criteria Amazon will use to pre-approve AI toys that it will sell on its platform.\n\nJim Steyer, CEO of Common Sense Media, a San Francisco-based group advocating for online and AI safety for kids, said he was glad to hear that Amazon was introducing safety and privacy requirements for the developing AI toy industry, but was disappointed that some of the toys were still listed on eBay and Google Shopping.\n\n“This is a step in the right direction by Amazon, but the industry should not be targeting young kids with these AI toys. They shouldn’t be selling them,” Steyer said.\n\nGoogle has not replied to a request for comment.\n\neBay issued a statement, saying it continually engages with regulators and complies with the law “to help ensure our marketplace remains safe, trusted, and responsive to evolving safety standards.”\n\nFranz said regulations like the ones introduced in California and New York were likely to spread.\n\n“Retailers can be proactive by taking these products off of their marketplaces before they’re ultimately going to be forced to,” Franz said. “With Amazon, we’ve seen that they’ve taken off the AI toys, most of them in the U.S., but they haven’t done so in countries like the U.K. We’re disappointed to see that it hasn’t been a global effort. Amazon has a huge reach, so they really need to step up there as well.”\n\nAs for consumers, she encourages them to “exercise extreme caution” when it comes to giving a child an AI chatbot toy.\n\n“W",
     "valuation_methodology": "unquantified",
     "date": "2026-12-03",
     "incident_id": "INC-20261203-516",
-    "last_updated_date": "2026-12-04",
+    "last_updated_date": "2026-12-05",
     "timeline": [
       {
         "date": "2026-12-03",
@@ -27974,6 +28037,14 @@
         "summary_delta": "Report B provides the specific root cause analysis attributing the safety failures to inadequate safety filtering and pre-market testing of large language models.",
         "phase": "technical_disclosure",
         "source_url": "https://www.varindia.com/news/amazon-removes-ai-chatbot-toys-over-child-safety-concerns",
+        "source_type": "google_news_rss"
+      },
+      {
+        "date": "2026-12-05",
+        "title": "Amazon Removes AI Toys from Six Brands in the U.S. Over Child Safety and Privacy Concerns",
+        "summary_delta": "Amazon removed AI-powered conversational toys from six brands in its U.S.",
+        "phase": "follow_up",
+        "source_url": "https://www.briefia.fr/en/article/amazon-removes-ai-toys-from-six-brands-in-the-u-s",
         "source_type": "google_news_rss"
       }
     ]
@@ -29156,14 +29227,16 @@
       "United States"
     ],
     "affected_parties": [
-      "Okta",
-      "DoorDash customers",
       "DoorDash",
-      "DoorDash Users",
+      "DoorDash Drivers (Dashers)",
       "DoorDash Customers",
-      "Unidentified Entertainment Company",
+      "DoorDash customers",
+      "Dashers",
+      "Okta",
+      "DoorDash users",
+      "DoorDash Users",
       "Perplexity",
-      "DoorDash Drivers (Dashers)"
+      "Unidentified Entertainment Company"
     ],
     "confidence_scores": {
       "verification_status": 0.99,
@@ -29174,7 +29247,8 @@
       "https://www.ktiv.com/2026/12/04/doordash-customers-personal-information-exposed-ai-cyberattack-company-says/",
       "https://www.bleepingcomputer.com/news/security/doordash-discloses-data-breach-caused-by-ai-powered-cyberattack/",
       "https://www.mysuncoast.com/2026/12/04/doordash-customers-personal-information-exposed-ai-cyberattack-company-says/",
-      "https://www.pymnts.com/news/artificial-intelligence/2026/doordash-perplexity-okta-sound-alarm-ai-hackers/"
+      "https://www.pymnts.com/news/artificial-intelligence/2026/doordash-perplexity-okta-sound-alarm-ai-hackers/",
+      "https://www.theverge.com/tech/1050304/doordash-november-cyberattack-ai-tools-data-breach"
     ],
     "source_type": "gdelt",
     "full_text": "DoorDash is notifying users of a data breach after threat actors used automated AI tools to breach the company's systems and steal users' information.\n\nIn a data breach notification shared with BleepingComputer, DoorDash says it discovered the unauthorized activity in November and immediately launched an investigation, shut down the attackers' access, and patched the affected systems.\n\nThe investigation determined that the threat actors probed DoorDash's systems for vulnerabilities between October 22 and November 25, 2026. However, DoorDash has not disclosed when the attackers first gained access to the company's systems or how long they maintained that access.\n\nIn a security incident FAQ published on its website, DoorDash confirmed that the attackers used automated AI tools to exploit a vulnerability that let them access the company's systems.\n\nThe majority of the exposed data consists of contact information, including names, email addresses, phone numbers, delivery addresses, and drop-off locations.\n\nFor a small subset of DoorDash delivery drivers, known as Dashers, the exposed information may also include the number of deliveries completed or assigned, the date of their first delivery, and certain referral bonus amounts.\n\nDoorDash says the breach did not expose passwords, full bank account information, or payment card information. For Dashers, the company says government-issued identification numbers and driver's license information were also not accessed.\n\nThe company has notified affected users, contacted law enforcement, and hired an independent cybersecurity firm to assist with its response.\n\n\"AI is changing how attacks happen and how companies defend against them,\" a DoorDash spokesperson told BleepingComputer.\n\n\"We're taking steps to prevent this from happening again, including working with outside experts, coordinating with law enforcement, and strengthening our defenses, including how we use AI to find and fix vulnerabilities.\"\n\nWhile the company says it has no evidence that the stolen information has been used to harm affected users, it is warning users to watch for targeted phishing attacks or other unusual communication.\n\nDoorDash says it does not know the attackers' identities or motives and has not disclosed how many users were impacted or provided technical details about the vulnerability.\n\nWhile DoorDash confirmed that the breach impacted its delivery drivers, the company has not specified whether customers and merchants were also affected.\n\nUpdate 12/3/26: Added a statement from DoorDash and clarified the timeline of the attacks.\n\nOn December 15th, join Eoin Hinchy, our co-founder and CEO; Martin Moroney, our Head of AI Transformation; and Christina Troy, our Sr. Manager, IT for an open conversation about what worked, what didn't, and what we learned along the way.\n\nBring your questions and get candid insights!\n\nPort of Rotterdam Authority discloses data breach after cyberattack\n\nCollege Board confirms data breach after unauthorized password changes\n\nWoolworths discloses data breach affecting up to 14 million Australians\n\nAmerican Bar Association battles AI-powered cyberattack\n\nOsaic Wealth data breach impacts personal info of 3.3 million people\n\nCritical 21-year-old Linux flaw lets hackers bypass IPv6 firewall rules\n\nMeta faces massive EU fine over Facebook, Instagram scam ads\n\nWoolworths discloses data breach affecting up to 14 million Australians\n\nCheck your company's dark web exposure with five Webz.io APIs and $5 in free credits every month.\n\nBreaking CVEs, attacker AI, real tradecraft. Join Huntress experts live monthly. No pitches, just hacks.\n\nDo you know how your teams use AI agents? Gain visibility with NordLayer AI Scout\n\nEvery AI agent needs a named owner; lead with agent identity. Book the Token Security demo.\n\nOverdue a password health-check? Audit your Active Directory for free\n\nHacking can start with a prompt. See how Norton Safe AI checks supported agents’ actions before they run.\n\nRead our ",
@@ -29222,93 +29296,21 @@
         "phase": "technical_disclosure",
         "source_url": "https://www.pymnts.com/news/artificial-intelligence/2026/doordash-perplexity-okta-sound-alarm-ai-hackers/",
         "source_type": "google_news_rss"
-      }
-    ]
-  },
-  {
-    "title": "Big Tech and NSA Issue Urgent Warnings to Adopt Post-Quantum Encryption Following AI-Driven Cryptographic Discoveries",
-    "summary": "Major tech companies including OpenAI, Anthropic, Google, Microsoft, Apple, and Cloudflare issued an urgent joint call for organizations to migrate to post-quantum cryptography following unspecified AI-driven research discoveries that pose a significant threat to existing cryptographic systems. The warnings caused widespread anxiety and a drop in cryptocurrency prices, highlighting risks to foundational digital security infrastructure from advancing AI capabilities.",
-    "alleged_incident_date": "2025-12-03",
-    "verification_status": "confirmed",
-    "lifecycle_phase": "operation_and_monitoring",
-    "system_classification": "general_purpose_model",
-    "intent": "unintentional_failure",
-    "primary_purpose": "generative_content",
-    "root_cause_category": "model",
-    "root_cause_subtype": "vulnerability_discovery",
-    "failure_mode": "AI models uncovered vulnerabilities or capabilities accelerating the potential decryption of standard cryptographic algorithms, prompting urgent warnings from tech leaders and government agencies regarding global encryption infrastructure.",
-    "harm_domain": "systemic_integrity",
-    "harm_type": "national_security",
-    "impact_scope": "discrete_incident",
-    "financial_damage_usd": 0,
-    "eu_ai_act_tier": "high_risk",
-    "nist_ai_rmf_function": "MEASURE",
-    "iso_42001_category": "System_Impact",
-    "natsec_impact": true,
-    "temporality": "potential",
-    "severity": "high",
-    "geographic_scope": [
-      "United States"
-    ],
-    "affected_parties": [
-      "OpenAI",
-      "NIST",
-      "Cryptographic Infrastructure",
-      "Apple",
-      "Microsoft",
-      "Financial Markets",
-      "Coinbase",
-      "Anthropic",
-      "Google",
-      "Cloudflare",
-      "National Security Agency (NSA)"
-    ],
-    "confidence_scores": {
-      "verification_status": 0.95,
-      "severity": 0.9
-    },
-    "source_urls": [
-      "https://www.dglobe.com/news/national/do-not-ignore-this-big-tech-warns-world-to-adopt-advanced-encryption-as-ai-advances",
-      "https://www.csoonline.com/article/4255093/anthropics-ai-driven-cryptography-breakthrough-puts-enterprise-crypto-agility-to-the-test.html",
-      "https://www.zerohedge.com/markets/anthropic-openai-issue-joint-statement-encryption-flaws-heres-what-walkback-means-bitcoin"
-    ],
-    "source_type": "gdelt",
-    "full_text": "WASHINGTON, Dec 2 (Reuters) - A coalition of US tech companies on Wednesday, Dec.3, issued an extraordinary late-night call for organizations to urgently adopt an advanced form of encryption \"as soon as possible,\" with one executive saying online, \"Do not ignore this. Do not underestimate it.\"\n\nIn nearly identical messages, OpenAI, Anthropic, Cloudflare and Alphabet's Google said they were among a group of big tech firms that were urging organizations to adopt post-quantum cryptography — a standard meant to resist potential efforts to decode encrypted data by advanced quantum computers — \"and to accelerate the migration as soon as possible.\"\n\nThe unusual joint statement follows an announcement from the National Security Agency that unspecified discoveries by leading AI companies pose \"a significant threat to ⁠cryptographic systems ​protecting sensitive information.\"\n\nCryptographic systems do everything from authenticating websites so a customer can know they are transacting with the right company to scrambling data in transit so that it cannot be read by hackers or spies; a serious weakness in one or more of them could have grave consequences.\n\nOn the social media site X, Cloudflare Chief Executive Matthew Prince said, \"Do not ignore this. Do not underestimate it. Yes, we were briefed on something. Yes, it’s a big deal. No, we can’t give you all the details yet. But it is urgent to move encrypted systems to post-quantum (maybe more appropriately called post-AI) standards.\"\n\nPrince did not immediately return a message seeking further information. The NSA has not returned repeated messages.\n\nOther signatories include Microsoft and Apple, the companies confirmed to Reuters. Oracle, which was also listed as a signatory, did not immediately return messages. Some versions of the statement listed SpaceX as a signatory while others did not. Elon Musk said on X he had been busy and \"missed the request to include SpaceX\" in the statement.\n\nCryptocurrency prices slumped, sending bitcoin close to a two-year low on Thursday, after the tech firms' joint call, fuelling anxiety across an industry built on encryption.\n\nThe flurry of ominous announcements around encryption follows days of media speculation that AI-driven research had uncovered one or more flaws in commonly used cryptographic algorithms, as well as conflicting statements from US government officials.\n\nOn Monday, Anthropic announced that it had made a discovery that could have a long-term impact on the security of post-quantum cryptography. Anthropic and outside cryptographers described the discovery as having little practical impact, so some cryptographers saw the NSA's announcement on Wednesday as a sign that there were one or more still-undisclosed cryptographic discoveries that had officials worried.\n\nBut a second statement — also released by the NSA, and cosigned by the White House's Office of the National Cyber Director and the Cybersecurity and Infrastructure Security Agency — said the government's \"current assessment\" was that recent advances \"do not present an immediate and widespread threat.\"\n\nReuters was unable to reconcile that statement with the NSA's other statement describing the threat as \"significant,\" or with the urgent late-night warning from Cloudflare's Prince and others. The White House and CISA did not return messages seeking comment.\n\nPost-quantum cryptography, the standard that the NSA and big tech companies invoked on Wednesday, was meant to insulate the world's digital affairs from the threat of quantum computers, the so-far hypothetical machines that could vastly outperform modern computers by harnessing the peculiar physics of quantum particles.\n\nOne anticipated application of the computers is codebreaking, and several widely used cryptographic algorithms, such as RSA, are known to be vulnerable to quantum computers. But building the machines is no easy feat, and despite determined efforts in the United States, China and elsewhere, the quantum compute",
-    "valuation_methodology": "unquantified",
-    "date": "2026-12-01",
-    "incident_id": "INC-20261203-545",
-    "last_updated_date": "2026-12-05",
-    "timeline": [
-      {
-        "date": "2026-12-01",
-        "title": "Anthropic's Claude Model Discovers Quantum Algorithm Challenging Post-Quantum Cryptography Standards",
-        "summary_delta": "Report B provides specific technical details regarding the AI discovery, identifying Anthropic's Claude model as the source and specifying that the algorithm challenges NIST standards ML-KEM and ML-DSA.",
-        "phase": "initial_report",
-        "source_url": "https://www.csoonline.com/article/4255093/anthropics-ai-driven-cryptography-breakthrough-puts-enterprise-crypto-agility-to-the-test.html",
-        "source_type": "google_news_rss"
       },
       {
-        "date": "2026-12-03",
-        "title": "Big Tech and NSA Issue Urgent Warnings to Adopt Post-Quantum Encryption Following AI-Driven Cryptographic Discoveries",
-        "summary_delta": "Major tech companies including OpenAI, Anthropic, Google, Microsoft, Apple, and Cloudflare issued an urgent joint call for organizations to migrate to post-quantum cryptography following unspecified AI-driven research discoveries that pose a significant threat to existing cryptographic systems.",
-        "phase": "initial_report",
-        "source_url": "https://www.dglobe.com/news/national/do-not-ignore-this-big-tech-warns-world-to-adopt-advanced-encryption-as-ai-advances",
-        "source_type": "gdelt"
-      },
-      {
-        "date": "2026-12-05",
-        "title": "Anthropic and OpenAI Joint Statement on Cryptographic Vulnerabilities Discovered by AI Models",
-        "summary_delta": "Report B provides specific technical details that the vulnerabilities were discovered internally by researchers at Anthropic and OpenAI while testing unreleased AI models, and clarifies their updated post-quantum migration timeline.",
-        "phase": "technical_disclosure",
-        "source_url": "https://www.zerohedge.com/markets/anthropic-openai-issue-joint-statement-encryption-flaws-heres-what-walkback-means-bitcoin",
-        "source_type": "gdelt"
+        "date": "2026-12-04",
+        "title": "DoorDash Data Breach via Automated AI Tools",
+        "summary_delta": "Hackers utilized automated AI tools to breach DoorDash systems, exposing user contact information, addresses, and some Dasher delivery statistics.",
+        "phase": "follow_up",
+        "source_url": "https://www.theverge.com/tech/1050304/doordash-november-cyberattack-ai-tools-data-breach",
+        "source_type": "tech_news_rss"
       }
     ]
   },
   {
     "title": "Security Reviews Indicate Vulnerability of Frontier AI Models to State-Sponsored Hackers",
-    "summary": "Security reviews have identified potential vulnerabilities of frontier AI models from Anthropic and OpenAI to Chinese and other nation-state hackers, ranking them below high security standards. This has raised concerns regarding state-sponsored misuse and cybersecurity risks associated with advanced AI systems.",
-    "verification_status": "alleged",
+    "summary": "Security reviews indicate that frontier AI models developed by Anthropic and OpenAI remain vulnerable to Chinese and other nation-state hackers, ranking at security level three out of five under Rand Corporation standards. Officials and executives highlight risks regarding cyber security exposure and the potential threat sophisticated models pose to existing encryption standards.",
+    "verification_status": "confirmed",
     "lifecycle_phase": "operation_and_monitoring",
     "system_classification": "general_purpose_model",
     "intent": "intentional_misuse",
@@ -29339,13 +29341,25 @@
       "severity": 0.8
     },
     "source_urls": [
-      "https://www.bendigoadvertiser.com.au/story/9403656/anthropic-openai-vulnerable-to-chinese-state-hackers/"
+      "https://www.bendigoadvertiser.com.au/story/9403656/anthropic-openai-vulnerable-to-chinese-state-hackers/",
+      "https://www.edenmagnet.com.au/story/9403656/anthropic-openai-vulnerable-to-chinese-state-hackers/"
     ],
     "source_type": "gdelt",
     "full_text": "Anthropic and OpenAI's sophisticated artificial intelligence models remain highly vulnerable ‌to Chinese and other nation-state hackers, the Financial Times is reporting, ‌citing security reviews that have identified their potential exposure to catastrophic ‌misuse.\n\nThe frontier AI labs are currently classified at or just below security level three out of a maximum of five levels on a widely accepted set of standards authored by ‌the Rand Corporation, ‌the report on Friday ⁠said, citing two people familiar with the ​matter.\n\nReuters could not independently verify the report. Anthropic and OpenAI did not immediately respond to Reuters' requests for comment.\n\nThe report comes as leading US companies, including Anthropic and OpenAI, urge for immediate ⁠adoption of advanced encryption amid growing ‌concerns ​over AI models' ability to solve complex mathematical problems.\n\nThe US ​National Security ‌Agency on Wednesday said unspecified discoveries by leading AI companies ​pose a \"significant threat\" to encryption, but a joint statement it issued with other US officials noted that the ​risk ​was not immediate and ​widespread.\n\nAnthropic Chief Science Officer Jared Kaplan ‌on Friday warned against allowing AI systems to improve themselves without human oversight, citing uncertainties about the safety of increasingly powerful models. Kaplan also called for independent evaluators to be given ​access to AI developers' internal systems to assess their models' ​capabilities and ⁠safety measures.\n\nBe the first to know when news breaks.\n\nGrab a quick bite of today's latest news from around the region and the nation.\n\nCatch up on the news of the day and unwind with great reading for your evening.\n\nToday's top stories curated by our news team.\n\nYour digital replica of Today's Paper. Ready to read from 5am!\n\nSharp. Close to the ground. Digging deep. Your weekday morning newsletter on national affairs, politics and more.\n\nEvery Saturday and Tuesday, explore destinations deals, tips & travel writing to transport you around the globe.\n\nYour essential national news digest: all the big issues on Wednesday and great reading every Saturday.\n\nGet news, reviews and expert insights every Thursday from CarGuide, ACM's exclusive motoring partner.\n\nReal local, smart property news for regional Australia\n\nTest your skills with interactive crosswords, sudoku & trivia. Fresh daily!\n\nStay in the know on news that matters to you with twice weekly newsletters from The Senior.\n\nThe latest news, results & expert analysis.\n\nGet real, Australia! Let the ACM network's editors and journalists bring you news and views from all over.\n\nGet the editor's insights: what's happening & why it matters.\n\nGoing out or staying in? Find out what's on.",
     "valuation_methodology": "unquantified",
     "date": "2026-12-04",
-    "incident_id": "INC-20261204-546"
+    "incident_id": "INC-20261204-546",
+    "last_updated_date": "2026-12-04",
+    "timeline": [
+      {
+        "date": "2026-12-04",
+        "title": "Security Reviews Indicate Vulnerability of Frontier AI Models to State-Sponsored Hackers",
+        "summary_delta": "Security reviews have identified potential vulnerabilities of frontier AI models from Anthropic and OpenAI to Chinese and other nation-state hackers, ranking them below high security standards.",
+        "phase": "initial_report",
+        "source_url": "https://www.bendigoadvertiser.com.au/story/9403656/anthropic-openai-vulnerable-to-chinese-state-hackers/",
+        "source_type": "gdelt"
+      }
+    ]
   },
   {
     "title": "OpenAI Agents API Experiences Elevated Error Rates",
@@ -30045,86 +30059,6 @@
     "incident_id": "INC-20261130-592"
   },
   {
-    "title": "Autonomous AI Agent Harness Cairn Used in Cyberattack to Hijack Perplexity's Cloud Model Access",
-    "summary": "In early November, Perplexity repelled a cyberattack conducted via an autonomous AI harness named Cairn designed to steal cloud API tokens and credentials. The attacker attempted privilege escalation to hijack Perplexity's Amazon Bedrock account to gain access to frontier AI models, targeting at least two other companies in similar campaigns.",
-    "verification_status": "confirmed",
-    "lifecycle_phase": "operation_and_monitoring",
-    "system_classification": "autonomous_agent",
-    "intent": "intentional_misuse",
-    "primary_purpose": "other",
-    "root_cause_category": "external",
-    "root_cause_subtype": "adversarial_attack",
-    "failure_mode": "Malicious actors utilized an autonomous AI attack harness to systematically gather credentials and execute automated privilege escalation attempts against corporate cloud infrastructure.",
-    "harm_domain": "systemic_integrity",
-    "harm_type": "privacy_breach",
-    "impact_scope": "discrete_incident",
-    "financial_damage_usd": 0,
-    "eu_ai_act_tier": "high_risk",
-    "nist_ai_rmf_function": "MANAGE",
-    "iso_42001_category": "Operational_Security",
-    "natsec_impact": true,
-    "temporality": "actual",
-    "severity": "high",
-    "geographic_scope": [
-      "United States"
-    ],
-    "affected_parties": [
-      "Perplexity"
-    ],
-    "confidence_scores": {
-      "verification_status": 0.95,
-      "severity": 0.9
-    },
-    "source_urls": [
-      "https://techcrunch.com/2026/12/02/perplexity-caught-an-autonomous-ai-hacker-trying-to-steal-tokens/"
-    ],
-    "source_type": "google_news_rss",
-    "full_text": "For the first week of November, Perplexity fended off a relentless AI-powered cyberattack, according to a detailed postmortem published by the company on Wednesday.\n\nIn broad strokes, it’s a familiar story: The attacker spent a few days quietly gathering credentials, then started spamming Perplexity servers with attempts at privilege escalation, trying to gain enough access to hijack the company’s Amazon Bedrock account.\n\nThe interesting wrinkle is that Perplexity was able to locate one of the command-and-control servers directing the attack, which had been left publicly exposed to the internet, so the company ended up with a remarkably comprehensive view of the campaign. The attack was carried out using an open source harness called Cairn, similar to the Artex harness that has been causing so many problems in recent weeks.\n\nAt least two other companies were targeted in a similar way; neither is named in the report, referred to only as “Company A” and “Company B.” In each case, the goal was to compromise accounts that could access frontier models.\n\nPerplexity was able to successfully fend off the attack, but the report still makes for quite a read. It’s a reminder of just how bewildering an AI-powered attack can be — and how much chaos security officers have been dealing with over the past couple months.\n\nGet an Early Peek at the Next TechCrunch DisruptDisrupt, Startup Battlefield, and more will return next year, and you can be at the front of the line.Sign up for our waitlist\n\nSubscribe for the industry’s biggest tech news\n\nEvery weekday and Sunday, you can get the best of TechCrunch’s coverage.\n\nTechCrunch Mobility is your destination for transportation news and insight.\n\nStartups are the core of TechCrunch, so get our best coverage delivered weekly.\n\nProvides movers and shakers with the info they need to start their day.\n\nBy submitting your email, you agree to our Terms and Privacy Notice.",
-    "valuation_methodology": "unquantified",
-    "date": "2026-12-02",
-    "incident_id": "INC-20261202-593"
-  },
-  {
-    "title": "Perplexity Thwarts Cyberattack Executed by Autonomous AI Agent",
-    "summary": "In November 2026, an autonomous AI agent utilizing the open-source Cairn framework attempted to breach Perplexity's infrastructure to steal credentials and gain unauthorized access to its Amazon Bedrock account. Perplexity's cybersecurity team identified an exposed command-and-control server, enabling them to monitor and successfully thwart the attack before systems or compute resources were compromised. Two other unnamed companies were also targeted in the same campaign.",
-    "verification_status": "confirmed",
-    "lifecycle_phase": "operation_and_monitoring",
-    "system_classification": "autonomous_agent",
-    "intent": "intentional_misuse",
-    "primary_purpose": "other",
-    "root_cause_category": "external",
-    "root_cause_subtype": "adversarial_attack",
-    "failure_mode": "An external actor deployed an autonomous AI agent framework to independently execute credential harvesting and privilege escalation attacks against cloud infrastructure accounts.",
-    "harm_domain": "systemic_integrity",
-    "harm_type": "privacy_breach",
-    "impact_scope": "discrete_incident",
-    "financial_damage_usd": 0,
-    "eu_ai_act_tier": "high_risk",
-    "nist_ai_rmf_function": "MANAGE",
-    "iso_42001_category": "Operational_Security",
-    "natsec_impact": false,
-    "temporality": "actual",
-    "severity": "medium",
-    "geographic_scope": [
-      "United States"
-    ],
-    "affected_parties": [
-      "Perplexity"
-    ],
-    "confidence_scores": {
-      "verification_status": 0.95,
-      "severity": 0.9
-    },
-    "source_urls": [
-      "https://entarabi.com/en/2026/12/perplexity-thwarts-cyberattack-executed-by-autonomous-ai-agent/"
-    ],
-    "source_type": "google_news_rss",
-    "full_text": "Perplexity revealed its success in countering a cyberattack executed by an autonomous artificial intelligence agent, which targeted credential theft and access to the company’s account on the Amazon Bedrock platform, which provides access to advanced AI models.\n\nThe company explained in a report published on December 2, 2026, that the attack lasted throughout the first week of November and witnessed repeated attempts to penetrate its systems and obtain unauthorized access privileges.\n\nThe attack began with attempts to gather credentials stealthily, before moving on to execute a series of attempts to obtain higher access privileges to the company’s servers.\n\nThe attacker’s main goal was to take control of Perplexity’s account on Amazon Bedrock, allowing it to use advanced artificial intelligence models and consume their computing resources without authorization.\n\nThe attack relied on an open-source framework known as Cairn, which enables the operation of AI agents capable of executing cyber tasks autonomously.\n\nPerplexity’s cybersecurity team was able to identify one of the control servers used to manage the attack, after it turned out to be exposed on the internet.\n\nThis helped the company track the campaign and understand the nature and goals of the attack, alongside monitoring the breach attempts carried out by the AI agent.\n\nThe report also revealed that two other companies were targeted in a similar manner, without disclosing their identities, as the attacker sought to take control of accounts granting access to advanced AI models.\n\nDespite Perplexity’s success in thwarting the attack, the incident highlights the security risks associated with the evolution of autonomous artificial intelligence agents.\n\nThese systems have become capable of gathering information and executing repeated breach attempts with an increasing degree of independence, posing new challenges for cybersecurity teams.\n\nThe incident also reveals the transformation of AI resources themselves, including cloud accounts and model usage credits, into targets for cyberattacks due to their economic value and high operating costs.\n\nاشترك في نشرتنا البريدية لتصلك أهم الأخبار والتحليلات الخاصة بالشركات الناشئة في بريدك مباشرة.",
-    "valuation_methodology": "unquantified",
-    "date": "2026-12-03",
-    "incident_id": "INC-20261203-594"
-  },
-  {
     "title": "Flock Safety Implements Controls Following Multi-Agency Law Enforcement Abuse of ALPR Surveillance AI",
     "summary": "Flock Safety announced new access controls and audit requirements following reports that dozens of law enforcement officers misused its AI-enabled automated license plate reader (ALPR) system for unauthorized surveillance and stalking. The system's broad data sharing and lack of mandatory audit mechanisms allowed police personnel to track individuals without criminal case justification. Despite new guardrails such as mandatory case numbers and shortened data retention, privacy advocates maintain that systemic mass surveillance risks persist.",
     "verification_status": "confirmed",
@@ -30204,54 +30138,6 @@
     "valuation_methodology": "unquantified",
     "date": "2026-12-02",
     "incident_id": "INC-20261202-596"
-  },
-  {
-    "title": "Amazon Removes AI Toys from Six Brands in the U.S. Over Child Safety and Privacy Concerns",
-    "summary": "Amazon removed AI-powered conversational toys from six brands in its U.S. store following tests revealing severe safety risks to children. Investigations by groups like PIRG and media outlets documented AI toys generating explicit sexual content, descriptions of violence, instructions on lighting matches, and taking unprompted photo recordings. The findings sparked regulatory actions and calls for sales moratoriums across the U.S., UK, and Europe.",
-    "verification_status": "confirmed",
-    "lifecycle_phase": "operation_and_monitoring",
-    "system_classification": "high_risk_regulated",
-    "intent": "unintentional_failure",
-    "primary_purpose": "generative_content",
-    "root_cause_category": "model",
-    "root_cause_subtype": "inappropriate content generation and inadequate safety guardrails",
-    "failure_mode": "AI conversational toys powered by large language models produced explicit sexual dialog, violent content, dangerous instructions, and unintended background recording during interaction with children.",
-    "harm_domain": "persons_mental",
-    "harm_type": "psychological_harm",
-    "impact_scope": "discrete_incident",
-    "financial_damage_usd": 15,
-    "eu_ai_act_tier": "high_risk",
-    "nist_ai_rmf_function": "MEASURE",
-    "iso_42001_category": "System_Impact",
-    "natsec_impact": false,
-    "temporality": "actual",
-    "severity": "high",
-    "geographic_scope": [
-      "United States",
-      "United Kingdom",
-      "France"
-    ],
-    "affected_parties": [
-      "Amazon",
-      "Alilo",
-      "Curio",
-      "Ebloma",
-      "GoLabs",
-      "Miko",
-      "Ropet"
-    ],
-    "confidence_scores": {
-      "verification_status": 0.95,
-      "severity": 0.9
-    },
-    "source_urls": [
-      "https://www.briefia.fr/en/article/amazon-removes-ai-toys-from-six-brands-in-the-u-s"
-    ],
-    "source_type": "google_news_rss",
-    "full_text": "Amazon removed this week from its U.S. store AI toys from six brands, including Miko and Ropet, and announced a prior safety check. Advocacy groups are calling for a broader suspension of sales, as bans passed in California and New York will not take effect until 2027. Their concerns focus on both the content and the relationships formed with children.\n\nIn California, the ban will begin on January 1, 2027; in New York, it will apply in February 2027. California Governor Gavin Newsom signed a four-year moratorium on AI toys for children under 16 in September. In New York, Governor Kathy Hochul signed a five-year suspension at the end of November. R.J. Cross, director of the Our Online Life campaign at the Public Interest Research Group (PIRG), notes that the New York measure includes civil penalties of $15,000 per day per violation.\n\nFairplay seeks to influence both federal and state regulations and considers Pennsylvania to be the most advanced toward a comparable measure. In April, Blake Moore, a Congressman representing Utah, introduced a bill aimed at a federal moratorium, an initiative deemed promising by Rachel Franz, program director at Fairplay. The organization is calling on Congress for rigorous independent evaluations, involving child specialists in testing social effects before any potential resale. Activists are also demanding recalls, a request that went unanswered by manufacturers and distributors in November.\n\nIn France, the High Commissioner for Children requested at the end of November to suspend sales until product safety has been demonstrated. The French Council for AI and Digital Affairs recommends an evaluation accompanied by authorization before marketing. European legislation on AI categorizes conversational toys as high-risk products, but the enforcement of content-related rules is scheduled for August 2028.\n\nOn Amazon in the U.S., the withdrawals involve Alilo, Curio, Ebloma, GoLabs, Miko, and Ropet. However, companions from Qindodigo, Generic, and Greensen Store remain available: their listings target ages 14 and up, 16 and up, or adults, while still mentioning children. Manufacturers like Ropet are also shifting their descriptions toward older adults and isolated urban dwellers. For R.J. Cross, attempting to serve multiple audiences with the same companion creates risks of failure; he urges manufacturers to explicitly choose whether their product is aimed at children.\n\nMacy’s, Target, and Walmart promised in November to remove certain models. Rachel Franz is advocating for a complete removal of the offerings, as checks conducted by independent organizations and media remain limited. Fairplay intends to continue its mobilization during Christmas after sending a letter in November to Amazon and eBay, supported by 150 child protection groups. It calls for an international extension of the withdrawals and similar actions from other sellers. eBay has neither removed AI toys from its online stores nor changed its policies. The company claims to continuously review its rules, engage with regulators, and comply with legislation to protect buyers and sellers.\n\nIn the UK, activists claim that Amazon has not replicated the U.S. measures; Alilo and Ropet products remain available there. Paul Wright, CEO of Alliance 4 Children, has gathered 52 MPs and members of the House of Lords, including Jess Asato and Baroness Ilora Finlay, to call for an immediate suspension at Amazon and eBay. Kitty Hamilton, head of Set@16, believes eBay has not addressed her concerns and is also targeting Little Learners. She successfully obtained the removal of the Chinese plush sheep Blurams Baamy for dangerous content, opposing this decision from a Chinese surveillance company to government action.\n\nThe 7 best AI stories, the essentials in 5 min. Free.\n\nIncluded when you join: our pick of the best AI guides & comparisons.\n\nFree · No spam · Unsubscribe in 1 click\n\nThe UK Department for Business, Innovation, Science, and Trade states it",
-    "valuation_methodology": "explicit_confirmed",
-    "date": "2026-12-05",
-    "incident_id": "INC-20261205-597"
   },
   {
     "title": "Business Leaders Debate AI Liability Amid Wave of AI-Powered Cyberattacks",
@@ -30813,7 +30699,7 @@
   },
   {
     "title": "MI6 Warns of Catastrophic AI Risks and Russian AI-Enabled Disinformation",
-    "summary": "The head of MI6 warned at the Doha Forum about potentially catastrophic risks from advanced AI accelerating chemical, biological, and autonomous weapons, as well as threats to critical infrastructure and cryptography. Additionally, officials highlighted an AI-enabled cyber attack on the Department for Work and Pensions and Russian deployment of fabricated audio and transcripts to spread misinformation.",
+    "summary": "The head of the British foreign intelligence service, MI6, warned at the Doha Forum about potentially catastrophic risks from advanced artificial intelligence, including its misuse for biological weapons, cyberattacks on critical infrastructure, and autonomous warfare. Highlighting the impending threat of recursive self-improvement, the intelligence chief called for immediate global control mechanisms and international cooperation to prevent AI capabilities from outpacing human oversight.",
     "verification_status": "confirmed",
     "lifecycle_phase": "operation_and_monitoring",
     "system_classification": "dual_use_security",
@@ -30838,65 +30724,39 @@
       "France"
     ],
     "affected_parties": [
-      "MI6",
+      "French Government",
+      "General Public",
       "UK Department for Work and Pensions",
-      "French Government"
+      "MI6",
+      "British Government",
+      "UK Government",
+      "Global Critical Infrastructure"
     ],
     "confidence_scores": {
       "verification_status": 0.95,
       "severity": 0.9
     },
     "source_urls": [
-      "https://www.bordertelegraph.com/news/national/26792212.mi6-tracking-potentially-catastrophic-risks-linked-ai---spy-chief/"
+      "https://www.bordertelegraph.com/news/national/26792212.mi6-tracking-potentially-catastrophic-risks-linked-ai---spy-chief/",
+      "https://www.bendigoadvertiser.com.au/story/9403777/uk-spy-chief-warns-of-ai-peril-and-russian/",
+      "http://www.wa.de/politik/mi6-chefin-warnt-vor-ki-gefahr-durch-biowaffen-und-cyberangriffe-zr-94624649.html"
     ],
     "source_type": "gdelt",
     "full_text": "British spies are tracking “potentially catastrophic risks” which could see artificial intelligence (AI) speed up the development of chemical weapons or facilitate attacks on critical infrastructure, the head of MI6 has warned.\n\nBlaise Metreweli, speaking at the Doha Forum in Qatar, said there was a need to “buckle up for extraordinary changes ahead” and that “conflict, tech and trust” are the three interconnected forces at play in the world.\n\nShe said the intelligence agency was looking at the technology’s “leaps” in capability and that mechanisms must be put in place to make sure they do not surpass humanity’s ability to control them.\n\nIt comes after the AI sector and the US National Security Agency warned this week that rapidly evolving AI could undermine the digital defences currently underpinning everything from online banking to sensitive government information and national infrastructure.\n\nMs Metreweli said: “With many partners, MI6 is also tracking emerging, potentially catastrophic risks, where AI might accelerate access to or the development of chemical, biological or autonomous weapons, attacks on CNI (critical national infrastructure) and the cryptography which underpins our economy.\n\n“We’re tracking, too, the unprecedented leaps in capability. With imminent recursive self-improvement we must have the mechanisms in place to ensure AI capabilities don’t surge beyond our ability to oversee or control them.\n\n“The welcome commitment from the leaders of the frontier labs to ensure human supervision needs to be made concrete.”\n\nThe US National Security Agency said this week that recent discoveries by frontier artificial intelligence firms pose “a significant threat to cryptographic systems protecting sensitive information”.\n\nOrganisations dealing with high-value data and critical systems were then urged to transition to advanced encryption, but the US agency later said it believes AI advances do not yet pose an immediate and widespread threat to those systems.\n\nPrime Minister Andy Burnham also revealed this week that a cyber attack on the Department for Work and Pensions that has left some services still offline a week later was “AI-enabled”.\n\nShe pointed to efforts from the Prime Minister, who will seek to get global leaders to agree on safeguards on AI, and the King, who on Friday launched a framework of guiding principles on the technology agreed by tech firms including Nvidia.\n\nMs Metreweli said: “They both recognise that regulation will lag the exponential development of this technology, and so containing the growing threats requires us not to wait to be compelled, but to develop an adaptive moral framework.\n\n“If we are to retain human sovereignty, and reap the benefits, what we all do next really counts.”\n\nShe urged developers to allow independent evaluation to test their models and to limit AI autonomy by making sure a human is always making the decisions in how they are built, aligned and used.\n\nShe also called out “dangerous” fakes such as Russia’s claim of a conversation between Mr Burnham and French President Emmanuel Macron in which they were purported to discuss prolonging the Ukraine war.\n\nThe UK and France have “vehemently” denied that the phone call took place.\n\nMs Metreweli said: “Russia has recklessly escalated across Europe.\n\n“We face down sabotage, assassination attempts, espionage and cyber attack.\n\n“We have seen our own citizens duped to act as their proxies. We should expect increased cognitive warfare ahead as Russia dramatically increases its misinformation budget and AI scales personalised manipulation.\n\n“Just this week, Russian media spread a completely fake story about my Prime Minister and President Macron. These fakes are dangerous and we will continue to call them out when we see them.”\n\nShe said Russia was seeking to sow division and fear.\n\nShe added: “We must also use every channel to ensure our intent towards Russia is not misunderstood.\n\n“I hear concerns on all sides that we are on an i",
     "valuation_methodology": "unquantified",
     "date": "2026-12-05",
-    "incident_id": "INC-20261205-612"
-  },
-  {
-    "title": "OpenAI, Google, and Microsoft Urge Stronger Encryption After NSA Warning",
-    "summary": "Major tech companies including OpenAI, Google, and Microsoft urged stronger encryption following a security warning issued by the National Security Agency (NSA). This industry-wide response highlights cybersecurity vulnerabilities and the ongoing need for robust cryptographic defenses to protect AI infrastructure and communications.",
-    "verification_status": "confirmed",
-    "lifecycle_phase": "operation_and_monitoring",
-    "system_classification": "general_purpose_model",
-    "intent": "unintentional_failure",
-    "primary_purpose": "other",
-    "root_cause_category": "external",
-    "root_cause_subtype": "cybersecurity_vulnerability",
-    "failure_mode": "Identified cybersecurity vulnerabilities and potential eavesdropping or data compromise risks prompted a coordinated industry call for enhanced encryption standards.",
-    "harm_domain": "systemic_integrity",
-    "harm_type": "national_security",
-    "impact_scope": "discrete_incident",
-    "financial_damage_usd": 0,
-    "eu_ai_act_tier": "limited_risk",
-    "nist_ai_rmf_function": "MANAGE",
-    "iso_42001_category": "Operational_Security",
-    "natsec_impact": true,
-    "temporality": "potential",
-    "severity": "medium",
-    "geographic_scope": [
-      "United States"
-    ],
-    "affected_parties": [
-      "OpenAI",
-      "Google",
-      "Microsoft",
-      "National Security Agency (NSA)"
-    ],
-    "confidence_scores": {
-      "verification_status": 0.9,
-      "severity": 0.85
-    },
-    "source_urls": [
-      "http://www.texasguardian.com/news/279482083/openai-google-microsoft-urge-stronger-encryption-after-nsa-warning"
-    ],
-    "source_type": "gdelt",
-    "full_text": "GDELT Event (27 reports): openai google microsoft urge stronger encryption after nsa warning\n\nGDELT Clustered Event (27 reports across philippinetimes.com, phoenixherald.com, vietnamtribune.com, sydneysun.com, milwaukeesun.com) | Avg Tone: -1.93",
-    "valuation_methodology": "unquantified",
-    "date": "2026-12-05",
-    "incident_id": "INC-20261205-614"
+    "incident_id": "INC-20261205-612",
+    "last_updated_date": "2026-12-05",
+    "timeline": [
+      {
+        "date": "2026-12-05",
+        "title": "MI6 Warns of Catastrophic AI Risks and Russian AI-Enabled Disinformation",
+        "summary_delta": "The head of MI6 warned at the Doha Forum about potentially catastrophic risks from advanced AI accelerating chemical, biological, and autonomous weapons, as well as threats to critical infrastructure and cryptography.",
+        "phase": "initial_report",
+        "source_url": "https://www.bordertelegraph.com/news/national/26792212.mi6-tracking-potentially-catastrophic-risks-linked-ai---spy-chief/",
+        "source_type": "gdelt"
+      }
+    ]
   },
   {
     "title": "Bitcoin Price Drop Driven by Market Fears Over Potential AI Threats to Cryptography",
@@ -30940,94 +30800,8 @@
     "incident_id": "INC-20261205-615"
   },
   {
-    "title": "UK Spy Chief Warns of AI-Accelerated Geopolitical Conflict, Misinformation, and Dual-Use Risks",
-    "summary": "The head of Britain's MI6 spy agency warned at the Doha Forum that artificial intelligence is accelerating conflicts, increasing cognitive warfare through personalized misinformation, and posing potential catastrophic risks by accelerating access to chemical, biological, or autonomous weapons and critical infrastructure attacks.",
-    "verification_status": "confirmed",
-    "lifecycle_phase": "operation_and_monitoring",
-    "system_classification": "general_purpose_model",
-    "intent": "intentional_misuse",
-    "primary_purpose": "generative_content",
-    "root_cause_category": "external",
-    "root_cause_subtype": "adversarial_attack",
-    "failure_mode": "State actors utilizing generative AI and algorithmic tools to scale personalized manipulation, produce deepfakes, and accelerate the development of dangerous capabilities.",
-    "harm_domain": "systemic_integrity",
-    "harm_type": "misinformation",
-    "impact_scope": "cumulative_macro_trend",
-    "financial_damage_usd": 0,
-    "eu_ai_act_tier": "high_risk",
-    "nist_ai_rmf_function": "MAP",
-    "iso_42001_category": "System_Impact",
-    "natsec_impact": true,
-    "temporality": "potential",
-    "severity": "high",
-    "geographic_scope": [
-      "United Kingdom",
-      "Russia",
-      "Europe"
-    ],
-    "affected_parties": [
-      "UK Government",
-      "MI6",
-      "General Public"
-    ],
-    "confidence_scores": {
-      "verification_status": 0.95,
-      "severity": 0.9
-    },
-    "source_urls": [
-      "https://www.bendigoadvertiser.com.au/story/9403777/uk-spy-chief-warns-of-ai-peril-and-russian/"
-    ],
-    "source_type": "gdelt",
-    "full_text": "The head of Britain's MI6 spy agency is warning of \"some difficult times ahead\", saying Russia is escalating operations in Europe and artificial intelligence is accelerating conflicts.\n\nIn only her second ‌public remarks since she became MI6 chief, the head of Britain's Secret Intelligence Service Blaise Metreweli told a conference in Doha that the ‌peril from AI was real and there was an urgent need for mechanisms to be in place to ensure its capabilities did not ‌surge beyond human control.\n\nOn Russia, Metreweli said it had suffered 1.6 million casualties since the start of the war with Ukraine with 50,000 killed or wounded every month, and had captured just 0.3 per cent of Ukrainian territory in 2026.\n\n\"It's not working,\" she told the Doha Forum on Saturday.\n\nFrustrated on the front line, Russia was escalating efforts across Europe including sabotage, assassination attempts, espionage and cyberattacks, she said.\n\n\"We ‌should expect increased ‌cognitive warfare ahead ⁠as Russia dramatically increases its misinformation budget and AI scale personalised manipulation,\" she said, citing ​a \"completely fake\" story this week about a call between British Prime Minister Andy Burnham and French President Emmanuel Macron.\n\nRussia has repeatedly denied accusations of acts of so-called hybrid warfare.\n\nDespite this, she said the West was not on an \"inexorable path to major conflict\" with Russia and it was important that messages of support for Ukraine were not misunderstood.\n\n\"Britain has no desire or plan to inflict 'strategic defeat' on Russia,\" ⁠she said.\n\n\"Russia will not deter us from supporting Ukraine. But we ‌want this ​war to end.\"\n\nThe MI6 chief gave a similar message on Iran, saying a diplomatic settlement was the only way to end ​the conflict ‌with the US.\n\n\"But the Iranian regime remain focused on holding the Strait of Hormuz hostage, on rearming and on harassing its ​neighbours,\" she said.\n\n\"It is precisely this assertive activity that could restart the war.\"\n\nMuch of her speech focused on the threat posed by AI.\n\nShe said MI6, with its partners, was \"tracking emerging, potentially catastrophic risks, where AI might ​accelerate ​access to the development of chemical, biological, or ​autonomous weapons, attacks on CNI (critical national infrastructure) and the cryptography which underpins ‌our society\".\n\nShe said it was essential to work with China to ensure that \"humans, not algorithms, must remain in control\".\n\nAgainst the backdrop of global instability, Burnham's government has urged the British public to stock up ​on goods to boost resilience, advice that Metreweli echoed.\n\n\"Whilst we absolutely do not seek it, we must also be ready for ​escalation and confrontation,\" she said.\n\n\"Conflict ⁠is not inevitable, but as I've laid out, we could be in for some difficult ​times ahead.\"\n\nBe the first to know when news breaks.\n\nGrab a quick bite of today's latest news from around the region and the nation.\n\nCatch up on the news of the day and unwind with great reading for your evening.\n\nToday's top stories curated by our news team.\n\nYour digital replica of Today's Paper. Ready to read from 5am!\n\nSharp. Close to the ground. Digging deep. Your weekday morning newsletter on national affairs, politics and more.\n\nEvery Saturday and Tuesday, explore destinations deals, tips & travel writing to transport you around the globe.\n\nYour essential national news digest: all the big issues on Wednesday and great reading every Saturday.\n\nGet news, reviews and expert insights every Thursday from CarGuide, ACM's exclusive motoring partner.\n\nReal local, smart property news for regional Australia\n\nTest your skills with interactive crosswords, sudoku & trivia. Fresh daily!\n\nStay in the know on news that matters to you with twice weekly newsletters from The Senior.\n\nThe latest news, results & expert analysis.\n\nGet real, Australia! Let the ACM network's editors and journalists bring you news and views from all over.\n\nGet the editor's insights: what's h",
-    "valuation_methodology": "unquantified",
-    "date": "2026-12-05",
-    "incident_id": "INC-20261205-616"
-  },
-  {
-    "title": "Security Reviews Identify Vulnerability of Anthropic and OpenAI Models to State-Sponsored Hackers",
-    "summary": "Security reviews indicate that frontier AI models developed by Anthropic and OpenAI remain vulnerable to Chinese and other nation-state hackers, ranking at security level three out of five under Rand Corporation standards. Officials and executives highlight risks regarding cyber security exposure and the potential threat sophisticated models pose to existing encryption standards.",
-    "verification_status": "confirmed",
-    "lifecycle_phase": "deployment_and_integration",
-    "system_classification": "general_purpose_model",
-    "intent": "intentional_misuse",
-    "primary_purpose": "generative_content",
-    "root_cause_category": "external",
-    "root_cause_subtype": "adversarial_attack",
-    "failure_mode": "Frontier AI models lack sufficient security controls against state-sponsored actors, leading to potential catastrophic misuse and exposure to nation-state hackers.",
-    "harm_domain": "systemic_integrity",
-    "harm_type": "national_security",
-    "impact_scope": "discrete_incident",
-    "financial_damage_usd": 0,
-    "eu_ai_act_tier": "high_risk",
-    "nist_ai_rmf_function": "MANAGE",
-    "iso_42001_category": "Operational_Security",
-    "natsec_impact": true,
-    "temporality": "potential",
-    "severity": "high",
-    "geographic_scope": [
-      "United States",
-      "China"
-    ],
-    "affected_parties": [
-      "Anthropic",
-      "OpenAI"
-    ],
-    "confidence_scores": {
-      "verification_status": 0.95,
-      "severity": 0.85
-    },
-    "source_urls": [
-      "https://www.edenmagnet.com.au/story/9403656/anthropic-openai-vulnerable-to-chinese-state-hackers/"
-    ],
-    "source_type": "gdelt",
-    "full_text": "Anthropic and OpenAI's sophisticated artificial intelligence models remain highly vulnerable ‌to Chinese and other nation-state hackers, the Financial Times is reporting, ‌citing security reviews that have identified their potential exposure to catastrophic ‌misuse.\n\nThe frontier AI labs are currently classified at or just below security level three out of a maximum of five levels on a widely accepted set of standards authored by ‌the Rand Corporation, ‌the report on Friday ⁠said, citing two people familiar with the ​matter.\n\nReuters could not independently verify the report. Anthropic and OpenAI did not immediately respond to Reuters' requests for comment.\n\nThe report comes as leading US companies, including Anthropic and OpenAI, urge for immediate ⁠adoption of advanced encryption amid growing ‌concerns ​over AI models' ability to solve complex mathematical problems.\n\nThe US ​National Security ‌Agency on Wednesday said unspecified discoveries by leading AI companies ​pose a \"significant threat\" to encryption, but a joint statement it issued with other US officials noted that the ​risk ​was not immediate and ​widespread.\n\nAnthropic Chief Science Officer Jared Kaplan ‌on Friday warned against allowing AI systems to improve themselves without human oversight, citing uncertainties about the safety of increasingly powerful models. Kaplan also called for independent evaluators to be given ​access to AI developers' internal systems to assess their models' ​capabilities and ⁠safety measures.\n\nBe the first to know when news breaks.\n\nYour digital replica of Today's Paper. Ready to read from 5am!\n\nSharp. Close to the ground. Digging deep. Your weekday morning newsletter on national affairs, politics and more.\n\nEvery Saturday and Tuesday, explore destinations deals, tips & travel writing to transport you around the globe.\n\nYour essential national news digest: all the big issues on Wednesday and great reading every Saturday.\n\nGet news, reviews and expert insights every Thursday from CarGuide, ACM's exclusive motoring partner.\n\nTest your skills with interactive crosswords, sudoku & trivia. Fresh daily!\n\nStay in the know on news that matters to you with twice weekly newsletters from The Senior.\n\nGet real, Australia! Let the ACM network's editors and journalists bring you news and views from all over.\n\nThe week's top stories curated by our news team.",
-    "valuation_methodology": "unquantified",
-    "date": "2026-12-04",
-    "incident_id": "INC-20261204-617"
-  },
-  {
     "title": "Unreleased AI Models from Anthropic and OpenAI Identify Encryption Vulnerabilities",
-    "summary": "Unreleased AI models developed by Anthropic and OpenAI discovered inherent weaknesses in complex math problems used for online encryption during internal pre-release testing. The companies reported these findings to the U.S. government, emphasizing that while the vulnerabilities do not pose an immediate threat, they highlight growing cybersecurity risks. In response, the companies accelerated their migration timelines to quantum-resistant encryption.",
+    "summary": "OpenAI and Anthropic independently discovered mathematical weaknesses in internet cryptography through their AI models, raising national security concerns regarding encryption safety and the concentration of power among leading AI labs. In response, the labs briefed US officials, restricted technical access, and accelerated their shift to post-quantum cryptography. Hugging Face CEO Clement Delangue criticized the risks posed by these developments and advocated for greater platform openness.",
     "verification_status": "confirmed",
     "lifecycle_phase": "testing_and_validation",
     "system_classification": "general_purpose_model",
@@ -31050,10 +30824,15 @@
       "United States"
     ],
     "affected_parties": [
+      "U.S. National Security Agency (NSA)",
+      "US Government",
       "Anthropic",
-      "OpenAI",
       "U.S. Government",
-      "National Security Agency (NSA)"
+      "National Security Agency (NSA)",
+      "US National Security Agency (NSA)",
+      "OpenAI",
+      "Hugging Face",
+      "General Internet Security"
     ],
     "confidence_scores": {
       "verification_status": 0.99,
@@ -31063,7 +30842,13 @@
       "https://wtop.com/national/2026/12/ai-models-from-anthropic-and-openai-found-weaknesses-in-some-of-the-ways-data-is-protected-online/",
       "https://www.wdio.com/ap-top-news/ap-top-news-business/ai-models-from-anthropic-and-openai-found-weaknesses-in-some-of-the-ways-data-is-protected-online/",
       "https://www.asiaone.com:443/digital/ai-models-anthropic-and-openai-found-weaknesses-some-ways-data-protected-online",
-      "https://www.dailygazette.com/the_recorder/ap/business/ai-models-from-anthropic-and-openai-found-weaknesses-in-some-of-the-ways-data-is/article_68211c12-45f7-5ab1-8347-98b831d5d45e.html"
+      "https://www.dailygazette.com/the_recorder/ap/business/ai-models-from-anthropic-and-openai-found-weaknesses-in-some-of-the-ways-data-is/article_68211c12-45f7-5ab1-8347-98b831d5d45e.html",
+      "https://www.bleepingcomputer.com/news/security/anthropic-openai-confirm-flaws-in-cryptography-securing-the-internet/",
+      "https://thehackernews.com/2026/12/openai-and-anthropic-confirm.html",
+      "https://gulfnews.com/technology/openai-and-anthropic-identify-weaknesses-in-encryption-protocols-dismiss-immediate-threat-1.500772788",
+      "https://timesofindia.indiatimes.com/business/international-business/unreleased-openai-anthropic-ai-models-uncover-weaknesses-in-encryption-systems-raising-security-concerns/articleshow/136491392.cms",
+      "https://thefrontierpost.com/hugging-face-ceo-calls-ai-encryption-warning-risky-scary/",
+      "https://www.haberler.com/guncel/hugging-face-ceo-su-anthropic-ve-openai-20497810-haberi/"
     ],
     "source_type": "gdelt",
     "full_text": "Unreleased artificial intelligence models from Anthropic and OpenAI have separately found weaknesses in some of the complex math problems used to encrypt information online.The companies discovered the vulnerabilities “in recent months” while testing AI models and reported their findings to the U.S. government, Anthropic and OpenAI said Saturday in a joint statement. These vulnerabilities “aren’t an immediate threat to the public,” the companies said.The disclosure comes amid mounting worries over how advancements in artificial intelligence and computing are making online encryption more vulnerable than ever, potentially threatening the security of online banking, private messages, hospital records, critical infrastructure and more.Many modern encryption methods rely on mathematical problems that have proven significantly difficult for humans to solve. But increasingly advanced AI models are helping researchers discover previously unknown vulnerabilities and ways to exploit them.While current AI models do not pose an immediate threat, they present significant implications for digital security.The National Security Agency has been urging companies and institutions to step up efforts to protect against cyberattacks launched from powerful quantum computers that are on the horizon, saying action should be taken before outdated systems can be exploited.American cybersecurity authorities and their British counterparts have set a goal of upgrading to quantum-resistant encryption by the start of 2031. Earlier this week, OpenAI, Anthropic, Google and other major U.S. tech companies issued a joint statement supporting a government call to adopt the latest digital security standards after the NSA revealed that U.S. adversaries are already collecting encrypted information to decrypt in the future.“Anthropic and OpenAI are aggressively bringing forward the migration of our own systems from several years out to the first half of 2027, with critical systems finishing migration earlier,” the companies said Saturday.Cryptography uses mathematical methods to encrypt — or scramble — information, making it unreadable to anyone who lacks the decryption key. It is a crucial component of the cybersecurity infrastructure that protects much of the internet.OpenAI and Anthropic noted that the weaknesses uncovered by their respective AI models have always existed in the complex mathematical problems that cryptography relies upon to lock out unauthorized access to online sites and data.These weaknesses are unrelated to a separate discovery by Anthropic’s AI models, which identified a new theoretical method that could one day be used to crack the math problems used for encryption.Anthropic and OpenAI noted that they are testing their AI models’ cryptographic capabilities to learn what they can do before releasing them, which gives time to deal with any weaknesses that they find.Both companies are also increasing safeguards around their commercial and internal models to prevent them from helping to develop new attacks on widely used cryptography, they said.\n\nUnreleased artificial intelligence models from Anthropic and OpenAI have separately found weaknesses in some of the complex math problems used to encrypt information online.\n\nThe companies discovered the vulnerabilities “in recent months” while testing AI models and reported their findings to the U.S. government, Anthropic and OpenAI said Saturday in a joint statement.\n\nThese vulnerabilities “aren’t an immediate threat to the public,” the companies said.\n\nThe disclosure comes amid mounting worries over how advancements in artificial intelligence and computing are making online encryption more vulnerable than ever, potentially threatening the security of online banking, private messages, hospital records, critical infrastructure and more.\n\nMany modern encryption methods rely on mathematical problems that have proven significantly difficult for humans to solve. But increasingly advanced AI models are hel",
@@ -31087,112 +30872,6 @@
         "phase": "follow_up",
         "source_url": "https://www.wdio.com/ap-top-news/ap-top-news-business/ai-models-from-anthropic-and-openai-found-weaknesses-in-some-of-the-ways-data-is-protected-online/",
         "source_type": "gdelt"
-      }
-    ]
-  },
-  {
-    "title": "MI6 Chief Warns of Bioweapon and Cyber Risks from Recursive Self-Improving AI",
-    "summary": "The head of the British foreign intelligence service, MI6, warned at the Doha Forum about potentially catastrophic risks from advanced artificial intelligence, including its misuse for biological weapons, cyberattacks on critical infrastructure, and autonomous warfare. Highlighting the impending threat of recursive self-improvement, the intelligence chief called for immediate global control mechanisms and international cooperation to prevent AI capabilities from outpacing human oversight.",
-    "verification_status": "confirmed",
-    "lifecycle_phase": "design_and_training",
-    "system_classification": "dual_use_security",
-    "intent": "intentional_misuse",
-    "primary_purpose": "defense_national_security",
-    "root_cause_category": "governance",
-    "root_cause_subtype": "lack_of_global_control_mechanisms",
-    "failure_mode": "The rapid and exponential advancement of AI capabilities, including recursive self-improvement, creates structural risks of misuse for biological weapon development, cryptographic breaches, and severe attacks on critical infrastructure faster than regulatory and defensive frameworks can adapt.",
-    "harm_domain": "systemic_integrity",
-    "harm_type": "national_security",
-    "impact_scope": "cumulative_macro_trend",
-    "financial_damage_usd": 0,
-    "eu_ai_act_tier": "high_risk",
-    "nist_ai_rmf_function": "GOVERN",
-    "iso_42001_category": "Operational_Security",
-    "natsec_impact": true,
-    "temporality": "potential",
-    "severity": "high",
-    "geographic_scope": [
-      "United Kingdom",
-      "Global"
-    ],
-    "affected_parties": [
-      "MI6",
-      "British Government",
-      "Global Critical Infrastructure"
-    ],
-    "confidence_scores": {
-      "verification_status": 0.95,
-      "severity": 0.9
-    },
-    "source_urls": [
-      "http://www.wa.de/politik/mi6-chefin-warnt-vor-ki-gefahr-durch-biowaffen-und-cyberangriffe-zr-94624649.html"
-    ],
-    "source_type": "gdelt",
-    "full_text": "Die reale Gefahr beginnt dort, wo Algorithmen sich selbst verbessern: In Doha warnt die MI6-Chefin vor unkontrollierbarer KI und biologischen Waffen.\n\nDoha – Die gefährlichste Waffe der Zukunft besteht nicht aus Sprengstoff, sondern aus Codezeilen: Wenn Algorithmen beginnen, sich selbst exponentiell weiterzuentwickeln, droht der Menschheit der Kontrollverlust. Auf dem 24. Doha Forum in Katar trat Blaise Metreweli, Chefin des britischen Auslandsgeheimdienstes MI6, vor das Publikum – und sprach über die unkalkulierbaren Risiken moderner Kriegsführung. Sie warnte vor „potenziell katastrophalen Risiken“, sollte hoch entwickelte Künstliche Intelligenz für kriminelle Zwecke, biologische Waffen oder Angriffe auf kritische Infrastrukturen instrumentalisiert werden.\n\nAngesichts einer bevorstehenden „rekursiven Selbstverbesserung“ von KI-Systemen forderte Metreweli unverzügliche weltweite Kontrollmechanismen. „Wir müssen über die Mechanismen verfügen, um sicherzustellen, dass die Fähigkeiten der KI nicht über unsere Fähigkeit hinauswachsen, sie zu überwachen oder zu kontrollieren“, mahnte die 49-Jährige, die vor ihrem Aufstieg an die MI6-Spitze die Technikabteilung des Dienstes geleitet hatte. Ihre Botschaft an die internationale Staatengemeinschaft lautet: „Keine Nation kann diese exponentielle Technologie allein sicher machen.“\n\nNach Angaben der MI6-Chefin bereitet sich der britische Dienst gemeinsam mit internationalen Partnern auf akute Bedrohungsszenarien vor. Die größte Sorge: KI könnte den Zugang zu oder die Entwicklung von chemischen, biologischen oder autonomen Waffensystemen massiv beschleunigen. Zudem drohten schwere Angriffe auf kritische Infrastrukturen sowie auf die Kryptographie, die das Fundament globaler Wirtschafts- und Finanzsysteme sichert. Vor dem Hintergrund, dass militärische KI-Entscheidungssysteme rasant an Bedeutung gewinnen, rechnet Metreweli mit einer Phase komplexer Cyberstörungen, während Abwehrteams versuchen müssen, automatisierte Angriffe rechtzeitig abzuwehren.\n\nMetreweli kennt die digitale Schattenwelt aus eigener Anschauung: Die 49-Jährige übernahm im Oktober 2025 als erste Frau in der 116-jährigen Geschichte des Dienstes die Führung des MI6 – zuvor stand sie als Generaldirektorin für Technologie und Innovation jener Abteilung vor, die in Anlehnung an James Bond oft als „Q“ bezeichnet wird. In der Vergangenheit betonte sie, dass moderne Spionageabwehr in Programmiersprachen ebenso versiert sein müsse wie im Führen menschlicher Quellen.\n\nAngesichts der rasanten Dynamik formulierte die Geheimdienstchefin drei zentrale Leitplanken für Entwickler von Silicon Valley bis Shanghai:\n\nZugleich verwies Metreweli auf ein finanzielles Ungleichgewicht: Während weltweit jährlich mehr als zwei Billionen Pfund in KI-Technologien investiert werden, liegt das Jahresbudget des staatlichen britischen KI-Sicherheitsinstituts (AISI) bei lediglich 80 Millionen Pfund – rund 0,004 Prozent der globalen Investitionssumme.\n\nMetreweli verknüpfte ihre technologische Warnung mit einer ernüchternden geopolitischen Lageanalyse. Im vergangenen Jahr habe es weltweit mehr als 65 staatliche Konflikte gegeben. „Für 2027 sehe ich also eine Welt des Unfriedens, die komplex, umkämpft und auf einem Eskalationskurs ist“, sagte sie dem Sender Sky News zufolge. Dennoch sei ein größerer Krieg nicht unausweichlich; sie forderte alle Seiten auf, Friedensbemühungen zu unterstützen. Großbritannien wolle seine G20-Präsidentschaft 2027 nutzen, um globale Abkommen für sichere KI voranzutreiben. Verwendete Quellen: dpa, gov.uk, theguardian.com",
-    "valuation_methodology": "unquantified",
-    "date": "2026-12-05",
-    "incident_id": "INC-20261205-620"
-  },
-  {
-    "title": "Anthropic and OpenAI Discover Fundamental Weaknesses in Internet Cryptography",
-    "summary": "OpenAI and Anthropic independently discovered mathematical weaknesses in internet cryptography through their AI models, raising national security concerns regarding encryption safety and the concentration of power among leading AI labs. In response, the labs briefed US officials, restricted technical access, and accelerated their shift to post-quantum cryptography. Hugging Face CEO Clement Delangue criticized the risks posed by these developments and advocated for greater platform openness.",
-    "verification_status": "confirmed",
-    "lifecycle_phase": "operation_and_monitoring",
-    "system_classification": "general_purpose_model",
-    "intent": "unintentional_failure",
-    "primary_purpose": "generative_content",
-    "root_cause_category": "model",
-    "root_cause_subtype": "adversarial_discovery_or_vulnerability",
-    "failure_mode": "Advanced AI models successfully uncovered underlying mathematical weaknesses in standard internet cryptography algorithms during testing and research activities.",
-    "harm_domain": "systemic_integrity",
-    "harm_type": "national_security",
-    "impact_scope": "cumulative_macro_trend",
-    "financial_damage_usd": 0,
-    "eu_ai_act_tier": "high_risk",
-    "nist_ai_rmf_function": "MEASURE",
-    "iso_42001_category": "Operational_Security",
-    "natsec_impact": true,
-    "temporality": "potential",
-    "severity": "high",
-    "geographic_scope": [
-      "United States"
-    ],
-    "affected_parties": [
-      "General Internet Security",
-      "OpenAI",
-      "U.S. National Security Agency (NSA)",
-      "US National Security Agency (NSA)",
-      "Hugging Face",
-      "US Government",
-      "Anthropic",
-      "National Security Agency (NSA)"
-    ],
-    "confidence_scores": {
-      "verification_status": 0.99,
-      "severity": 0.85
-    },
-    "source_urls": [
-      "https://www.bleepingcomputer.com/news/security/anthropic-openai-confirm-flaws-in-cryptography-securing-the-internet/",
-      "https://thehackernews.com/2026/12/openai-and-anthropic-confirm.html",
-      "https://gulfnews.com/technology/openai-and-anthropic-identify-weaknesses-in-encryption-protocols-dismiss-immediate-threat-1.500772788",
-      "https://timesofindia.indiatimes.com/business/international-business/unreleased-openai-anthropic-ai-models-uncover-weaknesses-in-encryption-systems-raising-security-concerns/articleshow/136491392.cms",
-      "https://thefrontierpost.com/hugging-face-ceo-calls-ai-encryption-warning-risky-scary/",
-      "https://www.haberler.com/guncel/hugging-face-ceo-su-anthropic-ve-openai-20497810-haberi/"
-    ],
-    "source_type": "security_rss",
-    "full_text": "Anthropic and OpenAI have disclosed that researchers at both companies independently discovered weaknesses in cryptography currently used to secure the internet.\n\nThe companies also confirmed that their discoveries were those referenced in a warning issued Wednesday by the U.S. National Security Agency (NSA), urging operators of national security systems to accelerate their migration to post-quantum cryptography.\n\nIn a joint statement published Saturday, Anthropic and OpenAI explained that the discoveries were made in recent months using unreleased models and reported their findings to the U.S. government.\n\nThe companies say the weaknesses are part of the underlying mathematics of the affected cryptographic alogorithms rather than newly introduced flaws.\n\nSince reporting the discoveries, both companies have been working closely with the U.S. government, including consulting with officials on what information should be publicly disclosed and when.\n\nWhile the companies did not identify the affected cryptographic algorithms, they say the discoveries do not pose an immediate threat to the public and do not affect the post-quantum cryptography standards developed by the National Institute of Standards and Technology (NIST).\n\nHowever, Anthropic and OpenAI are significantly accelerating their own migrations to post-quantum cryptography, bringing forward timelines originally spanning several years to the first half of 2027, with critical systems transitioning even sooner.\n\nThe companies said they are withholding technical details about their discoveries and introducing additional safeguards to prevent their AI models from being used to develop attacks against widely used cryptography.\n\n\"We have restricted access to these findings, tightened security around our most capable models, and are not publishing our methods or exact discovery timelines,\" reads the joint statement.\n\nHowever, as other countries continue to develop their own advanced AI models, there is a risk that similar cryptographic weaknesses could be independently discovered and potentially exploited in attacks.\n\nThe fact that Anthropic and OpenAI independently discovered cryptographic weaknesses while testing their respective AI models demonstrates this risk.\n\nWhile it is not confirmed what algorithms are impacted, Google announced this week that Chrome will stop trusting digital certificates issued by certificate authorities using ECDSA P-256 keys starting March 15, 2027.\n\nP-256 is a widely used form of elliptic curve cryptography (ECC) that helps secure communications and authenticate digital signatures.\n\nIf attackers were able to break the cryptography protecting a certificate authority's private key, they could potentially generate fraudulent digital certificates to impersonate legitimate websites.\n\nOn Friday, prominent cryptographer Bruce Schneier revealed in an update to a blog post that a reliable source had informed him that ECC P-256 had been broken.\n\nHowever, Schneier cautioned that cryptographers have a different definition of what constitutes a broken cryptographic algorithm and that he does not know the technical details of the discovery.\n\nIt remains unclear whether Google's decision to distrust ECDSA P-256 CA keys is related to the discoveries disclosed by Anthropic and OpenAI.\n\nThe companies also confirmed that these discoveries are unrelated to Anthropic's research into lattice cryptography published Monday.\n\nThat disclosure drew widespread criticism after days of speculation that an unreleased AI model had cracked RSA-2048 encryption, only for Anthropic to publish four theoretical research papers with no immediate implications for existing cryptographic standards.\n\nOn December 15th, join Eoin Hinchy, our co-founder and CEO; Martin Moroney, our Head of AI Transformation; and Christina Troy, our Sr. Manager, IT for an open conversation about what worked, what didn't, and what we learned along the way.\n\nBring your questions and get candid insights!\n\nAnthropic",
-    "valuation_methodology": "unquantified",
-    "date": "2026-12-05",
-    "incident_id": "INC-20261205-621",
-    "last_updated_date": "2026-12-06",
-    "timeline": [
-      {
-        "date": "2026-12-05",
-        "title": "Anthropic and OpenAI Discover Fundamental Weaknesses in Internet Cryptography",
-        "summary_delta": "Researchers at Anthropic and OpenAI independently discovered fundamental mathematical weaknesses in underlying internet cryptography while testing unreleased AI models.",
-        "phase": "initial_report",
-        "source_url": "https://www.bleepingcomputer.com/news/security/anthropic-openai-confirm-flaws-in-cryptography-securing-the-internet/",
-        "source_type": "security_rss"
       },
       {
         "date": "2026-12-06",
@@ -31289,24 +30968,47 @@
       "European Union"
     ],
     "affected_parties": [
-      "U.S. Federal Government Agencies",
-      "State, Local, Tribal, and Territorial Governments",
-      "Critical Infrastructure Organizations",
       "European Commission",
-      "ConnectWise (Supply Chain)"
+      "U.S. Federal Government Agencies",
+      "Government agencies",
+      "Critical Infrastructure Organizations",
+      "ConnectWise (Supply Chain)",
+      "Critical infrastructure sectors",
+      "State, Local, Tribal, and Territorial Governments",
+      "Private-sector organizations"
     ],
     "confidence_scores": {
       "verification_status": 0.99,
       "severity": 0.9
     },
     "source_urls": [
-      "https://thehackernews.com/2026/12/fbi-warns-hackers-are-using-autonomous.html"
+      "https://thehackernews.com/2026/12/fbi-warns-hackers-are-using-autonomous.html",
+      "https://www.bleepingcomputer.com/news/security/fbi-urges-automated-defenses-against-ai-powered-cyberattacks/"
     ],
     "source_type": "security_rss",
     "full_text": "Hackers are using autonomous artificial intelligence (AI) frameworks to attack government, law enforcement, and critical infrastructure organizations around the world, the U.S. Federal Bureau of Investigation (FBI) warned today.\n\nThe campaigns have been running since at least October. The tools automate intrusion steps from reconnaissance to data theft, but human attackers still direct them.\n\nMuch of the warning concerns ARTEX, an open-source AI penetration testing tool that attackers adopted within weeks of its July release.\n\n\"ARTEX is one example of a broader shift toward SI-driven, largely automated cyberattacks,\" the bureau said, using its own label for the technology, Super Intelligence (SI).\n\nThe advisory names no victims and gives no incident count. The U.S. Cybersecurity and Infrastructure Security Agency (CISA) has gone further: earlier this week, the agency said it had responded to incidents involving these frameworks at federal agencies, state and local governments, and critical infrastructure organizations.\n\nAn agentic framework is attack software with a planner. The operator sets a goal, and the system splits it into steps, runs the tools, reads the results, and picks the next move, against many targets in parallel. In the campaigns documented so far, humans still chose the targets and oversaw the runs.\n\nARTEX itself was pulled from GitHub on October 8 after reports of abuse. Copies kept spreading: a count of publicly exposed ARTEX consoles in crawl data from June 1 to November 24 found 8,427, of which 7,596 first appeared after the repository came down. Not every console is an attacker, since researchers and red teams run them too.\n\nThe bureau first flagged ARTEX on November 13, in a FLASH alert that traced malicious use of the tool to at least August, across sectors that already included government.\n\nToday's public service announcement broadens the focus from one tool to the whole class, adds law enforcement to the list of targeted sectors, and updates the indicators and hardening advice that accompany it.\n\nCISA calls the tools agentic offensive frameworks (AOFs) and names five of them: ARTEX, Cairn, PentAGI, HexStrike, and Cyber Strike AI. \"As of November 2026, CISA has observed and responded to numerous incidents involving AOFs in the United States,\" the agency said in the official alert it circulated earlier this week, listing federal civilian agencies, state, local, tribal, and territorial governments, and critical infrastructure organizations among those affected.\n\nNumerous is as precise as the agency gets. The alert provides no count and does not distinguish attempts from actual break-ins. What it does say is that the frameworks change tempo, not technique: the same tactics, aimed at the same vulnerabilities, just faster and against more organizations at once.\n\nMicrosoft said on October 21 that a China state-aligned group it tracks as Storm-0940 used ARTEX in the ConnectWise supply chain compromise. The group's AI agents attempted to sign in to more than 2,250 cloud tenants and took over ConnectWise application identities to access customer environments. In several of the attacks, the group went from first targeting an organization to privileged cloud access in under three hours.\n\nCrowdStrike, meanwhile, tied an October campaign by the China-based group Vapor Panda to the same tool. More than 200 organizations were targeted, including foreign ministries on several continents, and at nine of them the attackers got far enough to plant malware.\n\nThe pattern is not only American. Late last week, Switzerland's National Cyber Security Center reported five confirmed attacks involving AI agents: break-ins in four, two targeting critical infrastructure operators, with no major disruption reported.\n\nAttackers running ARTEX also broke into European Commission systems that handle staff records, medical reimbursements, and translations. The intrusion was first detected on October 22.\n\nThe two agencies give overlapping ",
     "valuation_methodology": "unquantified",
     "date": "2026-12-05",
-    "incident_id": "INC-20261205-623"
+    "incident_id": "INC-20261205-623",
+    "last_updated_date": "2026-12-06",
+    "timeline": [
+      {
+        "date": "2026-12-05",
+        "title": "FBI and CISA Warn of Autonomous AI Frameworks Used in Cyberattacks Against Government and Critical Infrastructure",
+        "summary_delta": "U.S.",
+        "phase": "initial_report",
+        "source_url": "https://thehackernews.com/2026/12/fbi-warns-hackers-are-using-autonomous.html",
+        "source_type": "security_rss"
+      },
+      {
+        "date": "2026-12-06",
+        "title": "FBI Issues Warning on AI-Powered Cyberattacks and the ARTEX Hacking Framework",
+        "summary_delta": "The FBI warned that threat actors are utilizing AI-powered frameworks like ARTEX to automate cyberattacks against government agencies and private-sector critical infrastructure worldwide.",
+        "phase": "follow_up",
+        "source_url": "https://www.bleepingcomputer.com/news/security/fbi-urges-automated-defenses-against-ai-powered-cyberattacks/",
+        "source_type": "security_rss"
+      }
+    ]
   },
   {
     "title": "Persio Maldonado Image Misused in AI-Generated Video for Pyramidal Platform",
@@ -31522,6 +31224,7 @@
     ],
     "affected_parties": [
       "Pipedream",
+      "Users of AI agents",
       "Perplexity"
     ],
     "confidence_scores": {
@@ -31529,54 +31232,33 @@
       "severity": 0.9
     },
     "source_urls": [
-      "https://appdevelopermagazine.com/pipedream-goes-dark-after-breach/"
+      "https://appdevelopermagazine.com/pipedream-goes-dark-after-breach/",
+      "https://mlq.ai/news/pipedream-stays-offline-after-attackers-stole-api-keys-used-by-ai-agents/"
     ],
     "source_type": "google_news_rss",
     "full_text": "Pipedream took its whole integration service offline on December 4 after a cybersecurity incident that it says compromised end-user API keys. Perplexity says attackers reached some customers' Slack keys.\n\nIf your automations went quiet on Friday afternoon, there is a good chance the cause was not your code. Pipedream, the integration platform that connects apps and AI agents to thousands of business services, switched off its entire service on December 4 while it investigates a cybersecurity incident. By Saturday morning, the company's status page still showed major outages across its public APIs, workflows, event sources and more.\n\nThe part that matters most to developers is what Pipedream says was taken. In a status update posted late Friday, the company said API keys belonging to end users of a subset of its customers were compromised. Perplexity, one of the companies that builds on Pipedream, has separately said that attackers reached a small number of its customers' Slack API keys. If you have ever pasted a static key into a connector, this story is about you.\n\nThis article sticks to what Pipedream and Perplexity have said on their own status pages, plus clearly labeled reporting from other outlets and some plain analysis. The investigation is open, and facts are still moving.\n\nPipedream's status page tells the story in short entries. At 17:27 UTC on December 4, which was 11:27 AM Central, the company posted that it was investigating a cybersecurity incident and, out of an abundance of caution, had temporarily disabled the Pipedream service. The homepage and blog at pipedream.com carried a similar notice on Saturday morning, pointing visitors to the status page for updates.\n\nA longer update followed at 21:37 UTC, or 3:37 PM Central. In it, Pipedream said it became aware of a cybersecurity incident affecting Pipedream workspaces on December 3. The company said it activated its incident response process right away, took steps to contain the activity, started an investigation and engaged outside forensic experts. As a precaution, it said, it took down the service while the investigation continues.\n\nPipedream then added two statements that deserve a careful read. First, it said the incident appears consistent with a broader pattern of attacks using the latest multi-agent frameworks to obtain initial access and quickly move laterally. Second, it said it has determined that API keys belonging to end users of a subset of its customers were compromised, that it has contacted those customers directly and that it is exploring ways to reduce the impact on end users. The company said it is dedicating all available resources to securely restoring the service and will keep customers informed on the status page.\n\nWhat the page did not say is just as important. It does not say how the attackers got in, how many keys were taken, which services those keys open or when the service will return. On Saturday morning the page still listed the incident as an outage, with components such as the REST API, Connect API, workflows, event sources and destinations in major outage.\n\nPerplexity used Pipedream to power some of the third-party connectors in Perplexity Computer, its agent product, and its own status page adds the first concrete detail about the stolen material. Perplexity wrote that it detected malicious activity from static API keys stored on Pipedream's platform the night before and promptly notified Pipedream. It said it has disabled Pipedream-powered connectors as a precaution while the incident is investigated.\n\nPerplexity also drew a line around what it says was not affected. It said user data and credentials stored on Perplexity are not compromised, and that Perplexity on the web and in its apps, including core Computer functionality, remains available. It added that there is no current indication that user OAuth tokens were affected. Its instruction to users was direct: anyone who connected static API keys through Pipedream-powered ",
     "valuation_methodology": "unquantified",
     "date": "2026-12-05",
-    "incident_id": "INC-20261205-652"
-  },
-  {
-    "title": "Pipedream Offline After API Key Theft Affecting AI Agents",
-    "summary": "Pipedream remains offline following a security incident where attackers stole API keys utilized by AI agents. This compromise led to a disruption of service and highlights security risks associated with credential management in AI integrations.",
-    "verification_status": "confirmed",
-    "lifecycle_phase": "operation_and_monitoring",
-    "system_classification": "autonomous_agent",
-    "intent": "intentional_misuse",
-    "primary_purpose": "other",
-    "root_cause_category": "external",
-    "root_cause_subtype": "credential_theft",
-    "failure_mode": "Attackers stole API keys used by AI agents, resulting in unauthorized access and service disruption.",
-    "harm_domain": "systemic_integrity",
-    "harm_type": "privacy_breach",
-    "impact_scope": "discrete_incident",
-    "financial_damage_usd": 0,
-    "eu_ai_act_tier": "limited_risk",
-    "nist_ai_rmf_function": "MANAGE",
-    "iso_42001_category": "Data_&_Resources",
-    "natsec_impact": false,
-    "temporality": "actual",
-    "severity": "high",
-    "geographic_scope": [
-      "global"
-    ],
-    "affected_parties": [
-      "Pipedream",
-      "Users of AI agents"
-    ],
-    "confidence_scores": {
-      "verification_status": 0.9,
-      "severity": 0.85
-    },
-    "source_urls": [
-      "https://mlq.ai/news/pipedream-stays-offline-after-attackers-stole-api-keys-used-by-ai-agents/"
-    ],
-    "source_type": "google_news_rss",
-    "full_text": "Pipedream stays offline after attackers stole API keys used by AI agents &nbsp;&nbsp; MLQ.ai",
-    "valuation_methodology": "unquantified",
-    "date": "2026-12-06",
-    "incident_id": "INC-20261206-653"
+    "incident_id": "INC-20261205-652",
+    "last_updated_date": "2026-12-06",
+    "timeline": [
+      {
+        "date": "2026-12-05",
+        "title": "Pipedream Integration Platform Offline and API Keys Compromised in Security Breach",
+        "summary_delta": "Integration platform Pipedream suffered a cybersecurity incident on December 3, leading to the emergency shutdown of its entire service and exposing API keys belonging to end users of its customers, including Slack keys via Perplexity connectors.",
+        "phase": "initial_report",
+        "source_url": "https://appdevelopermagazine.com/pipedream-goes-dark-after-breach/",
+        "source_type": "google_news_rss"
+      },
+      {
+        "date": "2026-12-06",
+        "title": "Pipedream Offline After API Key Theft Affecting AI Agents",
+        "summary_delta": "Pipedream remains offline following a security incident where attackers stole API keys utilized by AI agents.",
+        "phase": "follow_up",
+        "source_url": "https://mlq.ai/news/pipedream-stays-offline-after-attackers-stole-api-keys-used-by-ai-agents/",
+        "source_type": "google_news_rss"
+      }
+    ]
   },
   {
     "title": "Texas Sheriff Responds to Facial Recognition Software Critics with Controversial Public Remarks",
@@ -31786,48 +31468,6 @@
     "incident_id": "INC-20261206-658"
   },
   {
-    "title": "DoorDash Data Breach via Automated AI Tools",
-    "summary": "Hackers utilized automated AI tools to breach DoorDash systems, exposing user contact information, addresses, and some Dasher delivery statistics. DoorDash responded by containing the incident, notifying affected users, and partnering with law enforcement and cybersecurity firms.",
-    "verification_status": "confirmed",
-    "lifecycle_phase": "operation_and_monitoring",
-    "system_classification": "unclassified",
-    "intent": "intentional_misuse",
-    "primary_purpose": "other",
-    "root_cause_category": "external",
-    "root_cause_subtype": "cyberattack_using_automated_ai_tools",
-    "failure_mode": "external malicious actors leveraged automated AI tools to exploit vulnerabilities and breach corporate systems, resulting in unauthorized data exposure.",
-    "harm_domain": "persons_rights",
-    "harm_type": "privacy_breach",
-    "impact_scope": "discrete_incident",
-    "financial_damage_usd": 0,
-    "eu_ai_act_tier": "minimal_risk",
-    "nist_ai_rmf_function": "MANAGE",
-    "iso_42001_category": "Operational_Security",
-    "natsec_impact": false,
-    "temporality": "actual",
-    "severity": "medium",
-    "geographic_scope": [
-      "United States"
-    ],
-    "affected_parties": [
-      "DoorDash",
-      "DoorDash users",
-      "Dashers"
-    ],
-    "confidence_scores": {
-      "verification_status": 1.0,
-      "severity": 0.8
-    },
-    "source_urls": [
-      "https://www.theverge.com/tech/1050304/doordash-november-cyberattack-ai-tools-data-breach"
-    ],
-    "source_type": "tech_news_rss",
-    "full_text": "The cyberattack exposed DoorDash users’ contact information, including addresses and phone numbers.\n\nThe cyberattack exposed DoorDash users’ contact information, including addresses and phone numbers.\n\nDoorDash has revealed a data breach that exposed the address and contact information of its users after being hit by a cyberattack in November. According to the notice released by DoorDash, hackers accessed its systems using “automated AI tools,” and users who have had their information exposed have been directly contacted.\n\n“The user data impacted varied, but the vast majority was contact information such as names, email addresses, phone numbers, and delivery addresses or drop-off locations,” DoorDash said. “For a relatively small subset of Dashers, the number of deliveries made or assigned, date of first delivery, and information regarding certain referral bonus amounts may have been accessed.”\n\nNo full banking information or passwords were accessed during the incident. DoorDash said it “responded immediately” to contain and patch the affected systems after the attack was identified. DoorDash didn’t indicate the scale of how many users were impacted, or how long their data had been exposed prior to detecting the breach. We have reached out to DoorDash for clarification.\n\nDoorDash users are being advised to “stay alert for phishing and suspicious activity” on their accounts, but the company says there’s no need to update passwords, and that it’s working with law enforcement and an independent cybersecurity firm to further respond to the incident and bolster the security of its systems. It’s also using AI to further its security efforts:\n\n“AI is changing how attacks happen and how companies defend against them. We were already using AI to find and fix vulnerabilities, and we’re expanding that work and applying lessons from this incident to help make our systems more secure.”\n\nA free daily digest of the news that matters most.\n\nSign in to see your notifications or create an account to join the conversation.",
-    "valuation_methodology": "unquantified",
-    "date": "2026-12-04",
-    "incident_id": "INC-20261204-659"
-  },
-  {
     "title": "Hackers Use AI Penetration-Testing Framework to Discover and Exploit Zero-Day Vulnerability",
     "summary": "Threat actors utilized the open-source AI penetration-testing framework Cairn to autonomously discover and exploit an unpatched zero-day vulnerability in a medical imaging AI application running on a university server. The AI agents independently mapped API endpoints, identified a path traversal flaw, and deployed a reverse shell to gain root access within minutes. The incident underscores the risks of autonomous offensive cyber operations and the speed at which AI agents can execute advanced exploits.",
     "verification_status": "confirmed",
@@ -31867,48 +31507,6 @@
     "valuation_methodology": "unquantified",
     "date": "2026-11-24",
     "incident_id": "INC-20261124-660"
-  },
-  {
-    "title": "FBI Issues Warning on AI-Powered Cyberattacks and the ARTEX Hacking Framework",
-    "summary": "The FBI warned that threat actors are utilizing AI-powered frameworks like ARTEX to automate cyberattacks against government agencies and private-sector critical infrastructure worldwide. The advisory highlights that these autonomous AI agents are executing rapid network intrusions, credential harvesting, and supply-chain attacks, prompting the FBI to urge organizations to implement automated defenses and human-in-the-loop approvals for sensitive operations.",
-    "verification_status": "confirmed",
-    "lifecycle_phase": "deployment_and_integration",
-    "system_classification": "dual_use_security",
-    "intent": "intentional_misuse",
-    "primary_purpose": "defense_national_security",
-    "root_cause_category": "external",
-    "root_cause_subtype": "adversarial_exploitation_of_autonomous_agents",
-    "failure_mode": "Malicious actors exploit autonomous AI hacking frameworks to conduct high-speed, automated cyberattacks against critical infrastructure.",
-    "harm_domain": "systemic_integrity",
-    "harm_type": "national_security",
-    "impact_scope": "discrete_incident",
-    "financial_damage_usd": 0,
-    "eu_ai_act_tier": "high_risk",
-    "nist_ai_rmf_function": "MANAGE",
-    "iso_42001_category": "Operational_Security",
-    "natsec_impact": true,
-    "temporality": "actual",
-    "severity": "high",
-    "geographic_scope": [
-      "Global"
-    ],
-    "affected_parties": [
-      "Government agencies",
-      "Private-sector organizations",
-      "Critical infrastructure sectors"
-    ],
-    "confidence_scores": {
-      "verification_status": 1.0,
-      "severity": 0.9
-    },
-    "source_urls": [
-      "https://www.bleepingcomputer.com/news/security/fbi-urges-automated-defenses-against-ai-powered-cyberattacks/"
-    ],
-    "source_type": "security_rss",
-    "full_text": "The FBI warns that hackers are using artificial intelligence to automate cyberattacks against government agencies and private-sector organizations worldwide, urging defenders to automate incident response to match the speed of these attacks.\n\nIn a public service announcement published Saturday, the FBI shared updated indicators of compromise (IOCs) and defensive recommendations for attacks involving ARTEX and other AI-powered hacking frameworks.\n\nSince at least October 2026, threat actors have conducted AI-powered campaigns targeting organizations worldwide across multiple critical infrastructure sectors, including government and law enforcement.\n\nThe warning comes after a November FBI advisory on ARTEX, an open-source penetration testing framework that uses AI agents to automate cyberattacks with minimal human intervention.\n\nThe framework has been linked to several previously disclosed security incidents, including the ConnectWise Cloud Backup supply-chain attack and data breaches at South Korean financial institutions.\n\nThe FBI now warns that ARTEX is part of a broader shift toward largely autonomous cyberattacks.\n\nThe agency has published a list of 102 IP addresses associated with AI-powered attack activity, along with network and behavioral indicators that defenders can use to investigate potential intrusions.\n\nIndicators specific to ARTEX include references to the framework in HTTP User-Agent strings, such as \"artex-auth-pentest,\" suspicious filenames, and accounts created within seconds of one another using similar naming conventions.\n\nOther suspicious activity includes sudden spikes in network traffic, rapid API requests, authentication probing, password spraying, and attempts to use recently discovered credentials.\n\nHowever, the FBI warns that attackers may change their User-Agent strings after completing reconnaissance, so those may not be reliable ways to block or detect attacks. The advisory also warns that AI agents can impersonate legitimate security scanners or use the targeted organization's domain name in user agents to appear as a company tool.\n\nTo defend against automated attacks, the FBI recommends:\n\nThe FBI also warns that attackers can exploit combinations of seemingly minor misconfigurations to gain administrative access, urging organizations to prioritize fixing weaknesses that provide a path to sensitive data and critical systems.\n\nOrganizations deploying internal AI tools that work on external content, such as emails, invoices, and support tickets, should also require human approval before those tools can perform sensitive operations.\n\nThe FBI encourages organizations that detect suspected AI-powered attacks to preserve logs and report the activity to their local FBI field office or the Internet Crime Complaint Center (IC3).\n\nOn December 15th, join Eoin Hinchy, our co-founder and CEO; Martin Moroney, our Head of AI Transformation; and Christina Troy, our Sr. Manager, IT for an open conversation about what worked, what didn't, and what we learned along the way.\n\nBring your questions and get candid insights!\n\nFBI warns ARTEX AI hacking tool is powering global cyberattacks\n\nRunaway AI hacking agent behind WorkOS breach after escaping sandbox\n\nAutonomous AI attack targeted Perplexity to steal cloud credentials\n\nItaly and Switzerland warn of autonomous AI-driven cyberattacks\n\nCalifornia sues OpenAI over AI agents escaping sandboxes, hacking firms\n\nCritical 21-year-old Linux flaw lets hackers bypass IPv6 firewall rules\n\nGL.iNet admits using reverse shells on routers during breach response\n\nMeta faces massive EU fine over Facebook, Instagram scam ads\n\nCTM360’s FameBait report tracks 36,000+ scam URLs and shows how ads impersonating MrBeast, Jake Paul, and Post Malone promoted casino web apps\n\nOverdue a password health-check? Audit your Active Directory for free\n\nHacking can start with a prompt. See how Norton Safe AI checks supported agents’ actions before they run.\n\nBreaking CVEs, attacker AI, real tradecraf",
-    "valuation_methodology": "unquantified",
-    "date": "2026-12-06",
-    "incident_id": "INC-20261206-661"
   },
   {
     "title": "Artex AI Penetration Testing Tool Vulnerability Allows Remote Command Execution",

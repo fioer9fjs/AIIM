@@ -101,7 +101,7 @@ export const AboutView: React.FC = () => {
                   <h4 style={{ fontSize: '0.85rem', marginBottom: '0.3rem', color: '#fca5a5', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
                     <Scale size={13} aria-hidden="true" /> Regulatory &amp; Enforcement RSS
                   </h4>
-                  <p style={{ fontSize: '0.825rem' }}>Official AI enforcement actions, investigations, fines, and privacy rulings from regulatory authorities including the US FTC and UK ICO.</p>
+                  <p style={{ fontSize: '0.825rem' }}>Official AI enforcement actions, investigations, fines, and security advisories from regulatory authorities including EU EDPB, EU Digital Strategy, CNIL, US DOJ, and CISA.</p>
                 </div>
                 <div style={{ background: 'rgba(0,0,0,0.2)', padding: '1rem', borderRadius: '8px', border: '1px solid var(--border-color)' }}>
                   <h4 style={{ fontSize: '0.85rem', marginBottom: '0.3rem', color: '#34d399', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>

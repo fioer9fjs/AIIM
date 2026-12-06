@@ -29,12 +29,11 @@ try:
 except ImportError:
     import llm_gateway
 
-# Preferred active models (Gemini 3.5 Flash-Lite primary, Gemini 3.6 Flash & Gemma-4 fallback)
+# Preferred active models (Gemini 3.5 Flash-Lite primary, Gemini 3.6/3.5 Flash fallback; avoids slow Gemma-4 503/504 hangs)
 PREFERRED_MODELS_DEDUP = [
     "gemini-3.5-flash-lite",
     "gemini-3.6-flash",
-    "gemma-4-26b-a4b-it",
-    "gemma-4-31b-it",
+    "gemini-3.5-flash",
 ]
 
 DEFAULT_DEDUP_TIME_BUDGET_SEC = 240.0
@@ -914,7 +913,7 @@ def consolidate_new_against_existing(
     - Incrementally projects each newly ingested candidate incident in O(L) time.
     - Enforces a cumulative time budget (default 240s, overridable via DEDUP_TIME_BUDGET_SEC)
       with deadline guardrails and bounded LLM gateway recovery waits.
-    - Filters candidate pairs with tightened threshold (effective_score >= 0.28 or shared entities).
+    - Filters candidate pairs with tightened threshold (effective_score >= 0.28, or shared entities with effective_score >= 0.20).
     - If a new candidate describes an already known incident:
       -> Merges into the existing canonical incident: appends URLs to source_urls,
          merges affected_parties and damages, and PRESERVES the original incident_id and first date.
@@ -1011,7 +1010,7 @@ def consolidate_new_against_existing(
         new_meta = extract_incident_entity_metadata(new_inc)
         new_terms = set(new_vec.keys())
 
-        # Collect candidate matches with effective_score >= 0.28 or shared entities
+        # Collect candidate matches with effective_score >= 0.28, or shared entities with effective_score >= 0.20
         candidates = []
         for idx, inc in enumerate(canonical_catalog):
             target_terms = canonical_terms[idx]
@@ -1036,7 +1035,7 @@ def consolidate_new_against_existing(
 
             effective_score = sim + boost
 
-            if effective_score >= 0.28 or len(shared_entities) > 0:
+            if effective_score >= 0.28 or (len(shared_entities) > 0 and effective_score >= 0.20):
                 candidates.append((effective_score, idx, inc, shared_entities))
 
         # Sort candidates descending by effective score
