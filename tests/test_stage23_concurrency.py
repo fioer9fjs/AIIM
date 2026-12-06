@@ -123,7 +123,7 @@ class TestStage23ConcurrencyAndBackoff(unittest.TestCase):
             # Simulate slight thread interleaving
             time.sleep(0.005)
             mock_resp = MagicMock()
-            if model in PREFERRED_MODELS_STAGE2:
+            if "is_ai_incident" in str(contents):
                 mock_resp.text = '{"is_ai_incident": true, "confidence": 0.95, "rejection_reason": ""}'
             else:
                 mock_resp.text = '{"title": "Test Incident", "system_classification": "Autonomous Agent"}'
@@ -174,15 +174,19 @@ class TestStage23ConcurrencyAndBackoff(unittest.TestCase):
     # -------------------------------------------------------------------------
     def test_stage2_rate_limit_backoff_and_hierarchy_fallback(self):
         """
-        Simulates 429 RESOURCE_EXHAUSTED errors on primary model (gemma-4-26b-a4b-it).
+        Simulates 429 RESOURCE_EXHAUSTED errors on primary model (gemini-3.5-flash-lite).
         Verifies:
         1. Full-jitter exponential backoff handles retries on primary model.
-        2. Clean fallback to secondary model (gemma-4-31b-it) in the hierarchy.
+        2. Clean fallback to secondary model (gemini-3.6-flash) in the hierarchy.
         3. _WORKING_MODEL_STAGE2 is updated to the secondary model upon success.
         """
         # --- ARRANGE ---
-        primary_model = PREFERRED_MODELS_STAGE2[0]    # 'gemma-4-26b-a4b-it'
-        secondary_model = PREFERRED_MODELS_STAGE2[1]  # 'gemma-4-31b-it'
+        self.assertEqual(
+            PREFERRED_MODELS_STAGE2,
+            ["gemini-3.5-flash-lite", "gemini-3.6-flash", "gemma-4-26b-a4b-it", "gemma-4-31b-it"],
+        )
+        primary_model = PREFERRED_MODELS_STAGE2[0]    # 'gemini-3.5-flash-lite'
+        secondary_model = PREFERRED_MODELS_STAGE2[1]  # 'gemini-3.6-flash'
         
         sleep_durations = []
         models_called = []
@@ -241,15 +245,26 @@ class TestStage23ConcurrencyAndBackoff(unittest.TestCase):
     # -------------------------------------------------------------------------
     def test_stage3_rate_limit_backoff_and_hierarchy_fallback(self):
         """
-        Simulates 429 RESOURCE_EXHAUSTED errors on Stage 3 primary model (gemini-3.8-flash).
+        Simulates 429 RESOURCE_EXHAUSTED errors on Stage 3 primary model (gemini-3.6-flash).
         Verifies:
-        1. Clean retry backoff on gemini-3.8-flash.
-        2. Fallback to gemini-3.6-flash.
+        1. Clean retry backoff on gemini-3.6-flash.
+        2. Fallback to gemini-3.5-flash-lite.
         3. Proper taxonomy JSON parsing and working model update.
         """
         # --- ARRANGE ---
-        primary_model = PREFERRED_MODELS_STAGE3[0]    # 'gemini-3.8-flash'
-        secondary_model = PREFERRED_MODELS_STAGE3[1]  # 'gemini-3.6-flash'
+        self.assertEqual(
+            PREFERRED_MODELS_STAGE3,
+            [
+                "gemini-3.6-flash",
+                "gemini-3.5-flash-lite",
+                "gemini-3.5-flash",
+                "gemini-3.8-flash",
+                "gemma-4-26b-a4b-it",
+                "gemma-4-31b-it",
+            ],
+        )
+        primary_model = PREFERRED_MODELS_STAGE3[0]    # 'gemini-3.6-flash'
+        secondary_model = PREFERRED_MODELS_STAGE3[1]  # 'gemini-3.5-flash-lite'
         
         sleep_durations = []
         models_called = []
@@ -260,7 +275,7 @@ class TestStage23ConcurrencyAndBackoff(unittest.TestCase):
         def mock_generate_content(model, contents, config=None):
             models_called.append(model)
             if model == primary_model:
-                raise Exception("429 Quota exceeded for model gemini-3.8-flash: RESOURCE_EXHAUSTED")
+                raise Exception("429 Quota exceeded for model gemini-3.6-flash: RESOURCE_EXHAUSTED")
             elif model == secondary_model:
                 resp = MagicMock()
                 resp.text = '''```json
@@ -309,7 +324,7 @@ class TestStage23ConcurrencyAndBackoff(unittest.TestCase):
         failing models at the head of the static list.
         """
         # --- ARRANGE ---
-        # Set working model to index 2 ('gemini-3.6-flash')
+        # Set working model to index 2 ('gemma-4-26b-a4b-it')
         working_model = PREFERRED_MODELS_STAGE2[2]
         with _WORKING_MODEL_LOCK:
             ingest_mod._WORKING_MODEL_STAGE2 = working_model
@@ -625,28 +640,31 @@ class TestStage23ConcurrencyAndBackoff(unittest.TestCase):
     # -------------------------------------------------------------------------
     def test_stage3_falls_back_to_gemini_flash_lite_and_logs_model_telemetry(self):
         """
-        Verifies 'gemini-3.5-flash-lite' is positioned ahead of 'gemma-4-31b-it' in
-        PREFERRED_MODELS_STAGE3, succeeds when earlier Flash models return 429,
-        and _format_llm_model_telemetry() / [LLM MODEL TELEMETRY] reports counts.
+        Verifies Wave 2 model hierarchy: Stage 2 uses 'gemini-3.5-flash-lite' primary,
+        Stage 3 tries 'gemini-3.6-flash' first and falls back to 'gemini-3.5-flash-lite'
+        (ahead of 'gemma-4-31b-it') on 429, and _format_llm_model_telemetry() reports counts.
         """
         # --- ARRANGE ---
-        self.assertIn("gemini-3.5-flash-lite", PREFERRED_MODELS_STAGE3)
+        self.assertEqual(PREFERRED_MODELS_STAGE2[0], "gemini-3.5-flash-lite")
+        self.assertEqual(PREFERRED_MODELS_STAGE3[0], "gemini-3.6-flash")
+        self.assertEqual(PREFERRED_MODELS_STAGE3[1], "gemini-3.5-flash-lite")
         self.assertIn("gemma-4-31b-it", PREFERRED_MODELS_STAGE3)
         self.assertLess(
             PREFERRED_MODELS_STAGE3.index("gemini-3.5-flash-lite"),
             PREFERRED_MODELS_STAGE3.index("gemma-4-31b-it"),
         )
 
-        failing_stage3_models = {"gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash"}
+        failing_stage3_models = {"gemini-3.6-flash"}
 
         def mock_generate_content(model, contents, config=None):
             resp = MagicMock()
-            if model == PREFERRED_MODELS_STAGE2[0]:
+            is_stage2 = "is_ai_incident" in str(contents)
+            if is_stage2 and model == PREFERRED_MODELS_STAGE2[0]:
                 resp.text = '{"is_ai_incident": true, "confidence": 0.96, "rejection_reason": ""}'
                 return resp
-            if model in failing_stage3_models:
+            if not is_stage2 and model in failing_stage3_models:
                 raise Exception(f"429 RESOURCE_EXHAUSTED for {model}")
-            if model == "gemini-3.5-flash-lite":
+            if not is_stage2 and model == "gemini-3.5-flash-lite":
                 resp.text = (
                     '{"title": "Flash-Lite Extracted Incident", '
                     '"summary": "Autonomous agent caused production disruption.", '
@@ -655,7 +673,7 @@ class TestStage23ConcurrencyAndBackoff(unittest.TestCase):
                     '"geographic_scope": ["Global"]}'
                 )
                 return resp
-            raise AssertionError(f"Unexpected model invoked: {model}")
+            raise AssertionError(f"Unexpected model invoked: {model} (is_stage2={is_stage2})")
 
         mock_client = MagicMock()
         mock_client.models.generate_content.side_effect = mock_generate_content
@@ -694,8 +712,8 @@ class TestStage23ConcurrencyAndBackoff(unittest.TestCase):
         self.assertIn("(gemini-3.5-flash-lite)", output)
         self.assertIn("[LLM MODEL TELEMETRY]", telemetry_line)
         self.assertIn("[LLM MODEL TELEMETRY]", output)
-        self.assertIn("gemini-3.5-flash-lite(ok=1,429=0,5xx=0,skip=0)", telemetry_line)
-        self.assertIn("gemini-3.8-flash(ok=0,429=3,5xx=0,skip=0)", telemetry_line)
+        self.assertIn("gemini-3.5-flash-lite(ok=2,429=0,5xx=0,skip=0)", telemetry_line)
+        self.assertIn("gemini-3.6-flash(ok=0,429=3,5xx=0,skip=0)", telemetry_line)
 
     # -------------------------------------------------------------------------
     # TEST 12: Wall-Clock Deadline Budget & Graceful Early Flush

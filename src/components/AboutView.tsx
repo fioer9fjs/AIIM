@@ -67,75 +67,63 @@ export const AboutView: React.FC = () => {
               2. Multi-Source Ingestion Architecture
             </h3>
             <div style={{ fontSize: '0.95rem', color: 'var(--text-muted)', lineHeight: 1.75, display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-              <p>The platform aggregates news intelligence, security advisories, vendor status feeds, and research data across ten structured channels:</p>
+              <p>Focused on real-world AI incidents at machine speed, the platform aggregates operational news, cybersecurity journalism, regulatory enforcement actions, vendor status feeds, and curated incident records across seven operational channels—plus academic preprints partitioned in the separate Research Lab:</p>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginTop: '0.5rem' }}>
                 <div style={{ background: 'rgba(0,0,0,0.2)', padding: '1rem', borderRadius: '8px', border: '1px solid var(--border-color)' }}>
                   <h4 style={{ fontSize: '0.85rem', marginBottom: '0.3rem' }}>
                     <a href="https://news.google.com/" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--accent-cyan)', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
-                      Google News RSS <ExternalLink size={12} />
+                      Multi-Lane Google News RSS <ExternalLink size={12} aria-hidden="true" />
                     </a>
                   </h4>
-                  <p style={{ fontSize: '0.825rem' }}>Continuous automated scanning of global news publishers, breaking tech media, and court press releases.</p>
+                  <p style={{ fontSize: '0.825rem' }}>Continuous automated multi-lane scanning of global news publishers, breaking tech media, and court filings with adaptive keyword evolution.</p>
                 </div>
                 <div style={{ background: 'rgba(0,0,0,0.2)', padding: '1rem', borderRadius: '8px', border: '1px solid var(--border-color)' }}>
                   <h4 style={{ fontSize: '0.85rem', marginBottom: '0.3rem' }}>
                     <a href="https://www.gdeltproject.org/" target="_blank" rel="noopener noreferrer" style={{ color: '#c4b5fd', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
-                      GDELT 2.0 Project <ExternalLink size={12} />
+                      GDELT 2.0 BigQuery <ExternalLink size={12} aria-hidden="true" />
                     </a>
                   </h4>
-                  <p style={{ fontSize: '0.825rem' }}>Direct DOC API & BigQuery querying of the global multi-lingual Knowledge Graph dataset for international coverage.</p>
+                  <p style={{ fontSize: '0.825rem' }}>Direct BigQuery querying of the global multi-lingual Global Knowledge Graph dataset for high-signal international incident coverage.</p>
                 </div>
                 <div style={{ background: 'rgba(0,0,0,0.2)', padding: '1rem', borderRadius: '8px', border: '1px solid var(--border-color)' }}>
-                  <h4 style={{ fontSize: '0.85rem', marginBottom: '0.3rem' }}>
-                    <a href="https://arxiv.org/" target="_blank" rel="noopener noreferrer" style={{ color: '#34d399', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
-                      ArXiv AI Research <ExternalLink size={12} />
-                    </a>
+                  <h4 style={{ fontSize: '0.85rem', marginBottom: '0.3rem', color: '#93c5fd', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                    <Activity size={13} aria-hidden="true" /> Tech &amp; AI News RSS (Global &amp; DACH)
                   </h4>
-                  <p style={{ fontSize: '0.825rem' }}>Research papers evaluating sandbox escapes, model alignment failures, and vulnerability disclosures.</p>
+                  <p style={{ fontSize: '0.825rem' }}>Direct AI- and incident-filtered RSS/Atom feeds from investigative and technology outlets (TechCrunch AI, The Verge AI, Ars Technica, 404 Media, The Register AI/ML, heise online, and Golem.de).</p>
+                </div>
+                <div style={{ background: 'rgba(0,0,0,0.2)', padding: '1rem', borderRadius: '8px', border: '1px solid var(--border-color)' }}>
+                  <h4 style={{ fontSize: '0.85rem', marginBottom: '0.3rem', color: '#fdba74', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                    <ShieldAlert size={13} aria-hidden="true" /> Security News RSS
+                  </h4>
+                  <p style={{ fontSize: '0.825rem' }}>AI- and incident-filtered cybersecurity journalism covering live compromises, data leaks, and fraud (BleepingComputer, The Hacker News, Microsoft Security Blog, Krebs on Security, and Dark Reading).</p>
+                </div>
+                <div style={{ background: 'rgba(0,0,0,0.2)', padding: '1rem', borderRadius: '8px', border: '1px solid var(--border-color)' }}>
+                  <h4 style={{ fontSize: '0.85rem', marginBottom: '0.3rem', color: '#fca5a5', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                    <Scale size={13} aria-hidden="true" /> Regulatory &amp; Enforcement RSS
+                  </h4>
+                  <p style={{ fontSize: '0.825rem' }}>Official AI enforcement actions, investigations, fines, and privacy rulings from regulatory authorities including the US FTC and UK ICO.</p>
+                </div>
+                <div style={{ background: 'rgba(0,0,0,0.2)', padding: '1rem', borderRadius: '8px', border: '1px solid var(--border-color)' }}>
+                  <h4 style={{ fontSize: '0.85rem', marginBottom: '0.3rem', color: '#34d399', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                    <CheckCircle2 size={13} aria-hidden="true" /> Vendor Status Pages
+                  </h4>
+                  <p style={{ fontSize: '0.825rem' }}>Official frontier AI and developer platform status histories (OpenAI Status, Anthropic Status, and AI/Copilot incidents from GitHub Status) tracking major service outages and degraded incidents.</p>
                 </div>
                 <div style={{ background: 'rgba(0,0,0,0.2)', padding: '1rem', borderRadius: '8px', border: '1px solid var(--border-color)' }}>
                   <h4 style={{ fontSize: '0.85rem', marginBottom: '0.3rem' }}>
                     <a href="https://incidentdatabase.ai/" target="_blank" rel="noopener noreferrer" style={{ color: '#fdba74', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
-                      AI Incident Database (AIID) <ExternalLink size={12} />
+                      AI Incident Database (AIID) <ExternalLink size={12} aria-hidden="true" />
                     </a>
                   </h4>
-                  <p style={{ fontSize: '0.825rem' }}>Crowdsourced historical incident taxonomy and cross-reference validation IDs.</p>
+                  <p style={{ fontSize: '0.825rem' }}>Curated historical incident taxonomy and cross-reference validation IDs documenting real-world AI harms.</p>
                 </div>
                 <div style={{ background: 'rgba(0,0,0,0.2)', padding: '1rem', borderRadius: '8px', border: '1px solid var(--border-color)' }}>
                   <h4 style={{ fontSize: '0.85rem', marginBottom: '0.3rem' }}>
-                    <a href="https://nvd.nist.gov/" target="_blank" rel="noopener noreferrer" style={{ color: '#fca5a5', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
-                      NIST NVD <ExternalLink size={12} />
+                    <a href="https://arxiv.org/" target="_blank" rel="noopener noreferrer" style={{ color: '#34d399', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
+                      ArXiv AI Research (Research Lab) <ExternalLink size={12} aria-hidden="true" />
                     </a>
                   </h4>
-                  <p style={{ fontSize: '0.825rem' }}>High and critical severity CVEs affecting AI, LLM, agent, and MCP software frameworks.</p>
-                </div>
-                <div style={{ background: 'rgba(0,0,0,0.2)', padding: '1rem', borderRadius: '8px', border: '1px solid var(--border-color)' }}>
-                  <h4 style={{ fontSize: '0.85rem', marginBottom: '0.3rem' }}>
-                    <a href="https://atlas.mitre.org/" target="_blank" rel="noopener noreferrer" style={{ color: '#93c5fd', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
-                      MITRE ATLAS <ExternalLink size={12} />
-                    </a>
-                  </h4>
-                  <p style={{ fontSize: '0.825rem' }}>Adversarial threat landscape case studies documenting real-world AI attacks and red-team compromises.</p>
-                </div>
-                <div style={{ background: 'rgba(0,0,0,0.2)', padding: '1rem', borderRadius: '8px', border: '1px solid var(--border-color)' }}>
-                  <h4 style={{ fontSize: '0.85rem', marginBottom: '0.3rem' }}>
-                    <a href="https://ohmyai.ai/incidents" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--accent-cyan)', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
-                      Oh My AI <ExternalLink size={12} />
-                    </a>
-                  </h4>
-                  <p style={{ fontSize: '0.825rem' }}>Curated AI incident intelligence feed tracking operational failures, disclosures, and ecosystem disruptions.</p>
-                </div>
-                <div style={{ background: 'rgba(0,0,0,0.2)', padding: '1rem', borderRadius: '8px', border: '1px solid var(--border-color)' }}>
-                  <h4 style={{ fontSize: '0.85rem', marginBottom: '0.3rem', color: '#fdba74' }}>
-                    Security RSS &amp; GitHub Advisories
-                  </h4>
-                  <p style={{ fontSize: '0.825rem' }}>AI-filtered cybersecurity disclosures (BleepingComputer, The Hacker News, Microsoft Security) and critical/high GitHub Security Advisories.</p>
-                </div>
-                <div style={{ background: 'rgba(0,0,0,0.2)', padding: '1rem', borderRadius: '8px', border: '1px solid var(--border-color)', gridColumn: '1 / -1' }}>
-                  <h4 style={{ fontSize: '0.85rem', marginBottom: '0.3rem', color: '#34d399' }}>
-                    Vendor Status Feeds
-                  </h4>
-                  <p style={{ fontSize: '0.825rem' }}>Official frontier AI provider status histories (OpenAI Status, Anthropic Status) tracking major service outages and degraded incidents.</p>
+                  <p style={{ fontSize: '0.825rem' }}>Frontier AI safety, alignment failure, and red-teaming preprints routed exclusively to the separate Research Lab view so operational metrics stay strictly real-world.</p>
                 </div>
               </div>
             </div>

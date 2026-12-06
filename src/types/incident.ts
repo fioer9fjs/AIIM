@@ -40,27 +40,23 @@ export type Severity = 'critical' | 'high' | 'medium' | 'low';
 export type SourceType =
   | 'google_news_rss'
   | 'gdelt'
-  | 'arxiv'
-  | 'aiid'
-  | 'nist_nvd'
-  | 'mitre_atlas'
-  | 'ohmyai_feed'
+  | 'tech_news_rss'
   | 'security_rss'
+  | 'regulatory_rss'
   | 'vendor_status'
-  | 'github_advisories'
+  | 'aiid'
+  | 'arxiv'
   | 'other';
 
 export const SOURCE_TYPE_LABELS: Record<SourceType, string> = {
   google_news_rss: 'Google News RSS',
   gdelt: 'GDELT 2.0',
-  arxiv: 'ArXiv AI Safety',
-  aiid: 'AI Incident Database',
-  nist_nvd: 'NIST NVD',
-  mitre_atlas: 'MITRE ATLAS',
-  ohmyai_feed: 'Oh My AI',
+  tech_news_rss: 'Tech & AI News RSS',
   security_rss: 'Security RSS',
+  regulatory_rss: 'Regulatory & Enforcement',
   vendor_status: 'Vendor Status',
-  github_advisories: 'GitHub Advisories',
+  aiid: 'AI Incident Database',
+  arxiv: 'ArXiv AI Safety',
   other: 'Other',
 };
 

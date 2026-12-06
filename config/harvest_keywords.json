@@ -1,5 +1,31 @@
 {
-  "_comment": "Harvesting keywords configuration for Google News RSS and GDELT BigQuery ingestion pipeline.",
+  "_comment": "Harvesting keywords configuration for Google News RSS, GDELT BigQuery, ArXiv, and shared known vendor lists.",
+  "known_vendors": {
+    "major": [
+      "openai",
+      "anthropic",
+      "google",
+      "microsoft",
+      "meta",
+      "xai",
+      "deepseek"
+    ],
+    "extended": [
+      "openai",
+      "anthropic",
+      "google",
+      "microsoft",
+      "meta",
+      "xai",
+      "deepseek",
+      "character.ai",
+      "character ai",
+      "huggingface",
+      "hugging face",
+      "waymo",
+      "tesla"
+    ]
+  },
   "rss": {
     "subjects": [
       "AI",
@@ -60,13 +86,10 @@
       "Claude Code",
       "Gemini CLI",
       "GitHub Copilot",
-      "Copilot",
+      "Microsoft Copilot",
       "Notion AI",
       "Fireworks AI",
-      "ServiceNow",
       "Amazon Bedrock",
-      "Docker",
-      "MCP",
       "Model Context Protocol",
       "Mistral",
       "Grok",
@@ -133,10 +156,8 @@
       "API key",
       "credential",
       "cyberattack",
-      "RCE",
       "takeover",
-      "sabotage",
-      "CVE"
+      "sabotage"
     ],
     "lanes": {
       "frontier_llms_leaks": {
@@ -151,8 +172,8 @@
       },
       "ai_dev_tools_supply_chain": {
         "name": "AI Dev Tools, Coding Agents & Cloud Supply Chain",
-        "subjects": ["Cursor", "Claude Code", "Gemini CLI", "GitHub Copilot", "Copilot", "Perplexity", "Notion AI", "Fireworks AI", "ServiceNow", "Amazon Bedrock", "Docker", "MCP", "Model Context Protocol"],
-        "incidents": ["CVE", "RCE", "API key", "credential", "cyberattack", "takeover", "sabotage", "outage", "breach", "leak", "backdoor", "exploit", "vulnerability", "AI-assisted", "AI-enabled", "agent swarm"]
+        "subjects": ["Cursor", "Claude Code", "Gemini CLI", "GitHub Copilot", "Microsoft Copilot", "Perplexity", "Notion AI", "Fireworks AI", "Amazon Bedrock", "Model Context Protocol"],
+        "incidents": ["API key", "credential", "cyberattack", "takeover", "sabotage", "outage", "breach", "leak", "backdoor", "exploit", "vulnerability", "AI-assisted", "AI-enabled", "agent swarm"]
       },
       "biometrics_police_surveillance": {
         "name": "Biometrics, Computer Vision & Civil Rights",
@@ -178,8 +199,9 @@
   },
   "gdelt": {
     "url_entities": [
-      "ai",
       "artificial-intelligence",
+      "ai-agent",
+      "ai-model",
       "genai",
       "generative-ai",
       "machine-learning",
@@ -190,7 +212,8 @@
       "deepmind",
       "anthropic",
       "claude",
-      "copilot",
+      "github-copilot",
+      "microsoft-copilot",
       "gemini",
       "mistral",
       "huggingface",
@@ -237,6 +260,7 @@
       "neural-network",
       "computer-vision",
       "chatbot",
+      "deepfake",
       "voice-clone",
       "ki",
       "kunstliche-intelligenz",
@@ -246,14 +270,10 @@
       "cursor",
       "claude-code",
       "gemini-cli",
-      "github-copilot",
       "notion-ai",
       "fireworks-ai",
-      "servicenow",
       "amazon-bedrock",
       "bedrock",
-      "docker",
-      "mcp",
       "model-context-protocol",
       "meta-ai",
       "agent-swarm"
@@ -286,9 +306,7 @@
       "github",
       "notion",
       "fireworks ai",
-      "servicenow",
       "amazon bedrock",
-      "docker",
       "meta ai"
     ],
     "incident_keywords": [
@@ -391,10 +409,8 @@
       "api-key",
       "credential",
       "cyberattack",
-      "rce",
       "takeover",
-      "sabotage",
-      "cve"
+      "sabotage"
     ],
     "gdelt_themes": [
       "cyber_attack",
@@ -440,4 +456,3 @@
     ]
   }
 }
-

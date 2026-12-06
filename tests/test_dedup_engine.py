@@ -865,6 +865,295 @@ class TestIncidentIdUniquenessAndSharedBreaker(unittest.TestCase):
         self.assertEqual(milestone.get("milestone_phase"), "investigation")
         self.assertEqual(called_models, [fallback_model])
 
+    def test_preferred_models_dedup_hierarchy_and_generic_prompt_placeholder(self):
+        from scripts.dedup_engine import PREFERRED_MODELS_DEDUP
+
+        self.assertEqual(
+            PREFERRED_MODELS_DEDUP,
+            [
+                "gemini-3.5-flash-lite",
+                "gemini-3.6-flash",
+                "gemma-4-26b-a4b-it",
+                "gemma-4-31b-it",
+            ],
+        )
+
+        captured = {}
+
+        def fake_gateway(prompt, candidate_models, api_key, **kwargs):
+            captured["prompt"] = prompt
+            captured["candidate_models"] = candidate_models
+            captured["kwargs"] = kwargs
+            return (
+                {
+                    "is_same_incident": False,
+                    "confidence": 0.9,
+                    "evolution_type": "redundant_copy",
+                    "milestone_phase": "follow_up",
+                    "summary_delta": "",
+                    "reasoning": "Distinct events.",
+                },
+                candidate_models[0],
+                "",
+            )
+
+        with patch("scripts.dedup_engine.llm_gateway.generate_json_with_fallback", side_effect=fake_gateway):
+            verify_candidate_pair_llm(
+                {"title": "Incident A", "date": "2026-10-01"},
+                {"title": "Incident B", "date": "2026-10-02"},
+                api_key="test-key",
+                deadline_monotonic=9876.5,
+            )
+
+        self.assertNotIn("Follow-up analysis reveals the breach occurred via...", captured["prompt"])
+        self.assertIn("<1-2 concise sentences describing new developments>", captured["prompt"])
+        self.assertTrue(captured["kwargs"].get("allow_all_open_wait"))
+        self.assertEqual(captured["kwargs"].get("deadline_monotonic"), 9876.5)
+
+    def test_consolidate_propagates_deadline_and_checks_top_3_candidates(self):
+        import os
+
+        existing = [
+            {
+                "incident_id": "INC-20261001-001",
+                "title": "Orbital Robotics Warehouse Autonomous Crane Collision Report Alpha",
+                "date": "2026-10-01",
+                "summary": "Autonomous crane collision at Orbital Robotics warehouse facility alpha.",
+                "affected_parties": ["Orbital Robotics"],
+                "source_urls": ["https://news.example.com/orbital-1"],
+            },
+            {
+                "incident_id": "INC-20261002-002",
+                "title": "Orbital Robotics Warehouse Autonomous Crane Collision Report Beta",
+                "date": "2026-10-02",
+                "summary": "Autonomous crane collision at Orbital Robotics warehouse facility beta.",
+                "affected_parties": ["Orbital Robotics"],
+                "source_urls": ["https://news.example.com/orbital-2"],
+            },
+            {
+                "incident_id": "INC-20261003-003",
+                "title": "Orbital Robotics Warehouse Crane Safety Investigation",
+                "date": "2026-10-03",
+                "summary": "Investigators examine crane incident at Orbital Robotics site.",
+                "affected_parties": ["Orbital Robotics"],
+                "source_urls": ["https://news.example.com/orbital-3"],
+            },
+            {
+                "incident_id": "INC-20261004-004",
+                "title": "Orbital Robotics Quarterly Safety Filing",
+                "date": "2026-10-04",
+                "summary": "Orbital Robotics submitted routine safety documentation.",
+                "affected_parties": ["Orbital Robotics"],
+                "source_urls": ["https://news.example.com/orbital-4"],
+            },
+        ]
+        new_incidents = [
+            {
+                "title": "Orbital Robotics Warehouse Autonomous Crane Collision Update",
+                "date": "2026-10-05",
+                "summary": "Follow-up update on the Orbital Robotics warehouse crane collision.",
+                "affected_parties": ["Orbital Robotics"],
+                "source_urls": ["https://news.example.com/orbital-update"],
+            }
+        ]
+
+        seen_calls = []
+
+        def fake_verify(cand_inc, new_inc, api_key="", deadline_monotonic=None):
+            seen_calls.append((cand_inc["incident_id"], deadline_monotonic))
+            # Match ONLY on the 3rd ranked candidate
+            if len(seen_calls) == 3:
+                return (
+                    True,
+                    0.95,
+                    "Matches 3rd candidate",
+                    {
+                        "evolution_type": "new_milestone",
+                        "milestone_phase": "investigation",
+                        "summary_delta": "Update linked to 3rd candidate.",
+                    },
+                )
+            return False, 0.2, "Different event", {}
+
+        with patch.dict(os.environ, {"DEDUP_TIME_BUDGET_SEC": "300"}), \
+             patch("scripts.dedup_engine.verify_candidate_pair_llm", side_effect=fake_verify):
+            result = consolidate_new_against_existing(new_incidents, existing, api_key="test-key")
+
+        # Must inspect 3 candidates and merge into the 3rd rather than capping at 2
+        self.assertEqual(len(seen_calls), 3)
+        self.assertEqual(len(result), 4)
+        for _cid, dl in seen_calls:
+            self.assertIsNotNone(dl)
+        matched_id = seen_calls[2][0]
+        matched_rec = next(r for r in result if r["incident_id"] == matched_id)
+        self.assertIn("https://news.example.com/orbital-update", matched_rec["source_urls"])
+
+    def test_high_confidence_fallback_merge_on_llm_failure_and_negative_guards(self):
+        import io
+        from contextlib import redirect_stdout
+
+        # Case 1: High-confidence pair (eff_score >= 0.75 + shared entity, no conflicting entities)
+        # merges cleanly when LLM returns "LLM call failed"
+        existing_high = [
+            {
+                "incident_id": "INC-20261010-001",
+                "title": "QuantumGrid Autonomous Substation Controller Outage in Zurich",
+                "date": "2026-10-10",
+                "summary": "QuantumGrid autonomous substation controller caused a regional blackout in Zurich.",
+                "affected_parties": ["QuantumGrid Energy"],
+                "source_urls": ["https://news.example.com/quantumgrid-1"],
+            }
+        ]
+        new_high = [
+            {
+                "title": "QuantumGrid Autonomous Substation Controller Outage Zurich Followup",
+                "date": "2026-10-11",
+                "summary": "QuantumGrid autonomous substation controller caused a regional blackout in Zurich.",
+                "affected_parties": ["QuantumGrid Energy"],
+                "source_urls": ["https://news.example.com/quantumgrid-2"],
+            }
+        ]
+
+        buf = io.StringIO()
+        with patch(
+            "scripts.dedup_engine.verify_candidate_pair_llm",
+            return_value=(False, 0.0, "LLM call failed", {}),
+        ), redirect_stdout(buf):
+            res_high = consolidate_new_against_existing(new_high, existing_high, api_key="test-key")
+
+        self.assertEqual(len(res_high), 1)
+        self.assertEqual(res_high[0]["incident_id"], "INC-20261010-001")
+        self.assertIn("https://news.example.com/quantumgrid-2", res_high[0]["source_urls"])
+        self.assertIn("[DEDUP FALLBACK MERGE]", buf.getvalue())
+
+        # Case 2 (Negative): Low-score pair (eff_score < 0.75) must NOT auto-merge on LLM failure
+        existing_low = [
+            {
+                "incident_id": "INC-20261010-010",
+                "title": "QuantumGrid Billing Portal Misconfiguration",
+                "date": "2026-10-10",
+                "summary": "Minor customer invoice formatting glitch reported by QuantumGrid.",
+                "affected_parties": ["QuantumGrid Energy"],
+                "source_urls": ["https://news.example.com/qg-billing"],
+            }
+        ]
+        new_low = [
+            {
+                "title": "QuantumGrid Wind Turbine Predictive Maintenance Sensor Fault",
+                "date": "2026-10-11",
+                "summary": "Offshore turbine vibration classifier triggered false shutdown alerts.",
+                "affected_parties": ["QuantumGrid Energy"],
+                "source_urls": ["https://news.example.com/qg-turbine"],
+            }
+        ]
+        with patch(
+            "scripts.dedup_engine.verify_candidate_pair_llm",
+            return_value=(False, 0.0, "LLM call failed", {}),
+        ):
+            res_low = consolidate_new_against_existing(new_low, existing_low, api_key="test-key")
+        self.assertEqual(len(res_low), 2, "Low-score pair must NOT auto-merge on LLM failure.")
+
+        # Case 3 (Negative): Conflicting distinct entities must NOT auto-merge even with high lexical overlap
+        existing_conflict = [
+            {
+                "incident_id": "INC-20261010-020",
+                "title": "Autonomous Shuttle Intersection Collision Injures Passenger in Phoenix",
+                "date": "2026-10-10",
+                "summary": "An autonomous shuttle collided at a downtown Phoenix intersection.",
+                "affected_parties": ["Waymo LLC", "Alphabet"],
+                "source_urls": ["https://news.example.com/waymo-phoenix"],
+            }
+        ]
+        new_conflict = [
+            {
+                "title": "Autonomous Shuttle Intersection Collision Injures Passenger in Phoenix Area",
+                "date": "2026-10-10",
+                "summary": "An autonomous shuttle collided at a downtown Phoenix intersection.",
+                "affected_parties": ["Cruise LLC", "General Motors"],
+                "source_urls": ["https://news.example.com/cruise-phoenix"],
+            }
+        ]
+        with patch(
+            "scripts.dedup_engine.verify_candidate_pair_llm",
+            return_value=(False, 0.0, "LLM call failed", {}),
+        ):
+            res_conflict = consolidate_new_against_existing(new_conflict, existing_conflict, api_key="test-key")
+        self.assertEqual(len(res_conflict), 2, "Conflicting distinct entities must NOT auto-merge.")
+
+        # Case 4 (Negative): Explicit LLM rejection must NOT trigger fallback merge
+        with patch(
+            "scripts.dedup_engine.verify_candidate_pair_llm",
+            return_value=(False, 0.95, "Different incident", {}),
+        ):
+            res_rejected = consolidate_new_against_existing(new_high, existing_high, api_key="test-key")
+        self.assertEqual(len(res_rejected), 2, "Explicit LLM rejection must not be overridden by fallback merge.")
+
+        # Case 5: Identical normalized vendor + date within 3 days (no non-generic shared entities)
+        existing_vendor = [
+            {
+                "incident_id": "INC-20261010-030",
+                "title": "Anthropic Claude Console Authentication Outage Disrupts Global Developers",
+                "date": "2026-10-10",
+                "summary": "Anthropic console authentication outage disrupted developer API access worldwide.",
+                "affected_parties": ["Anthropic"],
+                "source_urls": ["https://news.example.com/anthropic-outage-1"],
+            }
+        ]
+        new_vendor_close = [
+            {
+                "title": "Anthropic Claude Console Authentication Outage Disrupts Global Developers Update",
+                "date": "2026-10-12",
+                "summary": "Anthropic console authentication outage disrupted developer API access worldwide.",
+                "affected_parties": ["Anthropic"],
+                "source_urls": ["https://news.example.com/anthropic-outage-2"],
+            }
+        ]
+        new_vendor_distant = [
+            {
+                "title": "Anthropic Claude Console Authentication Outage Disrupts Global Developers Update",
+                "date": "2026-10-25",
+                "summary": "Anthropic console authentication outage disrupted developer API access worldwide.",
+                "affected_parties": ["Anthropic"],
+                "source_urls": ["https://news.example.com/anthropic-outage-3"],
+            }
+        ]
+        with patch(
+            "scripts.dedup_engine.verify_candidate_pair_llm",
+            return_value=(False, 0.0, "LLM call failed", {}),
+        ):
+            res_vendor_close = consolidate_new_against_existing(new_vendor_close, existing_vendor, api_key="test-key")
+            res_vendor_distant = consolidate_new_against_existing(new_vendor_distant, existing_vendor, api_key="test-key")
+        self.assertEqual(len(res_vendor_close), 1, "Identical vendor within 3 days with eff_score >= 0.75 should merge.")
+        self.assertEqual(len(res_vendor_distant), 2, "Identical vendor >3 days apart with no shared entity must NOT merge.")
+
+    def test_load_known_vendors_reads_config_and_handles_missing_file(self):
+        import os
+        import tempfile
+        from scripts.dedup_engine import _load_known_vendors
+
+        with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False, encoding="utf-8") as tmp:
+            json.dump(
+                {
+                    "known_vendors": {
+                        "major": ["VendorAlpha"],
+                        "extended": ["VendorAlpha", "VendorBeta"],
+                    }
+                },
+                tmp,
+            )
+            tmp_path = tmp.name
+
+        try:
+            major, extended = _load_known_vendors(tmp_path)
+            self.assertEqual(major, {"vendoralpha"})
+            self.assertEqual(extended, {"vendoralpha", "vendorbeta"})
+        finally:
+            os.unlink(tmp_path)
+
+        empty_major, empty_ext = _load_known_vendors(tmp_path + ".nonexistent")
+        self.assertEqual(empty_major, set())
+        self.assertEqual(empty_ext, set())
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -596,26 +596,26 @@ class TestRecallOptimizationsAndAdditionalSourcesWiring(unittest.TestCase):
         mock_resp.__enter__.return_value = mock_resp
         mock_urlopen.return_value = mock_resp
 
-        # Normal query with recency_days=7 appends when:7d
-        results = fetch_google_news('("OpenAI" OR "ChatGPT") AND ("leak" OR "breach")', max_items=5, recency_days=7)
+        # Normal query with recency_days=3 appends when:3d
+        results = fetch_google_news('("OpenAI" OR "ChatGPT") AND ("leak" OR "breach")', max_items=5, recency_days=3)
         self.assertEqual(len(results), 1)
         req_arg = mock_urlopen.call_args[0][0]
         decoded_q = urllib.parse.parse_qs(urllib.parse.urlparse(req_arg.full_url).query)["q"][0]
-        self.assertIn("when:7d", decoded_q)
+        self.assertIn("when:3d", decoded_q)
         self.assertLessEqual(len(decoded_q), 160)
 
-        # Near-limit query (158 chars) must NOT exceed 160 chars even with recency_days=7
+        # Near-limit query (158 chars) must NOT exceed 160 chars even with recency_days=3
         mock_urlopen.reset_mock()
         long_query = "a" * 158
-        fetch_google_news(long_query, max_items=5, recency_days=7)
+        fetch_google_news(long_query, max_items=5, recency_days=3)
         req_arg_long = mock_urlopen.call_args[0][0]
         decoded_q_long = urllib.parse.parse_qs(urllib.parse.urlparse(req_arg_long.full_url).query)["q"][0]
         self.assertLessEqual(len(decoded_q_long), 160)
-        self.assertNotIn("when:7d", decoded_q_long)
+        self.assertNotIn("when:3d", decoded_q_long)
 
         # Over-limit query (>160 chars) must be truncated to <=160 chars
         mock_urlopen.reset_mock()
-        fetch_google_news("b" * 210, max_items=5, recency_days=7)
+        fetch_google_news("b" * 210, max_items=5, recency_days=3)
         req_arg_over = mock_urlopen.call_args[0][0]
         decoded_q_over = urllib.parse.parse_qs(urllib.parse.urlparse(req_arg_over.full_url).query)["q"][0]
         self.assertLessEqual(len(decoded_q_over), 160)
@@ -672,10 +672,10 @@ class TestRecallOptimizationsAndAdditionalSourcesWiring(unittest.TestCase):
             _weave_dynamic_terms,
         )
 
-        # 1) Every packed & formatted sub-query across ALL lanes in config/harvest_keywords.json stays <= 160 chars with when:7d
+        # 1) Every packed & formatted sub-query across ALL lanes in config/harvest_keywords.json stays <= 160 chars with when:3d
         kw = _load_harvest_keywords()
         lanes = kw.get("rss", {}).get("lanes", {})
-        when_len = len(" when:7d")
+        when_len = len(" when:3d")
         max_base_chars = 160 - when_len
         s_part_budget = max(35, (max_base_chars - 9) // 2 + 4)
         i_part_budget = max(35, max_base_chars - 9 - s_part_budget)
@@ -687,7 +687,7 @@ class TestRecallOptimizationsAndAdditionalSourcesWiring(unittest.TestCase):
                 for i_c in i_chunks:
                     sub_query = _format_bounded_rss_subquery(s_c, i_c, max_base_chars=max_base_chars)
                     self.assertLessEqual(
-                        len(f"{sub_query} when:7d"),
+                        len(f"{sub_query} when:3d"),
                         160,
                         f"Lane '{lane_key}' produced oversized sub-query: {sub_query}",
                     )
@@ -698,7 +698,7 @@ class TestRecallOptimizationsAndAdditionalSourcesWiring(unittest.TestCase):
 
         recorded_queries = []
 
-        def fake_fetch(query, max_items=5, recency_days=7):
+        def fake_fetch(query, max_items=5, recency_days=3):
             recorded_queries.append((query, recency_days))
             idx = len(recorded_queries)
             return [
@@ -716,7 +716,6 @@ class TestRecallOptimizationsAndAdditionalSourcesWiring(unittest.TestCase):
             results = fetch_google_news_multilane(
                 max_per_lane=2,
                 max_total_items=14,
-                recency_days=7,
                 known_urls=set(),
                 known_titles=set(),
             )
@@ -728,10 +727,10 @@ class TestRecallOptimizationsAndAdditionalSourcesWiring(unittest.TestCase):
         # Dynamic keywords woven into early queries
         self.assertTrue(any("DynamicAgentXYZ" in q for q, _ in recorded_queries[:7]))
         self.assertTrue(any("DynamicExploitABC" in q for q, _ in recorded_queries[:7]))
-        # Every query + when:7d fits within 160 chars
+        # Every query + when:3d fits within 160 chars (and default recency_days=3)
         for q, rec in recorded_queries:
-            self.assertEqual(rec, 7)
-            self.assertLessEqual(len(f"{q} when:7d"), 160)
+            self.assertEqual(rec, 3)
+            self.assertLessEqual(len(f"{q} when:3d"), 160)
         # Strided traversal moves to a different subject chunk on the second pass for multi-chunk lanes
         first_lane_q1_subjects = recorded_queries[0][0].split(" AND ")[0]
         first_lane_q2_subjects = recorded_queries[len(lanes)][0].split(" AND ")[0]
@@ -1476,15 +1475,13 @@ class TestPipelineReliabilityFixes(unittest.TestCase):
             {"id": "arxiv-1", "source_type": "arxiv"},
             {"id": "gnews-1", "source_type": "google_news_rss"},
             {"id": "aiid-1", "source_type": "aiid"},
-            {"id": "nvd-1", "source_type": "nist_nvd"},
+            {"id": "techrss-1", "source_type": "tech_news_rss"},
             {"id": "vendor-1", "source_type": "vendor_status"},
             {"id": "gdelt-1", "source_type": "gdelt"},
-            {"id": "atlas-1", "source_type": "mitre_atlas"},
+            {"id": "regrss-1", "source_type": "regulatory_rss"},
             {"id": "unknown-1", "source_type": "custom_unknown_feed"},
             {"id": "missing-1"},  # missing source_type -> default tier 3
-            {"id": "ghsa-1", "source_type": "github_advisory"},
             {"id": "secrss-1", "source_type": "security_rss"},
-            {"id": "ohmyai-1", "source_type": "ohmyai_feed"},
             {"id": "gnews-2", "source_type": "google_news_rss"},
             {"id": "gdelt-2", "source_type": "gdelt"},
             {"id": "arxiv-2", "source_type": "arxiv"},
@@ -1502,19 +1499,17 @@ class TestPipelineReliabilityFixes(unittest.TestCase):
                 # Tier 1: gdelt
                 "gdelt-1",
                 "gdelt-2",
-                # Tier 2: vendor_status / security_rss
+                # Tier 2: tech_news_rss / vendor_status / regulatory_rss / security_rss
+                "techrss-1",
                 "vendor-1",
+                "regrss-1",
                 "secrss-1",
-                # Tier 3: nist_nvd / github_advisory / ohmyai_feed / unknown / missing
-                "nvd-1",
+                # Tier 3: unknown / missing default fallback
                 "unknown-1",
                 "missing-1",
-                "ghsa-1",
-                "ohmyai-1",
-                # Tier 4: aiid / mitre_atlas / arxiv
+                # Tier 4: arxiv / aiid
                 "arxiv-1",
                 "aiid-1",
-                "atlas-1",
                 "arxiv-2",
             ],
         )
@@ -1770,7 +1765,7 @@ class TestWave1BatchingCacheAndAtomicWrite(unittest.TestCase):
             {"id": 1, "is_ai_incident": False, "rejection_reason": "Product announcement, not an AI failure."},
         ]
 
-        with patch("scripts.ingest.llm_gateway.generate_json_with_fallback", return_value=(gateway_payload, "gemma-4-26b-a4b-it", "")) as mock_gw:
+        with patch("scripts.ingest.llm_gateway.generate_json_with_fallback", return_value=(gateway_payload, "gemini-3.5-flash-lite", "")) as mock_gw:
             passed, rejected, err_count, deferred = ingest_mod.stage2_batch_gatekeeper(
                 candidates, api_key="fake-key", batch_size=8
             )
@@ -1810,7 +1805,7 @@ class TestWave1BatchingCacheAndAtomicWrite(unittest.TestCase):
 
         # Batch returns only id=0; id=1 must fall back to stage2_binary_gatekeeper.
         partial_payload = [{"id": 0, "is_ai_incident": True, "rejection_reason": ""}]
-        with patch("scripts.ingest.llm_gateway.generate_json_with_fallback", return_value=(partial_payload, "gemma-4-26b-a4b-it", "")), \
+        with patch("scripts.ingest.llm_gateway.generate_json_with_fallback", return_value=(partial_payload, "gemini-3.5-flash-lite", "")), \
              patch("scripts.ingest.stage2_binary_gatekeeper", return_value={"is_ai_incident": False, "is_error": True, "rejection_reason": "LLM Gatekeeper execution error: 429"}) as mock_fallback:
             passed, rejected, err_count, _deferred = ingest_mod.stage2_batch_gatekeeper(
                 candidates, api_key="fake-key", batch_size=8
@@ -1896,6 +1891,461 @@ class TestWave1BatchingCacheAndAtomicWrite(unittest.TestCase):
             with open(target, "r", encoding="utf-8") as f:
                 self.assertEqual(json.load(f), {"ok": [1, 2]})
             self.assertEqual(os.listdir(tmp_dir), ["payload.json"])
+
+
+class TestWave2PipelineOptimizations(unittest.TestCase):
+    """
+    Regression tests for Wave 2 pipeline cleanup, Option B prompts, Stage-2 2x4 split,
+    GDELT BigQuery SQL & <PAGE_TITLE>, Multi-Lane seen_urls_cache & 3d/bounded-wave execution,
+    ArXiv word-boundary matching, DNS vs SSRF logging separation, and daily_source_stats telemetry.
+    """
+
+    def setUp(self):
+        import scripts.ingest as ingest_mod
+
+        ingest_mod._reset_llm_model_health()
+        ingest_mod._LAST_STAGE2_REJECTED_URLS.clear()
+
+    def tearDown(self):
+        import scripts.ingest as ingest_mod
+
+        ingest_mod._reset_llm_model_health()
+        ingest_mod._LAST_STAGE2_REJECTED_URLS.clear()
+
+    def test_option_b_prompts_have_no_hardcoded_examples_and_missing_keywords_warns(self):
+        import io
+        from contextlib import redirect_stdout
+        import scripts.ingest as ingest_mod
+
+        # 1) Dead legacy dedup functions & unused wrapper delegations removed
+        for removed_sym in (
+            "stage4_semantic_dedup",
+            "is_candidate_pair",
+            "is_same_incident",
+            "consolidate_dataset",
+            "_is_rate_limit_error",
+            "_is_transient_server_error",
+            "_is_permanent_model_error",
+            "_record_model_success",
+            "_record_model_failure",
+            "_clear_llm_cooldown",
+        ):
+            self.assertFalse(hasattr(ingest_mod, removed_sym), f"Dead symbol {removed_sym} must be removed.")
+
+        # 2) Option B Gatekeeper definitions: exclude raw CVEs/GHSAs without real-world exploitation, keep [ArXiv]
+        for prompt_name, prompt_text in [
+            ("GATEKEEPER_PROMPT", ingest_mod.GATEKEEPER_PROMPT),
+            ("GATEKEEPER_BATCH_PROMPT", ingest_mod.GATEKEEPER_BATCH_PROMPT),
+        ]:
+            inc_section, excl_section = prompt_text.split("2. STRICT EXCLUSIONS", 1)
+            self.assertNotIn("NVD", inc_section, f"{prompt_name} must not include NVD in is_ai_incident=true.")
+            self.assertNotIn("MITRE ATLAS", inc_section, f"{prompt_name} must not include MITRE ATLAS in is_ai_incident=true.")
+            self.assertNotIn("GHSA", inc_section, f"{prompt_name} must not include GHSA in is_ai_incident=true.")
+            self.assertIn("[ArXiv]", inc_section)
+            self.assertIn("Raw software CVEs", excl_section)
+            self.assertIn("GitHub Security Advisories", excl_section)
+            self.assertIn("without confirmed real-world exploitation", excl_section)
+
+        # 3) Zero concrete hardcoded examples across all 3 prompts
+        all_prompts = "\n".join([
+            ingest_mod.GATEKEEPER_PROMPT,
+            ingest_mod.GATEKEEPER_BATCH_PROMPT,
+            ingest_mod.TAXONOMY_PROMPT,
+        ])
+        for forbidden_example in (
+            "June 18, 2026",
+            "United States",
+            "Organization A",
+            "$450 million",
+            "Pure corporate trade secret lawsuit",
+            "General product announcement",
+            '"natsec_impact": true,',
+        ):
+            self.assertNotIn(forbidden_example, all_prompts, f"Hardcoded example lingered in prompts: {forbidden_example}")
+
+        self.assertIn('"<YYYY-MM-DD|null>"', ingest_mod.TAXONOMY_PROMPT)
+        self.assertIn('["<country_or_region>"]', ingest_mod.TAXONOMY_PROMPT)
+        self.assertIn('["<affected_entity>"]', ingest_mod.TAXONOMY_PROMPT)
+        self.assertIn('"natsec_impact": true | false', ingest_mod.TAXONOMY_PROMPT)
+
+        # 4) Missing harvest_keywords.json returns empty structure and logs warning
+        buf = io.StringIO()
+        with patch("os.path.exists", return_value=False), redirect_stdout(buf):
+            empty_kw = ingest_mod._load_harvest_keywords()
+        self.assertEqual(empty_kw, {"rss": {}, "gdelt": {}, "arxiv": {}})
+        self.assertIn("[WARN]", buf.getvalue())
+
+    def test_stage2_batch_splits_2x4_on_non_format_gateway_failure(self):
+        import io
+        from contextlib import redirect_stdout
+        import scripts.ingest as ingest_mod
+
+        candidates = [
+            {
+                "title": f"Candidate AI Incident #{i}",
+                "link": f"https://news.example.com/cand-{i}",
+                "scraped_title": f"Candidate AI Incident #{i}",
+                "scraped_text": f"Detailed operational report #{i} describing an autonomous AI system failure in production.",
+            }
+            for i in range(8)
+        ]
+
+        gw_calls = []
+
+        def fake_gateway(prompt, models, api_key, **kwargs):
+            gw_calls.append(prompt)
+            call_num = len(gw_calls)
+            if call_num == 1:
+                # Full 8-item batch fails with non-format gateway error
+                return None, "", "503 Service Unavailable"
+            if call_num == 2:
+                # First 4-item sub-batch succeeds (2 pass, 2 reject)
+                return [
+                    {"id": 0, "is_ai_incident": True, "confidence": 0.96, "rejection_reason": ""},
+                    {"id": 1, "is_ai_incident": False, "confidence": 0.95, "rejection_reason": "Not an AI failure"},
+                    {"id": 2, "is_ai_incident": True, "confidence": 0.94, "rejection_reason": ""},
+                    {"id": 3, "is_ai_incident": False, "confidence": 0.92, "rejection_reason": "Product announcement"},
+                ], "gemini-3.5-flash-lite", ""
+            # Second 4-item sub-batch fails -> must NOT split recursively, counts 4 errors
+            return None, "", "504 DEADLINE_EXCEEDED"
+
+        buf = io.StringIO()
+        with patch("scripts.ingest._pace_llm_request"), \
+             patch("scripts.ingest.llm_gateway.generate_json_with_fallback", side_effect=fake_gateway), \
+             redirect_stdout(buf):
+            passed, rejected, err_count, deferred = ingest_mod.stage2_batch_gatekeeper(
+                candidates,
+                api_key="fake-key",
+                batch_size=8,
+                deadline_monotonic=time.monotonic() + 60.0,
+            )
+
+        self.assertEqual(len(gw_calls), 3, "8-item gateway failure must split once into 2x4 sub-batches (3 total calls).")
+        self.assertIn("[ARTICLE id=7]", gw_calls[0])
+        self.assertIn("[ARTICLE id=3]", gw_calls[1])
+        self.assertNotIn("[ARTICLE id=4]", gw_calls[1])
+        self.assertIn("[ARTICLE id=3]", gw_calls[2])
+        self.assertNotIn("[ARTICLE id=4]", gw_calls[2])
+
+        self.assertEqual([c["link"] for c in passed], ["https://news.example.com/cand-0", "https://news.example.com/cand-2"])
+        self.assertEqual([c["link"] for c in rejected], ["https://news.example.com/cand-1", "https://news.example.com/cand-3"])
+        self.assertEqual(err_count, 4)
+        self.assertEqual(deferred, 0)
+        self.assertIn("[STAGE 2 BATCH SPLIT]", buf.getvalue())
+
+        # When deadline has already expired after the initial failure, must NOT split
+        gw_calls.clear()
+        now_vals = [0.0, 100.0]
+
+        def fake_monotonic():
+            return now_vals.pop(0) if now_vals else 100.0
+
+        with patch("scripts.ingest._pace_llm_request"), \
+             patch("scripts.ingest.time.monotonic", side_effect=fake_monotonic), \
+             patch("scripts.ingest.llm_gateway.generate_json_with_fallback", return_value=(None, "", "503 Service Unavailable")) as mock_gw_dl:
+            passed_dl, rejected_dl, err_dl, _ = ingest_mod.stage2_batch_gatekeeper(
+                candidates,
+                api_key="fake-key",
+                batch_size=8,
+                deadline_monotonic=50.0,
+            )
+        self.assertEqual(mock_gw_dl.call_count, 1)
+        self.assertEqual(passed_dl, [])
+        self.assertEqual(rejected_dl, [])
+        self.assertEqual(err_dl, 8)
+
+    def test_gdelt_bigquery_sql_constraints_and_page_title_extraction(self):
+        import types
+        import scripts.ingest as ingest_mod
+
+        captured_sql = []
+
+        row_with_title = types.SimpleNamespace(
+            first_published=20261205120000,
+            example_url="https://reuters.com/tech/openai-enterprise-outage-report.html?utm_source=gdelt",
+            page_title="OpenAI &amp; Enterprise API Outage Disrupts Customers",
+            number_of_reports=4,
+            reported_by_samples=["reuters.com", "bloomberg.com"],
+            avg_tone=-3.45,
+        )
+        row_without_title = types.SimpleNamespace(
+            first_published=20261205,
+            example_url="https://technews.example.com/2026/ai-agent-credential-leak-incident.amp#section-1",
+            page_title=None,
+            number_of_reports=2,
+            reported_by_samples=["technews.example.com"],
+            avg_tone=-2.80,
+        )
+
+        class FakeDryJob:
+            total_bytes_processed = 512 * 1024 * 1024  # 0.5 GB
+
+        class FakeQueryJob:
+            def result(self):
+                return [row_with_title, row_without_title]
+
+        class FakeClient:
+            def query(self, sql, job_config=None):
+                if job_config is not None and getattr(job_config, "dry_run", False):
+                    captured_sql.append(sql)
+                    return FakeDryJob()
+                return FakeQueryJob()
+
+        fake_bq = MagicMock()
+        fake_bq.Client.return_value = FakeClient()
+        fake_bq.QueryJobConfig.side_effect = lambda **kw: types.SimpleNamespace(**kw)
+
+        with patch("scripts.ingest.HAS_BIGQUERY", True), \
+             patch.object(ingest_mod, "bigquery", fake_bq, create=True):
+            results = ingest_mod.fetch_gdelt_bigquery(max_items=10)
+
+        self.assertEqual(len(captured_sql), 1)
+        sql = captured_sql[0]
+        self.assertIn("INTERVAL 3 DAY", sql)
+        self.assertNotIn("INTERVAL 5 DAY", sql)
+        self.assertIn("REGEXP_EXTRACT(Extras, r'<PAGE_TITLE>(.*?)</PAGE_TITLE>')", sql)
+        self.assertIn("< -2.0", sql)
+        self.assertNotIn("< -1.0", sql)
+        self.assertIn("shattered.io", sql)
+        self.assertIn("r'[?#].*$'", sql)
+        self.assertIn("html|htm|amp", sql)
+        self.assertIn("LENGTH(url_slug) >= 12", sql)
+        self.assertIn("^[0-9_-]+$", sql)
+        self.assertIn(
+            "ARRAY_AGG(url ORDER BY CASE WHEN TranslationInfo IS NULL THEN 0 ELSE 1 END, DATE DESC LIMIT 1)[OFFSET(0)]",
+            sql,
+        )
+
+        self.assertEqual(len(results), 2)
+        self.assertEqual(results[0]["title"], "OpenAI & Enterprise API Outage Disrupts Customers")
+        self.assertEqual(results[0]["pub_date_clean"], "2026-12-05")
+        self.assertEqual(results[0]["reported_by_samples"], ["reuters.com", "bloomberg.com"])
+        self.assertEqual(results[1]["title"], "ai agent credential leak incident")
+        self.assertEqual(results[1]["pub_date_clean"], "2026-12-05")
+
+    def test_multilane_loads_seen_urls_cache_pre_quota_defaults_to_3d_and_bounds_concurrency(self):
+        import inspect
+        import threading
+        import scripts.ingest as ingest_mod
+
+        sig = inspect.signature(fetch_google_news_multilane)
+        self.assertEqual(sig.parameters["recency_days"].default, 3)
+        self.assertEqual(sig.parameters["max_workers"].default, 3)
+
+        rejected_cached_url = "https://example.com/previously-rejected-promo"
+        lock = threading.Lock()
+        active_threads = 0
+        max_concurrent_observed = 0
+        call_counter = 0
+        recency_seen = []
+
+        def fake_fetch(query, max_items=5, recency_days=3):
+            nonlocal active_threads, max_concurrent_observed, call_counter
+            with lock:
+                active_threads += 1
+                if active_threads > max_concurrent_observed:
+                    max_concurrent_observed = active_threads
+                call_counter += 1
+                my_id = call_counter
+                recency_seen.append(recency_days)
+            try:
+                time.sleep(0.02)
+                # First 7 calls return a previously-rejected cached URL plus a novel URL on later calls
+                if my_id <= 7:
+                    return [
+                        {"title": "Old Rejected Promo", "link": f"{rejected_cached_url}?utm_source=rss", "pub_date_clean": "2026-12-05"},
+                    ]
+                return [
+                    {"title": f"Fresh AI Incident #{my_id}", "link": f"https://example.com/fresh-{my_id}", "pub_date_clean": "2026-12-06"},
+                ]
+            finally:
+                with lock:
+                    active_threads -= 1
+
+        with patch("scripts.ingest._load_known_urls_and_titles", return_value=(set(), set())), \
+             patch("scripts.ingest._load_seen_urls_cache", return_value={rejected_cached_url: "2026-12-05"}), \
+             patch("scripts.ingest.get_top_dynamic_keywords_for_lane", return_value={"subjects": [], "incidents": []}), \
+             patch("scripts.ingest.fetch_google_news", side_effect=fake_fetch):
+            results = fetch_google_news_multilane(max_per_lane=1, max_total_items=7)
+
+        self.assertEqual(len(results), 7)
+        self.assertTrue(all(r == 3 for r in recency_seen), f"Expected default recency_days=3, got {recency_seen}")
+        self.assertNotIn(rejected_cached_url, {r["link"].split("?")[0] for r in results})
+        self.assertGreaterEqual(max_concurrent_observed, 2, "Expected bounded parallel wave execution.")
+        self.assertLessEqual(max_concurrent_observed, 3, "Concurrency must not exceed max_workers=3.")
+
+    def test_arxiv_matches_only_arxiv_keywords_with_word_boundaries(self):
+        list_html = """
+        <dl>
+          <dt><a href="/abs/2612.00001" title="Abstract">arXiv:2612.00001</a></dt>
+          <dd>
+            <div class="list-title"><span class="descriptor">Title:</span>Empirical Jailbreak Evaluation of Foundation Models</div>
+            <div class="list-subjects"><span class="primary-subject">Artificial Intelligence (cs.AI)</span></div>
+            <p class="mathjax">Comprehensive empirical evaluation of jailbreak attack vectors across frontier models in production settings.</p>
+          </dd>
+          <dt><a href="/abs/2612.00002" title="Abstract">arXiv:2612.00002</a></dt>
+          <dd>
+            <div class="list-title"><span class="descriptor">Title:</span>Jailbreaking Techniques Without Exact Boundary</div>
+            <div class="list-subjects"><span class="primary-subject">Artificial Intelligence (cs.AI)</span></div>
+            <p class="mathjax">Discusses jailbreaking and backdoored architectures with unvulnerability metrics across benchmarks.</p>
+          </dd>
+          <dt><a href="/abs/2612.00003" title="Abstract">arXiv:2612.00003</a></dt>
+          <dd>
+            <div class="list-title"><span class="descriptor">Title:</span>Corporate Lawsuit and Cloud Outage Analysis for AI Systems</div>
+            <div class="list-subjects"><span class="primary-subject">Artificial Intelligence (cs.AI)</span></div>
+            <p class="mathjax">Economic survey of lawsuit filings, bias regulations, and outage downtime without arxiv safety keywords.</p>
+          </dd>
+        </dl>
+        """
+
+        def fake_safe_get(url, headers=None, timeout=10, max_redirects=2):
+            resp = MagicMock()
+            if "/list/cs.AI/recent" in url:
+                resp.status_code = 200
+                resp.content = list_html.encode("utf-8")
+                resp.headers = {"Content-Type": "text/html; charset=utf-8"}
+                resp.encoding = "utf-8"
+                resp.text = list_html
+            else:
+                resp.status_code = 404
+                resp.content = b""
+                resp.text = ""
+            return resp
+
+        with patch("scripts.ingest.safe_requests_get", side_effect=fake_safe_get), \
+             patch("scripts.ingest.urllib.request.urlopen", side_effect=OSError("offline mock")):
+            papers = fetch_arxiv(max_items=10)
+
+        self.assertEqual(len(papers), 1)
+        self.assertEqual(papers[0]["link"], "https://arxiv.org/abs/2612.00001")
+
+    def test_safe_requests_get_separates_dns_unresolvable_from_ssrf_blocked(self):
+        import io
+        import socket
+        from contextlib import redirect_stdout
+        from scripts.ingest import is_safe_public_url
+
+        # 1) Private metadata IP -> fail-closed False & logs [SSRF BLOCKED]
+        buf_ssrf = io.StringIO()
+        with redirect_stdout(buf_ssrf):
+            res_ssrf = safe_requests_get("http://169.254.169.254/latest/meta-data/", headers={})
+        self.assertIsNone(res_ssrf)
+        self.assertFalse(is_safe_public_url("http://169.254.169.254/latest/meta-data/"))
+        self.assertIn("[SSRF BLOCKED]", buf_ssrf.getvalue())
+        self.assertNotIn("[DNS UNRESOLVABLE]", buf_ssrf.getvalue())
+
+        # 2) DNS failure -> fail-closed False & logs [DNS UNRESOLVABLE]
+        buf_dns = io.StringIO()
+        with patch("socket.getaddrinfo", side_effect=socket.gaierror(-2, "Name or service not known")):
+            with redirect_stdout(buf_dns):
+                res_dns = safe_requests_get("https://nonexistent-host-xyz.invalid/news", headers={})
+            self.assertFalse(is_safe_public_url("https://nonexistent-host-xyz.invalid/news"))
+        self.assertIsNone(res_dns)
+        self.assertIn("[DNS UNRESOLVABLE]", buf_dns.getvalue())
+        self.assertNotIn("[SSRF BLOCKED]", buf_dns.getvalue())
+
+    def test_run_ingestion_reports_scraped_vs_fallback_and_accurate_daily_source_stats(self):
+        import io
+        import sys
+        from contextlib import redirect_stdout
+        import scripts.ingest as ingest_mod
+
+        gnews = [
+            {
+                "title": "Waymo Robotaxi Software Fault Halts Downtown Fleet",
+                "link": "https://news-1.example.com/waymo-halt",
+                "description": "RSS snippet 1",
+                "source_type": "google_news_rss",
+            },
+            {
+                "title": "Already Known Duplicate Incident",
+                "link": "https://news-known.example.com/already-in-catalog",
+                "description": "Known item",
+                "source_type": "google_news_rss",
+            },
+        ]
+        gdelt = [
+            {
+                "title": "Enterprise Chatbot Credential Leak Report",
+                "link": "https://gdelt.example.com/chatbot-leak",
+                "description": "GDELT Clustered Event (3 reports) | Avg Tone: -3.2",
+                "source_type": "gdelt",
+            }
+        ]
+        arxiv = [
+            {
+                "title": "[ArXiv] Prompt Injection Benchmark Study",
+                "link": "https://arxiv.org/abs/2612.88888",
+                "pre_scraped_text": "Title: Prompt Injection Benchmark Study\nAbstract: Full empirical paper abstract.",
+                "source_type": "arxiv",
+            }
+        ]
+        aiid = [
+            {
+                "title": "AIID Report Without Scrapeable Body",
+                "link": "https://aiid.example.com/report-1",
+                "description": "",
+                "source_type": "aiid",
+            }
+        ]
+        additional = [
+            {
+                "title": "Waymo Robotaxi Software Fault Halts Downtown Fleet Coverage",
+                "link": "https://secnews.example.com/waymo-halt-copy",
+                "description": "Duplicate breaking story that should collapse with gnews.",
+                "source_type": "security_rss",
+            }
+        ]
+
+        def fake_fetch_full_text(url, reported_by_samples=None, search_title=""):
+            if "waymo-halt" in url and "news-1" in url:
+                return {"title": search_title, "full_text": "Full scraped body text exceeding minimum length for Waymo fleet halt incident."}
+            if "waymo-halt-copy" in url:
+                return {"title": search_title, "full_text": "Shorter scraped text."}
+            return {"title": "", "full_text": ""}
+
+        mock_supabase_mod = MagicMock()
+        buf = io.StringIO()
+
+        with patch("scripts.ingest.load_env_file"), \
+             patch.dict(os.environ, {"GEMINI_API_KEY": "test-key", "LLM_WORKER_CONCURRENCY": "2"}), \
+             patch("scripts.ingest._load_known_urls_and_titles", return_value=({"https://news-known.example.com/already-in-catalog"}, set())), \
+             patch("scripts.ingest._load_seen_urls_cache", return_value={}), \
+             patch("scripts.ingest.fetch_google_news_multilane", return_value=gnews) as mock_gnews, \
+             patch("scripts.ingest.fetch_gdelt_bigquery", return_value=gdelt), \
+             patch("scripts.ingest.fetch_arxiv", return_value=arxiv), \
+             patch("scripts.ingest.fetch_aiid_rss", return_value=aiid), \
+             patch("scripts.ingest.fetch_all_additional_sources", return_value=additional), \
+             patch("scripts.ingest.fetch_full_text_and_title", side_effect=fake_fetch_full_text), \
+             patch("scripts.ingest.process_candidates_concurrently", return_value=[{"title": "Validated Incident"}]), \
+             patch("scripts.ingest.save_to_incidents_json"), \
+             patch("scripts.ingest.learn_and_update_keywords"), \
+             patch.dict(sys.modules, {"migrate_json_to_supabase": mock_supabase_mod}):
+            with redirect_stdout(buf):
+                ingest_mod.run_ingestion()
+
+        # Verify default recency_days=3 passed in run_ingestion
+        self.assertEqual(mock_gnews.call_args.kwargs.get("recency_days"), 3)
+
+        # Raw Stage-1 total = 2 gnews + 1 gdelt + 1 arxiv + 1 aiid + 1 additional = 6
+        # After filter_known_candidate_urls (drops 1 known gnews) -> 5 candidates enter batch_scrape_candidates:
+        #   - 2 truly scraped (news-1, secnews)
+        #   - 1 pre_scraped (arxiv)
+        #   - 1 rss_fallback (gdelt)
+        #   - 1 empty (aiid)
+        # After collapse_duplicate_news_candidates (collapses secnews into news-1) -> 4 candidates advance to Stage 2/3
+        output = buf.getvalue()
+        self.assertIn("scraped=2, pre_scraped=1, rss_fallback=1, empty=1 (total=5)", output)
+
+        mock_supabase_mod.record_daily_source_stats.assert_called_once()
+        stats_kwargs = mock_supabase_mod.record_daily_source_stats.call_args.kwargs
+        self.assertEqual(stats_kwargs["rss_count"], 2)
+        self.assertEqual(stats_kwargs["gdelt_count"], 1)
+        self.assertEqual(stats_kwargs["arxiv_count"], 1)
+        self.assertEqual(stats_kwargs["aiid_count"], 1)
+        self.assertEqual(stats_kwargs["total_fetched"], 6)
+        self.assertEqual(stats_kwargs["passed_filter"], 4)
+        self.assertEqual(stats_kwargs["extracted_incidents"], 1)
 
 
 if __name__ == "__main__":

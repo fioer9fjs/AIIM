@@ -6,6 +6,7 @@ Step 3: Top-K Reranking & Targeted LLM Semantic Verification.
 Step 4: Union-Find Transitive Clustering & Single-Pass Dataset Consolidation.
 """
 
+import os
 import re
 import math
 import time
@@ -28,13 +29,15 @@ try:
 except ImportError:
     import llm_gateway
 
-# Preferred active models (Gemma-4-26B primary, Gemini >= 3.1 fallback)
+# Preferred active models (Gemini 3.5 Flash-Lite primary, Gemini 3.6 Flash & Gemma-4 fallback)
 PREFERRED_MODELS_DEDUP = [
+    "gemini-3.5-flash-lite",
+    "gemini-3.6-flash",
     "gemma-4-26b-a4b-it",
     "gemma-4-31b-it",
-    "gemini-3.6-flash",
-    "gemini-3.5-flash-lite"
 ]
+
+DEFAULT_DEDUP_TIME_BUDGET_SEC = 240.0
 
 _WORKING_DEDUP_MODEL: Optional[str] = None
 
@@ -276,15 +279,64 @@ STOPWORDS = {
     'user', 'users', 'company', 'first', 'resulting', 'tools', 'tool', 'agent', 'agents'
 }
 
-GENERIC_PARTIES = {
+_BASE_GENERIC_PARTIES = {
     "unknown", "public", "general public", "users", "consumers",
-    "openai", "anthropic", "google", "microsoft", "meta", "xai", "deepseek"
 }
 
-MAJOR_AI_VENDORS = {
-    "openai", "anthropic", "google", "microsoft", "meta", "xai", "deepseek",
-    "character.ai", "character ai", "huggingface", "hugging face", "waymo", "tesla"
-}
+
+@lru_cache(maxsize=4)
+def _load_known_vendors(config_path: Optional[str] = None) -> Tuple[Set[str], Set[str]]:
+    """
+    Loads (major_vendors, extended_vendors) from config/harvest_keywords.json -> known_vendors.
+    Falls back cleanly to deriving vendor sets from rss.lanes.*.subjects / gdelt.organizations
+    when known_vendors is absent, or empty sets if the config file is missing/unreadable.
+    """
+    resolved_path = config_path or os.path.join(
+        os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+        "config",
+        "harvest_keywords.json",
+    )
+    try:
+        with open(resolved_path, "r", encoding="utf-8") as f:
+            cfg = json.load(f)
+    except Exception:
+        return set(), set()
+
+    if not isinstance(cfg, dict):
+        return set(), set()
+
+    kv = cfg.get("known_vendors")
+    if isinstance(kv, dict):
+        major = {str(v).strip().lower() for v in (kv.get("major") or []) if str(v).strip()}
+        extended = {str(v).strip().lower() for v in (kv.get("extended") or []) if str(v).strip()}
+        return major, (extended | major)
+
+    lanes = (cfg.get("rss") or {}).get("lanes") or {}
+    major_fallback: Set[str] = set()
+    extended_fallback: Set[str] = set()
+    if isinstance(lanes, dict):
+        for lane_key, lane_cfg in lanes.items():
+            if not isinstance(lane_cfg, dict):
+                continue
+            for subj in lane_cfg.get("subjects") or []:
+                s = str(subj).strip().lower()
+                if not s:
+                    continue
+                extended_fallback.add(s)
+                if lane_key == "frontier_llms_leaks":
+                    major_fallback.add(s)
+    for org in (cfg.get("gdelt") or {}).get("organizations") or []:
+        o = str(org).strip().lower()
+        if o:
+            extended_fallback.add(o)
+    return major_fallback, (extended_fallback | major_fallback)
+
+
+_MAJOR_VENDORS_CFG, _EXTENDED_VENDORS_CFG = _load_known_vendors()
+
+GENERIC_PARTIES = _BASE_GENERIC_PARTIES | _MAJOR_VENDORS_CFG
+
+MAJOR_AI_VENDORS = set(_EXTENDED_VENDORS_CFG)
 
 GENERIC_ENTITY_TOKENS = STOPWORDS | GENERIC_PARTIES | {
     "department", "ministry", "state", "government", "family", "system", "systems",
@@ -574,7 +626,8 @@ def compute_candidate_pairs_tfidf(
 def verify_candidate_pair_llm(
     inc1: Dict[str, Any],
     inc2: Dict[str, Any],
-    api_key: str = ""
+    api_key: str = "",
+    deadline_monotonic: Optional[float] = None,
 ) -> Tuple[bool, float, str, Dict[str, Any]]:
     """
     Targeted LLM verification for high-probability candidate pairs.
@@ -620,7 +673,7 @@ Respond strictly in valid JSON format:
   "confidence": 0.95,
   "evolution_type": "new_milestone" or "redundant_copy",
   "milestone_phase": "technical_disclosure",
-  "summary_delta": "Follow-up analysis reveals the breach occurred via...",
+  "summary_delta": "<1-2 concise sentences describing new developments>",
   "reasoning": "Short explanation focusing on whether the real-world event is identical."
 }}"""
 
@@ -635,7 +688,8 @@ Respond strictly in valid JSON format:
             key, genai_module=genai if HAS_GENAI else None
         ),
         has_genai=HAS_GENAI,
-        allow_all_open_wait=False,
+        deadline_monotonic=deadline_monotonic,
+        allow_all_open_wait=True,
         expect_list=False,
     )
     if isinstance(data, dict) and data:
@@ -806,18 +860,60 @@ def ensure_unique_incident_ids(
     return catalog, repaired_count
 
 
+def _is_high_confidence_fallback_match(
+    eff_score: float,
+    new_meta: Dict[str, Any],
+    target_meta: Dict[str, Any],
+    shared_entities: Set[str],
+) -> bool:
+    """
+    Deterministic high-confidence fallback matcher used only when Stage-4 LLM verification
+    fails ("LLM call failed"). Requires eff_score >= 0.75, no conflicting distinct entities
+    or vendors, and either >= 1 shared entity or identical normalized vendor within 3 days.
+    """
+    if eff_score < 0.75:
+        return False
+
+    tokens1 = new_meta["tokens"]
+    tokens2 = target_meta["tokens"]
+    has_entity_overlap = bool(
+        (tokens1 & tokens2)
+        or (new_meta["long_tokens"] & target_meta["words"])
+        or (target_meta["long_tokens"] & new_meta["words"])
+    )
+    if tokens1 and tokens2 and not has_entity_overlap:
+        return False
+
+    vendors1 = new_meta["all_p"] & MAJOR_AI_VENDORS
+    vendors2 = target_meta["all_p"] & MAJOR_AI_VENDORS
+    if vendors1 and vendors2 and vendors1.isdisjoint(vendors2):
+        return False
+
+    if len(shared_entities) >= 1:
+        return True
+
+    if vendors1 and vendors1 == vendors2:
+        d1 = new_meta["dt"]
+        d2 = target_meta["dt"]
+        if d1 is not None and d2 is not None and abs((d1 - d2).days) <= 3:
+            return True
+
+    return False
+
+
 def consolidate_new_against_existing(
     new_incidents: List[Dict[str, Any]],
     existing_incidents: List[Dict[str, Any]],
     api_key: Optional[str] = "",
-    time_budget_sec: float = 60.0
+    time_budget_sec: float = DEFAULT_DEDUP_TIME_BUDGET_SEC
 ) -> List[Dict[str, Any]]:
     """
     Ultra-Fast O(K) Incremental Deduplication Engine:
     - Pre-computes and caches TF-IDF vocabulary, IDF dictionary, and sparse vectors across
       all existing canonical records ONCE upfront in O(N).
     - Incrementally projects each newly ingested candidate incident in O(L) time.
-    - Enforces a strict cumulative time budget (<= 60s) with deadline guardrails.
+    - Enforces a cumulative time budget (default 240s, overridable via DEDUP_TIME_BUDGET_SEC)
+      with deadline guardrails and bounded LLM gateway recovery waits.
     - Filters candidate pairs with tightened threshold (effective_score >= 0.28 or shared entities).
     - If a new candidate describes an already known incident:
       -> Merges into the existing canonical incident: appends URLs to source_urls,
@@ -829,8 +925,19 @@ def consolidate_new_against_existing(
     if not new_incidents:
         return existing_incidents
 
+    effective_time_budget_sec = float(time_budget_sec)
+    if effective_time_budget_sec == DEFAULT_DEDUP_TIME_BUDGET_SEC:
+        raw_env_budget = os.environ.get("DEDUP_TIME_BUDGET_SEC", "").strip()
+        if raw_env_budget:
+            try:
+                parsed_budget = float(raw_env_budget)
+                if parsed_budget > 0.0:
+                    effective_time_budget_sec = parsed_budget
+            except ValueError:
+                pass
+
     start_time = time.time()
-    deadline = start_time + float(time_budget_sec)
+    deadline = start_time + effective_time_budget_sec
     effective_api_key = api_key or ""
 
     canonical_catalog = [dict(inc) for inc in existing_incidents]
@@ -866,11 +973,6 @@ def consolidate_new_against_existing(
     exact_match_count = 0
     merged_into_existing_count = 0
     newly_added_count = 0
-
-    generic_parties = {
-        "unknown", "public", "general public", "users", "consumers",
-        "openai", "anthropic", "google", "microsoft", "meta", "xai", "deepseek"
-    }
 
     for new_inc in new_incidents:
         new_urls = get_normalized_url_set(new_inc)
@@ -935,23 +1037,27 @@ def consolidate_new_against_existing(
             effective_score = sim + boost
 
             if effective_score >= 0.28 or len(shared_entities) > 0:
-                candidates.append((effective_score, idx, inc))
+                candidates.append((effective_score, idx, inc, shared_entities))
 
         # Sort candidates descending by effective score
         candidates.sort(key=lambda c: c[0], reverse=True)
 
         merged = False
-        # Step 3: Targeted LLM verification on Top candidate matches within time budget
+        top_llm_failed = False
+        # Step 3: Targeted LLM verification on Top-3 candidate matches within time budget
         if effective_api_key:
-            for eff_score, idx, candidate_inc in candidates[:2]:
+            for cand_rank, (eff_score, idx, candidate_inc, _shared_entities) in enumerate(candidates[:3]):
                 # Strict deadline check before every LLM call (treat unverified candidates safely as novel records)
                 remaining_time = deadline - time.time()
-                if remaining_time <= 0.0 or (time_budget_sec > 5.0 and remaining_time < 3.0):
+                if remaining_time <= 0.0 or (effective_time_budget_sec > 5.0 and remaining_time < 3.0):
                     print(f"  [DEDUP TIMEOUT SAFEGUARD] Approaching cumulative deadline ({remaining_time:.1f}s remaining). Skipping further LLM checks.")
                     break
 
                 is_same, confidence, reasoning, milestone_info = verify_candidate_pair_llm(
-                    candidate_inc, new_inc, api_key=effective_api_key
+                    candidate_inc,
+                    new_inc,
+                    api_key=effective_api_key,
+                    deadline_monotonic=time.monotonic() + remaining_time,
                 )
                 llm_call_count += 1
                 print(f"  [DEDUP LLM VERIFY] Candidate '{candidate_inc.get('incident_id')}' (Score: {eff_score:.2f}) vs New: Match={is_same} ({confidence:.2f}) | {reasoning}")
@@ -967,6 +1073,36 @@ def consolidate_new_against_existing(
                     merged = True
                     print(f"  [DEDUP LLM MERGE] Merged new report into existing '{candidate_inc.get('incident_id')}' ({candidate_inc.get('title')[:45]}...)")
                     break
+
+                if cand_rank == 0 and reasoning == "LLM call failed":
+                    top_llm_failed = True
+
+        # Deterministic high-confidence fallback merge ONLY when LLM verification failed on the top candidate
+        if not merged and top_llm_failed and candidates:
+            top_eff_score, top_idx, top_candidate_inc, top_shared_entities = candidates[0]
+            if _is_high_confidence_fallback_match(
+                top_eff_score, new_meta, canonical_meta[top_idx], top_shared_entities
+            ):
+                fallback_summary_first = (new_inc.get("summary") or "").strip().split(". ")[0]
+                if fallback_summary_first and not fallback_summary_first.endswith("."):
+                    fallback_summary_first += "."
+                fallback_milestone = {
+                    "evolution_type": "new_milestone" if new_inc.get("date") != top_candidate_inc.get("date") else "redundant_copy",
+                    "milestone_phase": "follow_up" if (new_inc.get("date") or "") > (top_candidate_inc.get("date") or "") else "initial_report",
+                    "summary_delta": fallback_summary_first,
+                }
+                canonical_catalog[top_idx] = merge_duplicate_records(
+                    top_candidate_inc, new_inc, milestone_info=fallback_milestone
+                )
+                canonical_meta[top_idx] = extract_incident_entity_metadata(canonical_catalog[top_idx])
+                for u in new_urls:
+                    url_to_index[u] = top_idx
+                merged_into_existing_count += 1
+                merged = True
+                print(
+                    f"  [DEDUP FALLBACK MERGE] Deterministic high-confidence merge (Score: {top_eff_score:.2f}) "
+                    f"into existing '{top_candidate_inc.get('incident_id')}' ({top_candidate_inc.get('title')[:45]}...)"
+                )
 
         if merged:
             continue

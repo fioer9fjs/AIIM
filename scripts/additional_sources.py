@@ -1,18 +1,17 @@
 """
-Additional Structured AI Incident Harvesters for Global AI Incident Monitor (AIIM).
+Additional Real-World AI Incident RSS/Atom Harvesters for Global AI Incident Monitor (AIIM).
 
-Harvesters:
-  1. NIST NVD REST API v2.0 critical/high AI & agent CVEs (source_type="nist_nvd")
-  2. MITRE ATLAS official AI security case studies (source_type="mitre_atlas")
-  3. Oh My AI incident RSS/Atom feed (source_type="ohmyai_feed")
-  4. Curated security RSS feeds & official AI vendor status feeds
-     (source_type="security_rss" and source_type="vendor_status")
-  5. GitHub Security Advisories critical/high AI advisories (source_type="github_advisories")
+Option B Harvesters (configured exclusively via config/additional_sources.json):
+  1. Tech & Investigative News RSS/Atom including DACH (source_type="tech_news_rss")
+  2. Security News RSS/Atom (source_type="security_rss")
+  3. Regulatory & Enforcement RSS/Atom (source_type="regulatory_rss")
+  4. Official AI Vendor Status RSS feeds (source_type="vendor_status")
 
 Security invariants:
   - All outbound HTTP URLs and redirect hops are validated with fail-closed SSRF protection.
-  - Bounded connect/read timeouts (<= 8s) and strict response byte caps.
-  - All RSS/Atom XML parsing enforces a 1MB cap and rejects <!ENTITY / <!DOCTYPE (XXE guard).
+  - Sensitive auth headers are stripped on cross-host redirects and HTTPS->HTTP downgrades.
+  - Bounded connect/read timeouts (<= 8s) and strict 1 MB response byte cap for XML feeds.
+  - All RSS/Atom XML parsing enforces the 1 MB cap and rejects <!ENTITY / <!DOCTYPE (XXE guard).
   - TLS verification is always enabled; no shell=True, pickle, or yaml.load.
 """
 
@@ -27,7 +26,7 @@ import socket
 import urllib.parse
 import xml.etree.ElementTree as ET
 from datetime import datetime, timedelta, timezone
-from typing import Any, Dict, List, Optional, Set, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 import requests
 from bs4 import BeautifulSoup
@@ -38,224 +37,12 @@ _CONFIG_PATH = os.path.abspath(
 )
 
 _DEFAULT_MAX_XML_BYTES = 1048576  # 1 MB strict cap for XML feeds
-_DEFAULT_MAX_JSON_YAML_BYTES = 10485760  # 10 MB cap for JSON/YAML payloads
 _DEFAULT_TIMEOUT = (4.0, 8.0)
 _DEFAULT_MAX_REDIRECTS = 2
 _DEFAULT_USER_AGENT = "AIIM-IncidentMonitor/1.0 (+https://github.com/aiim)"
 
-_DEFAULT_AI_KEYWORDS = [
-    "ai",
-    "artificial intelligence",
-    "llm",
-    "large language model",
-    "generative ai",
-    "genai",
-    "machine learning",
-    "deep learning",
-    "ai agent",
-    "autonomous agent",
-    "mcp",
-    "model context protocol",
-    "langchain",
-    "langgraph",
-    "llamaindex",
-    "autogen",
-    "crewai",
-    "ollama",
-    "vllm",
-    "litellm",
-    "huggingface",
-    "hugging face",
-    "openai",
-    "chatgpt",
-    "anthropic",
-    "claude",
-    "gemini",
-    "mistral",
-    "deepseek",
-    "qwen",
-    "pytorch",
-    "tensorflow",
-    "comfyui",
-    "openwebui",
-    "open-webui",
-    "dify",
-    "flowise",
-    "gradio",
-    "prompt injection",
-    "jailbreak",
-    "deepfake",
-]
-
 _XXE_PATTERN = re.compile(rb"<!\s*(?:ENTITY|DOCTYPE)\b", re.IGNORECASE)
 
-_DEFAULT_OHMYAI_EXCLUDE_PATHS = [
-    "/",
-    "/news",
-    "/news/",
-    "/archive",
-    "/archive/",
-    "/incidents",
-    "/incidents/",
-    "/index",
-    "/index.html",
-]
-_DEFAULT_OHMYAI_EXCLUDE_TITLES = [
-    "ai news archive",
-    "news archive",
-    "incident archive",
-]
-
-_DEFAULT_ADVISORY_AI_PRODUCT_KEYWORDS = [
-    "pytorch",
-    "tensorflow",
-    "keras",
-    "onnx",
-    "mlflow",
-    "gradio",
-    "langchain",
-    "langgraph",
-    "llamaindex",
-    "autogen",
-    "crewai",
-    "semantic kernel",
-    "dify",
-    "flowise",
-    "openwebui",
-    "open webui",
-    "comfyui",
-    "ollama",
-    "vllm",
-    "litellm",
-    "huggingface",
-    "hugging face",
-    "hugging face transformers",
-    "model context protocol",
-    "modelcontextprotocol",
-    "mcp",
-    "ray serve",
-    "anyscale",
-    "nvidia triton",
-    "triton inference server",
-    "tritonserver",
-    "chromadb",
-    "pinecone",
-    "qdrant",
-    "weaviate",
-    "milvus",
-    "openai",
-    "anthropic",
-    "deepmind",
-    "mistral",
-    "deepseek",
-    "qwen",
-    "cohere",
-    "perplexity",
-    "azure openai",
-    "vertex ai",
-    "safetensors",
-    "gguf",
-    "cursor ide",
-    "anysphere",
-    "windsurf",
-]
-_DEFAULT_EXACT_AI_PACKAGE_NAMES = [
-    "torch",
-    "transformers",
-    "ray",
-    "triton",
-    "tritonclient",
-    "mcp",
-    "dify",
-    "cursor",
-    "llama-cpp-python",
-    "llama_index",
-    "pydantic-ai",
-    "smolagents",
-]
-_DEFAULT_KERNEL_AI_SUBSYSTEM_KEYWORDS = [
-    "pytorch",
-    "tensorflow",
-    "onnx",
-    "mlflow",
-    "gradio",
-    "langchain",
-    "ollama",
-    "vllm",
-    "litellm",
-    "huggingface",
-    "hugging face",
-    "model context protocol",
-    "nvidia triton",
-    "triton inference server",
-    "ai accelerator",
-    "neural processing unit",
-    "npu driver",
-    "habanalabs",
-]
-_DEFAULT_EXCLUDE_CPE_PRODUCTS = ["linux:linux_kernel"]
-_DEFAULT_EXCLUDE_DESC_PREFIXES = ["in the linux kernel,"]
-_DEFAULT_ATTRIBUTION_PHRASES = [
-    "generated by an llm",
-    "generated by llm",
-    "generated by a large language model",
-    "generated by ai",
-    "generated with an llm",
-    "generated with ai",
-    "generated using an llm",
-    "generated using ai",
-    "fixed by an llm",
-    "fixed by llm",
-    "fixed by ai",
-    "fixed using an llm",
-    "fixed using ai",
-    "written by an llm",
-    "written by llm",
-    "written by ai",
-    "written using an llm",
-    "written using ai",
-    "authored by an llm",
-    "patched by an llm",
-    "patched by ai",
-    "discovered using an ai",
-    "discovered using ai",
-    "discovered using an llm",
-    "discovered using llm",
-    "discovered by an ai",
-    "discovered by ai",
-    "discovered by an llm",
-    "found using an ai",
-    "found using ai",
-    "found using an llm",
-    "found using llm",
-    "found by an ai",
-    "found by ai",
-    "found by an llm",
-    "identified using an ai",
-    "identified using ai",
-    "identified by an ai",
-    "detected using an ai",
-    "detected by an ai",
-    "anthropic's oss scanner",
-    "anthropic’s oss scanner",
-    "anthropic oss scanner",
-    "claude code security",
-    "openai's oss scanner",
-    "openai’s oss scanner",
-    "ai-assisted code review",
-    "ai assisted code review",
-    "ai-assisted analysis",
-    "ai-assisted audit",
-    "ai-assisted fuzzing",
-    "ai-assisted security review",
-]
-_DEFAULT_ATTRIBUTION_REGEXES = [
-    r"\b(?:generated|written|authored|created|fixed|patched|resolved|remediated|summarized)\s+(?:by|with|using)\s+(?:an?\s+|the\s+)?(?:ai|llm|large\s+language\s+model|generative\s+ai|genai|chatgpt|gpt-\d+|claude|gemini)\b(?:\s*\([^)]{1,40}\))?",
-    r"\b(?:discovered|found|identified|detected|uncovered|reported|flagged|triaged|audited|reviewed)(?:\s+and\s+(?:reported|disclosed|fixed|patched))?(?:\s+(?:by|with|using|via|through)|\s+with\s+(?:the\s+)?(?:help|assistance)\s+(?:of|from))\s+(?:an?\s+|the\s+)?(?:(?:google\s+deepmind|google|deepmind|openai|anthropic)(?:'s|’s)?\s+(?:(?:big\s+sleep|aardvark|oss|security|vulnerability|code|autonomous|ai|llm|researcher)\s+){0,4}(?:scanner|agent|fuzzer|tool|bot|assistant)|(?:google\s+deepmind|google|deepmind|openai|anthropic)(?:'s|’s)?\s+(?:big\s+sleep|aardvark)|(?:big\s+sleep|aardvark)\s+(?:ai\s+)?(?:agent|scanner|fuzzer)|(?:autonomous|security|coding|research)\s+(?:ai\s+)?agent|ai\s+agent|ai[-\s]+(?:powered|assisted|based|driven)\s+\w+(?:\s+\w+)?|ai|llm|large\s+language\s+model|generative\s+ai|genai|claude(?:\s+code)?(?:\s+security)?|chatgpt|gpt-\d+|gemini)\b(?:\s*\([^)]{1,40}\))?",
-    r"\b(?:(?:google\s+deepmind|google|deepmind|openai|anthropic)(?:'s|’s)?\s+(?:(?:big\s+sleep|aardvark|oss|security|vulnerability|code)\s+){0,3}(?:scanner|fuzzer|security\s+agent)|(?:big\s+sleep|aardvark)\s+(?:ai\s+)?(?:agent|scanner|fuzzer))\b(?:\s*\([^)]{1,40}\))?",
-    r"\b(?:ai|llm)[-\s]+(?:assisted|powered|driven|based)\s+(?:code\s+review|review|audit|analysis|scanning|scanner|fuzzing|fuzzer|triage|fix|patch|commit|description|summary|tool|tooling)\b",
-    r"\b(?:ai|llm)[-\s]+generated\s+(?:commit|patch|fix|description|summary|comment|message|changelog|pr|pull\s+request)\b",
-]
 _TRACKING_QUERY_PARAMS = {
     "utm_source",
     "utm_medium",
@@ -334,16 +121,15 @@ def _load_config() -> Dict[str, Any]:
     return {}
 
 
-def _get_http_settings(cfg: Dict[str, Any]) -> Tuple[Tuple[float, float], int, int, int, str]:
+def _get_http_settings(cfg: Dict[str, Any]) -> Tuple[Tuple[float, float], int, int, str]:
     """Extracts bounded HTTP settings from config."""
     http_cfg = cfg.get("http", {}) if isinstance(cfg.get("http"), dict) else {}
     connect_to = min(8.0, max(0.5, float(http_cfg.get("timeout_connect_sec", _DEFAULT_TIMEOUT[0]))))
     read_to = min(8.0, max(0.5, float(http_cfg.get("timeout_read_sec", _DEFAULT_TIMEOUT[1]))))
     max_redirects = max(0, min(5, int(http_cfg.get("max_redirects", _DEFAULT_MAX_REDIRECTS))))
     max_xml_bytes = min(_DEFAULT_MAX_XML_BYTES, int(http_cfg.get("max_xml_bytes", _DEFAULT_MAX_XML_BYTES)))
-    max_json_bytes = max(65536, int(http_cfg.get("max_json_yaml_bytes", _DEFAULT_MAX_JSON_YAML_BYTES)))
     user_agent = str(http_cfg.get("user_agent", _DEFAULT_USER_AGENT))
-    return (connect_to, read_to), max_redirects, max_xml_bytes, max_json_bytes, user_agent
+    return (connect_to, read_to), max_redirects, max_xml_bytes, user_agent
 
 
 def safe_requests_get(
@@ -572,7 +358,6 @@ def _parse_date_clean(raw_date: str) -> str:
     if not text:
         return today_str
 
-    # ISO-8601 (e.g., 2026-12-03T10:15:00Z or 2026-12-03)
     iso_match = re.match(r"^(\d{4})-(\d{2})-(\d{2})", text)
     if iso_match:
         try:
@@ -581,7 +366,6 @@ def _parse_date_clean(raw_date: str) -> str:
         except ValueError:
             pass
 
-    # Partial YYYY-MM or YYYY (e.g., MITRE ATLAS incident-date)
     ym_match = re.match(r"^(\d{4})-(\d{2})$", text)
     if ym_match:
         try:
@@ -592,7 +376,6 @@ def _parse_date_clean(raw_date: str) -> str:
     if re.match(r"^\d{4}$", text):
         return f"{text}-01-01"
 
-    # RFC 2822 / RSS pubDate
     try:
         dt_parsed = email.utils.parsedate_to_datetime(text)
         if dt_parsed is not None:
@@ -626,16 +409,16 @@ def _parse_datetime_utc(raw_date: str) -> Optional[datetime]:
 
 
 def _compile_keyword_pattern(keywords: List[str]) -> Optional[re.Pattern[str]]:
-    """Compiles a boundary-safe case-insensitive regex matching any configured keyword."""
+    """Compiles a Unicode-alphanumeric-boundary-safe case-insensitive regex for keywords."""
     cleaned = [k.strip() for k in keywords if isinstance(k, str) and k.strip()]
     if not cleaned:
         return None
-    parts = [rf"(?<![a-z0-9]){re.escape(k)}(?![a-z0-9])" for k in cleaned]
+    parts = [rf"(?<![^\W_]){re.escape(k)}(?![^\W_])" for k in cleaned]
     return re.compile("|".join(parts), re.IGNORECASE)
 
 
 def _matches_keywords(text: str, keywords: List[str]) -> bool:
-    """Returns True if text contains any keyword with alphanumeric boundary safety."""
+    """Returns True if text contains any keyword with Unicode alphanumeric boundary safety."""
     if not text or not keywords:
         return False
     pattern = _compile_keyword_pattern(keywords)
@@ -733,1203 +516,236 @@ def _parse_feed_xml(
     return candidates
 
 
-# ==============================================================================
-# PURE-PYTHON SAFE YAML SUBSET PARSER (NO PyYAML / NO yaml.load)
-# ==============================================================================
-
-def _strip_yaml_comment(line: str) -> str:
-    """Removes unquoted trailing YAML comments."""
-    in_single = False
-    in_double = False
-    escaped = False
-    for idx, ch in enumerate(line):
-        if escaped:
-            escaped = False
-            continue
-        if ch == "\\" and in_double:
-            escaped = True
-            continue
-        if ch == "'" and not in_double:
-            in_single = not in_single
-        elif ch == '"' and not in_single:
-            in_double = not in_double
-        elif ch == "#" and not in_single and not in_double:
-            if idx == 0 or line[idx - 1].isspace():
-                return line[:idx].rstrip()
-    return line.rstrip()
-
-
-def _split_yaml_key_value(content: str) -> Optional[Tuple[str, str]]:
-    """Splits 'key: value' at the first unquoted colon separator."""
-    in_single = False
-    in_double = False
-    escaped = False
-    for idx, ch in enumerate(content):
-        if escaped:
-            escaped = False
-            continue
-        if ch == "\\" and in_double:
-            escaped = True
-            continue
-        if ch == "'" and not in_double:
-            in_single = not in_single
-        elif ch == '"' and not in_single:
-            in_double = not in_double
-        elif ch == ":" and not in_single and not in_double:
-            if idx + 1 == len(content) or content[idx + 1].isspace():
-                key = content[:idx].strip()
-                val = content[idx + 1 :].strip()
-                if (key.startswith('"') and key.endswith('"')) or (
-                    key.startswith("'") and key.endswith("'")
-                ):
-                    key = key[1:-1]
-                return key, val
-    return None
-
-
-def _split_inline_items(inner: str) -> List[str]:
-    """Splits comma-separated inline YAML collection items respecting quotes."""
-    items: List[str] = []
-    buf: List[str] = []
-    in_single = False
-    in_double = False
-    depth = 0
-    for ch in inner:
-        if ch == "'" and not in_double:
-            in_single = not in_single
-        elif ch == '"' and not in_single:
-            in_double = not in_double
-        elif not in_single and not in_double:
-            if ch in "[{":
-                depth += 1
-            elif ch in "]}":
-                depth = max(0, depth - 1)
-            elif ch == "," and depth == 0:
-                item = "".join(buf).strip()
-                if item:
-                    items.append(item)
-                buf = []
-                continue
-        buf.append(ch)
-    tail = "".join(buf).strip()
-    if tail:
-        items.append(tail)
-    return items
-
-
-def _unescape_double_quoted(inner: str) -> str:
-    """Unescapes standard YAML double-quoted escape sequences in a single pass."""
-    escape_map = {"n": "\n", "r": "\r", "t": "\t", "\\": "\\", '"': '"', "/": "/", " ": " "}
-    return re.sub(r"\\(.)", lambda m: escape_map.get(m.group(1), m.group(1)), inner)
-
-
-def _find_closing_quote(text: str, quote_char: str, start_idx: int = 0) -> int:
-    """Finds index of closing single/double quote in YAML text, or -1 if unclosed."""
-    i = start_idx
-    n = len(text)
-    if quote_char == "'":
-        while i < n:
-            if text[i] == "'":
-                if i + 1 < n and text[i + 1] == "'":
-                    i += 2
-                    continue
-                return i
-            i += 1
-        return -1
-
-    while i < n:
-        if text[i] == "\\":
-            i += 2
-            continue
-        if text[i] == '"':
-            return i
-        i += 1
-    return -1
-
-
-def _has_trailing_escape(text: str) -> bool:
-    """Returns True if text ends with an odd number of backslashes."""
-    count = 0
-    for ch in reversed(text):
-        if ch == "\\":
-            count += 1
-        else:
-            break
-    return count % 2 == 1
-
-
-def _fold_yaml_fragments(fragments: List[Tuple[int, str]], join_no_space_flags: Optional[List[bool]] = None) -> str:
-    """Folds YAML continuation lines (space for adjacent lines, newline for blank lines)."""
-    if not fragments:
-        return ""
-    out: List[str] = [fragments[0][1]]
-    for idx in range(1, len(fragments)):
-        blanks, piece = fragments[idx]
-        no_space = bool(join_no_space_flags and join_no_space_flags[idx - 1])
-        if blanks > 0:
-            out.append("\n" * blanks + piece)
-        elif no_space:
-            out.append(piece)
-        elif out[-1] and piece:
-            out.append(" " + piece)
-        else:
-            out.append(piece)
-    return "".join(out).strip()
-
-
-def _consume_wrapped_scalar(
-    raw_lines: List[str], next_idx: int, key_indent: int, val_str: str
-) -> Tuple[Any, int]:
-    """Parses single-line or multi-line wrapped quoted, flow, or plain YAML scalars."""
-    s = val_str.strip()
-    if not s:
-        return "", next_idx
-
-    if s[0] in ("'", '"'):
-        q = s[0]
-        close_pos = _find_closing_quote(s, q, start_idx=1)
-        if close_pos != -1:
-            return _parse_yaml_scalar(s[: close_pos + 1]), next_idx
-
-        first_body = s[1:]
-        no_space_flags: List[bool] = []
-        if q == '"' and _has_trailing_escape(first_body):
-            first_body = first_body[:-1]
-            pending_no_space = True
-        else:
-            first_body = first_body.rstrip()
-            pending_no_space = False
-
-        fragments: List[Tuple[int, str]] = [(0, first_body)]
-        cur = next_idx
-        blank_run = 0
-        while cur < len(raw_lines):
-            raw = raw_lines[cur]
-            if not raw.strip():
-                blank_run += 1
-                cur += 1
-                continue
-            cont = raw.lstrip(" ")
-            close_pos = _find_closing_quote(cont, q, start_idx=0)
-            if close_pos != -1:
-                piece = cont[:close_pos].rstrip()
-                no_space_flags.append(pending_no_space)
-                fragments.append((blank_run, piece))
-                cur += 1
-                break
-            no_space_flags.append(pending_no_space)
-            if q == '"' and _has_trailing_escape(cont.rstrip()):
-                piece = cont.rstrip()[:-1]
-                pending_no_space = True
-            else:
-                piece = cont.rstrip()
-                pending_no_space = False
-            fragments.append((blank_run, piece))
-            blank_run = 0
-            cur += 1
-
-        folded = _fold_yaml_fragments(fragments, no_space_flags)
-        if q == '"':
-            return _unescape_double_quoted(folded), cur
-        return folded.replace("''", "'"), cur
-
-    if s[0] in ("[", "{"):
-        buf = [s]
-        cur = next_idx
-        while cur < len(raw_lines):
-            joined = " ".join(buf)
-            depth = 0
-            in_sq = False
-            in_dq = False
-            esc = False
-            for ch in joined:
-                if esc:
-                    esc = False
-                    continue
-                if ch == "\\" and in_dq:
-                    esc = True
-                    continue
-                if ch == "'" and not in_dq:
-                    in_sq = not in_sq
-                elif ch == '"' and not in_sq:
-                    in_dq = not in_dq
-                elif not in_sq and not in_dq:
-                    if ch in "[{":
-                        depth += 1
-                    elif ch in "]}":
-                        depth -= 1
-            if depth <= 0 and not in_sq and not in_dq:
-                return _parse_yaml_scalar(joined), cur
-            cleaned = _strip_yaml_comment(raw_lines[cur]).strip()
-            if cleaned:
-                buf.append(cleaned)
-            cur += 1
-        return _parse_yaml_scalar(" ".join(buf)), cur
-
-    # Plain (unquoted) scalar, possibly wrapped across deeper-indented continuation lines
-    fragments = [(0, s)]
-    cur = next_idx
-    blank_run = 0
-    while cur < len(raw_lines):
-        raw = raw_lines[cur]
-        cleaned = _strip_yaml_comment(raw)
-        stripped = cleaned.strip()
-        if not stripped:
-            if raw.strip().startswith("#"):
-                break
-            blank_run += 1
-            cur += 1
-            continue
-        if stripped in ("---", "..."):
-            break
-        indent = len(cleaned) - len(cleaned.lstrip(" "))
-        if indent <= key_indent or stripped == "-" or stripped.startswith("- "):
-            break
-        fragments.append((blank_run, stripped))
-        blank_run = 0
-        cur += 1
-
-    if len(fragments) == 1:
-        return _parse_yaml_scalar(s), next_idx
-    return _fold_yaml_fragments(fragments), cur
-
-
-def _parse_yaml_scalar(val: str) -> Any:
-    """Converts a YAML scalar or inline collection into Python primitives."""
-    s = val.strip()
-    if not s:
-        return ""
-    if (s.startswith('"') and s.endswith('"') and len(s) >= 2) or (
-        s.startswith("'") and s.endswith("'") and len(s) >= 2
-    ):
-        inner = s[1:-1]
-        if s.startswith('"'):
-            return _unescape_double_quoted(inner)
-        return inner.replace("''", "'")
-
-    if s.startswith("[") and s.endswith("]"):
-        inner = s[1:-1].strip()
-        return [_parse_yaml_scalar(part) for part in _split_inline_items(inner)] if inner else []
-
-    if s.startswith("{") and s.endswith("}"):
-        inner = s[1:-1].strip()
-        result: Dict[str, Any] = {}
-        for part in _split_inline_items(inner):
-            kv = _split_yaml_key_value(part)
-            if kv:
-                result[kv[0]] = _parse_yaml_scalar(kv[1])
-        return result
-
-    lower = s.lower()
-    if lower in ("null", "~"):
-        return None
-    if lower == "true":
-        return True
-    if lower == "false":
-        return False
-    if re.match(r"^-?\d+$", s):
-        try:
-            return int(s)
-        except ValueError:
-            return s
-    if re.match(r"^-?\d+\.\d+$", s):
-        try:
-            return float(s)
-        except ValueError:
-            return s
-    return s
-
-
-def _consume_block_scalar(
-    raw_lines: List[str], start_idx: int, parent_indent: int, style: str
-) -> Tuple[str, int]:
-    """Consumes YAML '|' or '>' multiline block scalar lines."""
-    collected: List[str] = []
-    block_indent: Optional[int] = None
-    idx = start_idx
-
-    while idx < len(raw_lines):
-        raw = raw_lines[idx]
-        stripped = raw.strip()
-        if not stripped:
-            collected.append("")
-            idx += 1
-            continue
-        indent = len(raw) - len(raw.lstrip(" "))
-        if indent <= parent_indent:
-            break
-        if block_indent is None:
-            block_indent = indent
-        collected.append(raw[min(block_indent, len(raw)) :])
-        idx += 1
-
-    while collected and collected[-1] == "":
-        collected.pop()
-
-    if style.startswith(">"):
-        paragraphs: List[str] = []
-        current: List[str] = []
-        for line in collected:
-            if line == "":
-                if current:
-                    paragraphs.append(" ".join(current))
-                    current = []
-            else:
-                current.append(line.strip())
-        if current:
-            paragraphs.append(" ".join(current))
-        return "\n\n".join(paragraphs).strip(), idx
-
-    return "\n".join(collected).strip(), idx
-
-
-def _next_significant_line(raw_lines: List[str], idx: int) -> Optional[Tuple[int, int, str]]:
-    """Finds the next non-blank, non-comment, non-marker YAML line."""
-    while idx < len(raw_lines):
-        cleaned = _strip_yaml_comment(raw_lines[idx])
-        stripped = cleaned.strip()
-        if stripped and stripped not in ("---", "..."):
-            indent = len(cleaned) - len(cleaned.lstrip(" "))
-            return idx, indent, stripped
-        idx += 1
-    return None
-
-
-def _parse_yaml_block(raw_lines: List[str], idx: int, expected_indent: int) -> Tuple[Any, int]:
-    """Recursively parses indentation-based YAML lists and mappings safely."""
-    nxt = _next_significant_line(raw_lines, idx)
-    if nxt is None:
-        return None, len(raw_lines)
-    _, first_indent, first_content = nxt
-    if first_indent < expected_indent:
-        return None, idx
-
-    if first_content == "-" or first_content.startswith("- "):
-        items: List[Any] = []
-        cur_idx = idx
-        while True:
-            nxt = _next_significant_line(raw_lines, cur_idx)
-            if nxt is None:
-                break
-            line_idx, indent, content = nxt
-            if indent != first_indent or not (content == "-" or content.startswith("- ")):
-                break
-
-            rest = content[1:].strip()
-            cur_idx = line_idx + 1
-            if not rest:
-                val, cur_idx = _parse_yaml_block(raw_lines, cur_idx, first_indent + 1)
-                items.append(val)
-                continue
-
-            kv = _split_yaml_key_value(rest)
-            if kv is not None:
-                item_dict: Dict[str, Any] = {}
-                key, val_str = kv
-                item_key_indent = first_indent + 2
-                if val_str in ("|", "|-", "|+", ">", ">-", ">+"):
-                    block_text, cur_idx = _consume_block_scalar(raw_lines, cur_idx, first_indent, val_str)
-                    item_dict[key] = block_text
-                elif not val_str:
-                    peek = _next_significant_line(raw_lines, cur_idx)
-                    if peek and (
-                        peek[1] > item_key_indent
-                        or (peek[1] == item_key_indent and (peek[2] == "-" or peek[2].startswith("- ")))
-                    ):
-                        nested, cur_idx = _parse_yaml_block(raw_lines, cur_idx, peek[1])
-                        item_dict[key] = nested
-                    else:
-                        item_dict[key] = ""
-                else:
-                    parsed_val, cur_idx = _consume_wrapped_scalar(
-                        raw_lines, cur_idx, item_key_indent, val_str
-                    )
-                    item_dict[key] = parsed_val
-
-                # Consume remaining keys of this sequence mapping at indent > first_indent
-                peek = _next_significant_line(raw_lines, cur_idx)
-                if peek and peek[1] > first_indent and not (peek[2] == "-" or peek[2].startswith("- ")):
-                    extra_map, cur_idx = _parse_yaml_block(raw_lines, cur_idx, peek[1])
-                    if isinstance(extra_map, dict):
-                        item_dict.update(extra_map)
-                items.append(item_dict)
-            else:
-                parsed_item, cur_idx = _consume_wrapped_scalar(raw_lines, cur_idx, first_indent, rest)
-                items.append(parsed_item)
-        return items, cur_idx
-
-    mapping: Dict[str, Any] = {}
-    cur_idx = idx
-    while True:
-        nxt = _next_significant_line(raw_lines, cur_idx)
-        if nxt is None:
-            break
-        line_idx, indent, content = nxt
-        if indent != first_indent or content == "-" or content.startswith("- "):
-            break
-
-        kv = _split_yaml_key_value(content)
-        if kv is None:
-            cur_idx = line_idx + 1
-            continue
-
-        key, val_str = kv
-        cur_idx = line_idx + 1
-        if val_str in ("|", "|-", "|+", ">", ">-", ">+"):
-            block_text, cur_idx = _consume_block_scalar(raw_lines, cur_idx, first_indent, val_str)
-            mapping[key] = block_text
-        elif not val_str:
-            peek = _next_significant_line(raw_lines, cur_idx)
-            if peek and (
-                peek[1] > first_indent
-                or (peek[1] == first_indent and (peek[2] == "-" or peek[2].startswith("- ")))
-            ):
-                nested, cur_idx = _parse_yaml_block(raw_lines, cur_idx, peek[1])
-                mapping[key] = nested
-            else:
-                mapping[key] = ""
-        else:
-            parsed_val, cur_idx = _consume_wrapped_scalar(raw_lines, cur_idx, first_indent, val_str)
-            mapping[key] = parsed_val
-    return mapping, cur_idx
-
-
-def _parse_simple_yaml(text: str) -> Any:
-    """Parses JSON or a safe YAML subset without PyYAML or code execution."""
-    stripped = (text or "").lstrip()
-    if not stripped:
-        return None
-    if stripped[0] in ("{", "["):
-        try:
-            return json.loads(stripped)
-        except json.JSONDecodeError:
-            pass
-    raw_lines = [ln.rstrip("\r") for ln in text.splitlines()]
-    parsed, _ = _parse_yaml_block(raw_lines, 0, 0)
-    return parsed
-
-
-# ==============================================================================
-# ADVISORY / CVE FALSE-POSITIVE FILTERING HELPERS (NVD & GHSA)
-# ==============================================================================
-
-def _cfg_list(mapping: Dict[str, Any], key: str, default: List[str]) -> List[str]:
-    """Reads a list of non-empty strings from config with fallback to default when absent."""
+def _cfg_str_list(mapping: Dict[str, Any], key: str) -> List[str]:
+    """Reads a list of non-empty strings from a JSON config dictionary."""
     raw = mapping.get(key)
-    if isinstance(raw, list):
-        return [str(v).strip() for v in raw if isinstance(v, str) and v.strip()]
-    return list(default)
+    if not isinstance(raw, list):
+        return []
+    return [str(v).strip() for v in raw if isinstance(v, str) and v.strip()]
 
 
-def _compile_advisory_filter(
-    cfg: Dict[str, Any],
-    source_cfg: Dict[str, Any],
+def _log_zero_yield(
+    feed_name: str,
+    source_type: str,
+    http_status: Any,
+    byte_len: int,
+    parsed_count: int,
+    filtered_count: int,
+    reason: str = "",
+) -> None:
+    """Emits a clear 0-yield diagnostic log line for observability in CI runs."""
+    detail = f" reason={reason}" if reason else ""
+    print(
+        f"  [ADDITIONAL SOURCE 0-YIELD] {feed_name} ({source_type}): "
+        f"http_status={http_status} bytes={byte_len} parsed={parsed_count} "
+        f"filtered={filtered_count}{detail}"
+    )
+
+
+def _fetch_single_rss_feed(
+    feed: Dict[str, Any],
+    *,
+    headers: Dict[str, str],
+    timeout: Tuple[float, float],
+    max_redirects: int,
+    max_xml_bytes: int,
     ai_keywords: List[str],
-    default_exclude_labels: List[str],
-) -> Dict[str, Any]:
-    """Compiles configurable kernel exclusion and attribution-stripping rules for NVD/GHSA."""
-    adv_cfg = cfg.get("advisory_filter", {}) if isinstance(cfg.get("advisory_filter"), dict) else {}
-
-    ai_product_kw = _cfg_list(adv_cfg, "ai_product_keywords", _DEFAULT_ADVISORY_AI_PRODUCT_KEYWORDS)
-    exact_pkgs = {
-        pkg.lower()
-        for pkg in _cfg_list(adv_cfg, "exact_ai_package_names", _DEFAULT_EXACT_AI_PACKAGE_NAMES)
-    }
-    kernel_sub_kw = _cfg_list(
-        adv_cfg, "kernel_ai_subsystem_keywords", _DEFAULT_KERNEL_AI_SUBSYSTEM_KEYWORDS
-    )
-    attr_phrases = _cfg_list(adv_cfg, "attribution_phrases", _DEFAULT_ATTRIBUTION_PHRASES)
-    attr_regex_strs = _cfg_list(adv_cfg, "attribution_regexes", _DEFAULT_ATTRIBUTION_REGEXES)
-
-    exclude_labels_raw = (
-        source_cfg.get("exclude_cpe_products")
-        if "exclude_cpe_products" in source_cfg
-        else source_cfg.get("exclude_packages")
-    )
-    if isinstance(exclude_labels_raw, list):
-        exclude_labels = {
-            str(lbl).replace("_", " ").strip().lower()
-            for lbl in exclude_labels_raw
-            if isinstance(lbl, str) and lbl.strip()
-        }
-    else:
-        exclude_labels = {lbl.replace("_", " ").strip().lower() for lbl in default_exclude_labels}
-
-    exclude_prefixes = [
-        p.lower()
-        for p in _cfg_list(source_cfg, "exclude_description_prefixes", _DEFAULT_EXCLUDE_DESC_PREFIXES)
-    ]
-
-    compiled_attr_patterns: List[re.Pattern[str]] = []
-    for raw_pat in attr_regex_strs:
-        try:
-            compiled_attr_patterns.append(re.compile(raw_pat, re.IGNORECASE))
-        except re.error:
-            continue
-    phrase_pat = _compile_keyword_pattern(attr_phrases)
-    if phrase_pat is not None:
-        compiled_attr_patterns.append(phrase_pat)
-
-    return {
-        "ai_keywords_pattern": _compile_keyword_pattern(ai_keywords),
-        "ai_product_pattern": _compile_keyword_pattern(ai_product_kw),
-        "exact_ai_packages": exact_pkgs,
-        "kernel_subsystem_pattern": _compile_keyword_pattern(kernel_sub_kw),
-        "exclude_labels": exclude_labels,
-        "exclude_prefixes": exclude_prefixes,
-        "attribution_patterns": compiled_attr_patterns,
-    }
-
-
-def _matches_ai_product_labels(
-    labels: List[str],
-    ai_product_pattern: Optional[re.Pattern[str]],
-    exact_ai_packages: Set[str],
-) -> bool:
-    """Returns True if any CPE vendor:product or ecosystem:package names a known AI product."""
-    for label in labels:
-        raw = str(label or "").strip().lower()
-        if not raw:
-            continue
-        pkg_part = raw.split(":", 1)[-1].strip()
-        pkg_short = pkg_part.rsplit("/", 1)[-1].strip()
-        if pkg_part in exact_ai_packages or pkg_short in exact_ai_packages:
-            return True
-        normalized = re.sub(r"[_/\-]+", " ", raw).strip()
-        if ai_product_pattern is not None and (
-            ai_product_pattern.search(raw) or ai_product_pattern.search(normalized)
-        ):
-            return True
-    return False
-
-
-def _is_excluded_kernel_advisory(
-    desc: str,
-    labels: List[str],
-    exclude_labels: Set[str],
-    exclude_prefixes: List[str],
-) -> bool:
-    """Returns True when an advisory targets an excluded OS/kernel CPE or prefix."""
-    for label in labels:
-        norm = str(label or "").replace("_", " ").strip().lower()
-        if norm and norm in exclude_labels:
-            return True
-    desc_lower = (desc or "").strip().lower()
-    return any(desc_lower.startswith(prefix) for prefix in exclude_prefixes)
-
-
-def _strip_non_incident_attribution(
-    text: str, attribution_patterns: List[re.Pattern[str]]
-) -> Tuple[str, bool]:
-    """Strips patch/scanner attribution phrases and reports whether anything was stripped."""
-    if not text or not attribution_patterns:
-        return text or "", False
-    cleaned = text
-    stripped_any = False
-    for pat in attribution_patterns:
-        updated, count = pat.subn(" ", cleaned)
-        if count > 0:
-            stripped_any = True
-            cleaned = updated
-    if stripped_any:
-        cleaned = re.sub(r"\s+", " ", cleaned).strip()
-    return cleaned, stripped_any
-
-
-def _should_keep_advisory(
-    id_text: str,
-    title_or_summary: str,
-    desc: str,
-    product_labels: List[str],
-    ref_urls: List[str],
-    compiled_filter: Dict[str, Any],
-) -> bool:
+    incident_keywords: List[str],
+    status_incident_kw: List[str],
+    status_exclude_kw: List[str],
+    status_override_kw: List[str],
+    cutoff_dt: Optional[datetime],
+) -> List[Dict[str, Any]]:
     """
-    Determines whether an NVD CVE or GitHub Advisory is a genuine AI vulnerability,
-    filtering Linux/OS-kernel CVEs and scanner/patch-attribution-only false positives.
+    Fetches, parses, and filters a single RSS/Atom feed with SSRF/XXE/1MB guards
+    and 0-yield diagnostic logging.
     """
-    if _matches_ai_product_labels(
-        product_labels,
-        compiled_filter["ai_product_pattern"],
-        compiled_filter["exact_ai_packages"],
-    ):
-        return True
+    feed_url = str(feed.get("url", "")).strip()
+    feed_name = str(feed.get("name", feed_url))
+    source_type = str(feed.get("source_type", "tech_news_rss"))
+    require_ai = bool(feed.get("require_ai_filter", False))
+    require_incident = bool(feed.get("require_incident_filter", False))
+    require_outage = bool(feed.get("require_outage_filter", False))
+    extra_ai_kw = _cfg_str_list(feed, "ai_keywords_extra")
+    effective_ai_kw = ai_keywords + extra_ai_kw if extra_ai_kw else ai_keywords
 
-    combined_raw = " ".join(part for part in (title_or_summary, desc) if part).strip()
-    is_kernel = _is_excluded_kernel_advisory(
-        combined_raw,
-        product_labels,
-        compiled_filter["exclude_labels"],
-        compiled_filter["exclude_prefixes"],
+    resp = safe_requests_get(
+        feed_url, headers=headers, timeout=timeout, max_redirects=max_redirects
     )
+    if resp is None:
+        _log_zero_yield(
+            feed_name, source_type, http_status=None, byte_len=0,
+            parsed_count=0, filtered_count=0, reason="request_failed_or_blocked",
+        )
+        return []
 
-    clean_title, title_stripped = _strip_non_incident_attribution(
-        title_or_summary, compiled_filter["attribution_patterns"]
-    )
-    clean_desc, desc_stripped = _strip_non_incident_attribution(
-        desc, compiled_filter["attribution_patterns"]
-    )
-    attribution_stripped = title_stripped or desc_stripped
-
-    if is_kernel:
-        sub_pat = compiled_filter["kernel_subsystem_pattern"]
-        clean_combined = f"{clean_title} {clean_desc}".strip()
-        return bool(sub_pat and clean_combined and sub_pat.search(clean_combined))
-
-    ai_pat = compiled_filter["ai_keywords_pattern"]
-    if ai_pat is None:
-        return False
-
-    searchable_parts = [id_text, clean_title, clean_desc, " ".join(product_labels)]
-    if ref_urls and not attribution_stripped:
-        searchable_parts.append(" ".join(ref_urls))
-    searchable = " ".join(part for part in searchable_parts if part)
-    return bool(ai_pat.search(searchable))
-
-
-# ==============================================================================
-# HARVESTER 1: NIST NVD CRITICAL/HIGH AI CVEs
-# ==============================================================================
-
-def _extract_nvd_cvss(metrics: Dict[str, Any]) -> Tuple[float, str]:
-    """Extracts highest CVSS baseScore and severity from NVD metrics object."""
-    best_score = 0.0
-    best_sev = ""
-    for key in ("cvssMetricV40", "cvssMetricV31", "cvssMetricV30", "cvssMetricV2"):
-        metric_list = metrics.get(key)
-        if not isinstance(metric_list, list):
-            continue
-        for entry in metric_list:
-            if not isinstance(entry, dict):
-                continue
-            cvss_data = entry.get("cvssData", {}) if isinstance(entry.get("cvssData"), dict) else {}
-            score_raw = cvss_data.get("baseScore")
-            if score_raw is None:
-                continue
+    http_status = getattr(resp, "status_code", None)
+    if http_status != 200:
+        if hasattr(resp, "close"):
             try:
-                score = float(score_raw)
-            except (TypeError, ValueError):
-                continue
-            sev = str(cvss_data.get("baseSeverity") or entry.get("baseSeverity") or "").upper()
-            if score > best_score:
-                best_score = score
-                best_sev = sev
-    return best_score, best_sev
-
-
-def _extract_nvd_products(cve: Dict[str, Any]) -> List[str]:
-    """Extracts unique vendor:product labels from NVD CPE configurations."""
-    products: List[str] = []
-    seen = set()
-    for cfg in cve.get("configurations") or []:
-        if not isinstance(cfg, dict):
-            continue
-        for node in cfg.get("nodes") or []:
-            if not isinstance(node, dict):
-                continue
-            for match in node.get("cpeMatch") or []:
-                if not isinstance(match, dict):
-                    continue
-                criteria = str(match.get("criteria", ""))
-                parts = criteria.split(":")
-                if len(parts) >= 5 and parts[0] == "cpe":
-                    label = f"{parts[3]}:{parts[4]}".replace("_", " ").strip(":")
-                    if label and label not in seen:
-                        seen.add(label)
-                        products.append(label)
-                        if len(products) >= 10:
-                            return products
-    return products
-
-
-def fetch_nist_nvd_ai_cves(max_items: int = 15, days_back: int = 14) -> List[Dict[str, Any]]:
-    """
-    Queries NIST NVD REST API v2.0 for recent high/critical CVEs (>= 7.5, preferring >= 9.0)
-    matching AI/LLM/agent/MCP keywords from config/additional_sources.json.
-    """
-    cfg = _load_config()
-    timeout, max_redirects, _, max_json_bytes, user_agent = _get_http_settings(cfg)
-    nvd_cfg = cfg.get("nist_nvd", {}) if isinstance(cfg.get("nist_nvd"), dict) else {}
-    ai_keywords = cfg.get("ai_keywords") or _DEFAULT_AI_KEYWORDS
-
-    api_url = str(nvd_cfg.get("api_url", "https://services.nvd.nist.gov/rest/json/cves/2.0"))
-    detail_base = str(nvd_cfg.get("detail_base_url", "https://nvd.nist.gov/vuln/detail/"))
-    source_type = str(nvd_cfg.get("source_type", "nist_nvd"))
-    source_name = str(nvd_cfg.get("source_name", "NIST NVD"))
-    min_cvss = float(nvd_cfg.get("min_cvss_score", 7.5))
-    preferred_cvss = float(nvd_cfg.get("preferred_cvss_score", 9.0))
-    results_per_page = max(1, int(nvd_cfg.get("results_per_page", 200)))
-    max_pages = max(1, int(nvd_cfg.get("max_pages", 3)))
-    compiled_filter = _compile_advisory_filter(
-        cfg, nvd_cfg, ai_keywords, _DEFAULT_EXCLUDE_CPE_PRODUCTS
-    )
-
-    clamped_days = max(1, min(int(days_back), 120))
-    end_dt = datetime.now(timezone.utc)
-    start_dt = end_dt - timedelta(days=clamped_days)
-
-    base_params = {
-        "pubStartDate": start_dt.strftime("%Y-%m-%dT%H:%M:%S.000Z"),
-        "pubEndDate": end_dt.strftime("%Y-%m-%dT%H:%M:%S.000Z"),
-        "resultsPerPage": results_per_page,
-    }
-    headers = {"User-Agent": user_agent, "Accept": "application/json"}
-    nvd_api_key = os.environ.get("NVD_API_KEY", "").strip()
-    if nvd_api_key:
-        headers["apiKey"] = nvd_api_key
-
-    def _fetch_nvd_page(start_index: int) -> Optional[Dict[str, Any]]:
-        page_params = dict(base_params)
-        page_params["startIndex"] = start_index
-        resp = safe_requests_get(
-            api_url,
-            headers=headers,
-            params=page_params,
-            timeout=timeout,
-            max_redirects=max_redirects,
+                resp.close()
+            except Exception:
+                pass
+        _log_zero_yield(
+            feed_name, source_type, http_status=http_status, byte_len=0,
+            parsed_count=0, filtered_count=0, reason="non_200_http_status",
         )
-        if resp is None or getattr(resp, "status_code", None) != 200:
-            return None
-        raw_bytes = _read_bounded_bytes(resp, max_json_bytes)
-        if not raw_bytes:
-            return None
-        try:
-            data = json.loads(raw_bytes.decode("utf-8", errors="replace"))
-            return data if isinstance(data, dict) else None
-        except Exception:
-            return None
-
-    first_payload = _fetch_nvd_page(0)
-    if not first_payload:
-        return []
-
-    first_vulns = (
-        first_payload.get("vulnerabilities")
-        if isinstance(first_payload.get("vulnerabilities"), list)
-        else []
-    )
-    total_results = int(first_payload.get("totalResults") or len(first_vulns))
-
-    # NVD returns CVEs oldest-first; fetch tail pages backwards so newest CVEs are scanned first
-    all_vulns: List[Dict[str, Any]] = []
-    if total_results > results_per_page and total_results > len(first_vulns):
-        tail_starts: List[int] = []
-        cur_start = max(results_per_page, total_results - results_per_page)
-        while len(tail_starts) < max_pages and cur_start >= results_per_page:
-            tail_starts.append(cur_start)
-            if cur_start == results_per_page:
-                break
-            cur_start = max(results_per_page, cur_start - results_per_page)
-        for s_idx in tail_starts:
-            tail_payload = _fetch_nvd_page(s_idx)
-            if tail_payload and isinstance(tail_payload.get("vulnerabilities"), list):
-                all_vulns.extend(tail_payload["vulnerabilities"])
-    all_vulns.extend(first_vulns)
-
-    if not all_vulns:
-        return []
-
-    seen_cves = set()
-    scored_candidates: List[Tuple[int, float, str, Dict[str, Any]]] = []
-    for item in all_vulns:
-        cve = item.get("cve") if isinstance(item, dict) else None
-        if not isinstance(cve, dict):
-            continue
-        cve_id = str(cve.get("id", "")).strip()
-        if not cve_id or cve_id in seen_cves:
-            continue
-        seen_cves.add(cve_id)
-
-        metrics = cve.get("metrics") if isinstance(cve.get("metrics"), dict) else {}
-        score, severity = _extract_nvd_cvss(metrics)
-        if score < min_cvss:
-            continue
-
-        descriptions = cve.get("descriptions") if isinstance(cve.get("descriptions"), list) else []
-        en_desc = ""
-        for d in descriptions:
-            if isinstance(d, dict) and d.get("lang") == "en" and d.get("value"):
-                en_desc = str(d["value"]).strip()
-                break
-        if not en_desc and descriptions and isinstance(descriptions[0], dict):
-            en_desc = str(descriptions[0].get("value", "")).strip()
-
-        products = _extract_nvd_products(cve)
-        ref_urls = [
-            str(r.get("url", "")).strip()
-            for r in (cve.get("references") or [])
-            if isinstance(r, dict) and r.get("url")
-        ]
-        if not _should_keep_advisory(
-            id_text=cve_id,
-            title_or_summary="",
-            desc=en_desc,
-            product_labels=products,
-            ref_urls=ref_urls[:5],
-            compiled_filter=compiled_filter,
-        ):
-            continue
-
-        pub_raw = str(cve.get("published", "")).strip()
-        pub_clean = _parse_date_clean(pub_raw)
-        short_desc = en_desc[:140].rstrip() + ("..." if len(en_desc) > 140 else "")
-        sev_label = severity or ("CRITICAL" if score >= 9.0 else "HIGH")
-        products_str = ", ".join(products) if products else "Not specified in CPE metadata"
-        refs_str = ", ".join(ref_urls[:3])
-
-        pre_scraped = (
-            f"CVE ID: {cve_id}\n"
-            f"CVSS Score: {score:.1f} ({sev_label})\n"
-            f"Published: {pub_clean}\n"
-            f"Affected Products: {products_str}\n"
-            f"Description: {en_desc}"
-        )
-        if refs_str:
-            pre_scraped += f"\nReferences: {refs_str}"
-
-        cand = {
-            "title": f"{cve_id} (CVSS {score:.1f} {sev_label}): {short_desc}",
-            "link": f"{detail_base}{cve_id}",
-            "pub_date": pub_raw or pub_clean,
-            "pub_date_clean": pub_clean,
-            "description": en_desc[:1500],
-            "source_type": source_type,
-            "source_name": source_name,
-            "pre_scraped_text": pre_scraped[:4000],
-        }
-        is_preferred = 1 if score >= preferred_cvss else 0
-        scored_candidates.append((is_preferred, score, pub_clean, cand))
-
-    scored_candidates.sort(key=lambda row: (row[0], row[1], row[2]), reverse=True)
-    return [row[3] for row in scored_candidates[: max(0, int(max_items))]]
-
-
-# ==============================================================================
-# HARVESTER 2: MITRE ATLAS CASE STUDIES
-# ==============================================================================
-
-def fetch_mitre_atlas_cases(max_items: int = 15) -> List[Dict[str, Any]]:
-    """
-    Fetches official MITRE ATLAS case studies YAML/JSON without PyYAML
-    and returns candidate dicts with source_type="mitre_atlas".
-    """
-    cfg = _load_config()
-    timeout, max_redirects, _, max_bytes, user_agent = _get_http_settings(cfg)
-    atlas_cfg = cfg.get("mitre_atlas", {}) if isinstance(cfg.get("mitre_atlas"), dict) else {}
-
-    primary_url = str(
-        atlas_cfg.get(
-            "url",
-            "https://raw.githubusercontent.com/mitre-atlas/atlas-data/main/dist/ATLAS-latest.yaml",
-        )
-    )
-    fallback_urls = [str(u) for u in (atlas_cfg.get("fallback_urls") or []) if u]
-    study_base = str(atlas_cfg.get("study_base_url", "https://atlas.mitre.org/studies/"))
-    source_type = str(atlas_cfg.get("source_type", "mitre_atlas"))
-    source_name = str(atlas_cfg.get("source_name", "MITRE ATLAS"))
-
-    def _is_pointer_target(text: str) -> bool:
-        stripped = text.strip()
-        if not stripped or "\n" in stripped or len(stripped) > 260:
-            return False
-        if any(ch.isspace() for ch in stripped) or ":" in stripped:
-            return False
-        if stripped[0] in ("{", "[", "-", "#"):
-            return False
-        return stripped.lower().endswith((".yaml", ".yml", ".json"))
-
-    headers = {"User-Agent": user_agent}
-    parsed_data: Any = None
-    for candidate_url in [primary_url] + fallback_urls:
-        cur_url = candidate_url
-        decoded_text = ""
-        for _ in range(3):
-            resp = safe_requests_get(
-                cur_url, headers=headers, timeout=timeout, max_redirects=max_redirects
-            )
-            if resp is None or getattr(resp, "status_code", None) != 200:
-                decoded_text = ""
-                break
-            raw_bytes = _read_bounded_bytes(resp, max_bytes)
-            if not raw_bytes:
-                decoded_text = ""
-                break
-            decoded_text = raw_bytes.decode("utf-8", errors="replace")
-            if _is_pointer_target(decoded_text):
-                cur_url = urllib.parse.urljoin(cur_url, decoded_text.strip())
-                continue
-            break
-        if not decoded_text or _is_pointer_target(decoded_text):
-            continue
-        parsed_data = _parse_simple_yaml(decoded_text)
-        if parsed_data:
-            break
-
-    if isinstance(parsed_data, dict):
-        for key in ("case-studies", "case_studies", "cases", "data"):
-            val = parsed_data.get(key)
-            if isinstance(val, list):
-                parsed_data = val
-                break
-            if isinstance(val, dict):
-                unwrapped: List[Dict[str, Any]] = []
-                for cs_key, cs_val in val.items():
-                    if isinstance(cs_val, dict):
-                        item = dict(cs_val)
-                        item.setdefault("id", str(cs_key))
-                        unwrapped.append(item)
-                parsed_data = unwrapped
-                break
-
-    if not isinstance(parsed_data, list):
-        return []
-
-    sortable: List[Tuple[str, str, Dict[str, Any]]] = []
-    for entry in parsed_data:
-        if not isinstance(entry, dict):
-            continue
-        case_id = str(entry.get("id", "")).strip()
-        name = str(entry.get("name") or entry.get("title") or "").strip()
-        summary = str(entry.get("summary") or entry.get("description") or "").strip()
-        if not name and not summary:
-            continue
-
-        raw_date = str(entry.get("incident-date") or entry.get("date") or "").strip()
-        pub_clean = _parse_date_clean(raw_date)
-        target = str(entry.get("target", "")).strip()
-        actor = str(entry.get("actor", "")).strip()
-        reporter = str(entry.get("reporter", "")).strip()
-        case_type = str(entry.get("case-study-type", "")).strip()
-
-        proc_lines: List[str] = []
-        for step in entry.get("procedure") or []:
-            if isinstance(step, dict):
-                tactic = str(step.get("tactic", "")).strip()
-                tech = str(step.get("technique", "")).strip()
-                desc = str(step.get("description", "")).strip()
-                label = " / ".join(p for p in (tactic, tech) if p)
-                if label or desc:
-                    proc_lines.append(f"- {label}: {desc}".strip(": "))
-
-        ref_urls: List[str] = []
-        for ref in entry.get("references") or []:
-            if isinstance(ref, dict) and ref.get("url"):
-                ref_urls.append(str(ref["url"]).strip())
-            elif isinstance(ref, str) and ref.startswith("http"):
-                ref_urls.append(ref.strip())
-
-        link = f"{study_base}{case_id}" if case_id else (ref_urls[0] if ref_urls else primary_url)
-        title = f"[MITRE ATLAS {case_id}] {name}".strip() if case_id else f"[MITRE ATLAS] {name}".strip()
-
-        details_parts = [
-            f"MITRE ATLAS Case Study: {case_id or name}",
-            f"Title: {name}",
-            f"Incident Date: {pub_clean}",
-        ]
-        if case_type:
-            details_parts.append(f"Case Type: {case_type}")
-        if target:
-            details_parts.append(f"Target: {target}")
-        if actor:
-            details_parts.append(f"Actor: {actor}")
-        if reporter:
-            details_parts.append(f"Reporter: {reporter}")
-        if summary:
-            details_parts.append(f"Summary: {summary}")
-        if proc_lines:
-            details_parts.append("Procedure:\n" + "\n".join(proc_lines[:8]))
-        if ref_urls:
-            details_parts.append("References: " + ", ".join(ref_urls[:3]))
-
-        cand = {
-            "title": title,
-            "link": link,
-            "pub_date": raw_date or pub_clean,
-            "pub_date_clean": pub_clean,
-            "description": (summary or name)[:1500],
-            "source_type": source_type,
-            "source_name": source_name,
-            "pre_scraped_text": "\n".join(details_parts)[:4000],
-        }
-        sortable.append((pub_clean, case_id, cand))
-
-    sortable.sort(key=lambda row: (row[0], row[1]), reverse=True)
-    return [row[2] for row in sortable[: max(0, int(max_items))]]
-
-
-# ==============================================================================
-# HARVESTER 3: OH MY AI FEED
-# ==============================================================================
-
-def _is_excluded_ohmyai_entry(
-    item: Dict[str, Any], exclude_paths: Set[str], exclude_titles: List[str]
-) -> bool:
-    """Returns True if an Oh My AI feed item is a generic archive/index page."""
-    link = str(item.get("link") or "").strip()
-    if link:
-        parsed_path = (urllib.parse.urlparse(link).path or "/").strip().rstrip("/").lower() or "/"
-        if parsed_path in exclude_paths:
-            return True
-    title_clean = str(item.get("title") or "").strip()
-    if title_clean:
-        for phrase in exclude_titles:
-            cleaned_phrase = phrase.strip()
-            if not cleaned_phrase:
-                continue
-            header_pat = rf"^{re.escape(cleaned_phrase)}(?:\s*[·•|\-–—:]|$)"
-            if re.match(header_pat, title_clean, re.IGNORECASE):
-                return True
-    return False
-
-
-def fetch_ohmyai_feed(max_items: int = 15) -> List[Dict[str, Any]]:
-    """
-    Fetches https://ohmyai.ai/feed.xml with SSRF protection, 1MB cap, XXE guard,
-    UTF-8/mojibake cleanup, and generic archive/index page filtering.
-    """
-    cfg = _load_config()
-    timeout, max_redirects, max_xml_bytes, _, user_agent = _get_http_settings(cfg)
-    ohmyai_cfg = cfg.get("ohmyai_feed", {}) if isinstance(cfg.get("ohmyai_feed"), dict) else {}
-
-    feed_url = str(ohmyai_cfg.get("url", "https://ohmyai.ai/feed.xml"))
-    source_type = str(ohmyai_cfg.get("source_type", "ohmyai_feed"))
-    source_name = str(ohmyai_cfg.get("source_name", "Oh My AI"))
-    exclude_paths = {
-        p.rstrip("/").lower() or "/"
-        for p in _cfg_list(ohmyai_cfg, "exclude_url_paths", _DEFAULT_OHMYAI_EXCLUDE_PATHS)
-    }
-    exclude_titles = [
-        t.lower()
-        for t in _cfg_list(ohmyai_cfg, "exclude_title_substrings", _DEFAULT_OHMYAI_EXCLUDE_TITLES)
-    ]
-
-    headers = {
-        "User-Agent": user_agent,
-        "Accept": "application/rss+xml, application/atom+xml, application/xml, text/xml",
-    }
-    resp = safe_requests_get(feed_url, headers=headers, timeout=timeout, max_redirects=max_redirects)
-    if resp is None or getattr(resp, "status_code", None) != 200:
         return []
 
     xml_bytes = _read_bounded_bytes(resp, max_xml_bytes)
-    if not xml_bytes:
+    if xml_bytes is None:
+        _log_zero_yield(
+            feed_name, source_type, http_status=http_status, byte_len=max_xml_bytes + 1,
+            parsed_count=0, filtered_count=0, reason="exceeded_max_xml_bytes",
+        )
+        return []
+    byte_len = len(xml_bytes)
+    if byte_len == 0:
+        _log_zero_yield(
+            feed_name, source_type, http_status=http_status, byte_len=0,
+            parsed_count=0, filtered_count=0, reason="empty_body",
+        )
         return []
 
-    items = _parse_feed_xml(
-        xml_bytes, source_type=source_type, source_name=source_name, max_xml_bytes=max_xml_bytes
+    parsed_items = _parse_feed_xml(
+        xml_bytes, source_type=source_type, source_name=feed_name, max_xml_bytes=max_xml_bytes
     )
+    parsed_count = len(parsed_items)
+    if parsed_count == 0:
+        _log_zero_yield(
+            feed_name, source_type, http_status=http_status, byte_len=byte_len,
+            parsed_count=0, filtered_count=0, reason="xml_parse_empty_or_blocked",
+        )
+        return []
+
+    ai_pattern = _compile_keyword_pattern(effective_ai_kw) if require_ai else None
+    incident_pattern = _compile_keyword_pattern(incident_keywords) if require_incident else None
+    status_inc_pattern = _compile_keyword_pattern(status_incident_kw) if require_outage else None
+    status_exc_pattern = _compile_keyword_pattern(status_exclude_kw) if require_outage else None
+    status_ovr_pattern = _compile_keyword_pattern(status_override_kw) if require_outage else None
+
     kept: List[Dict[str, Any]] = []
-    for item in items:
-        if _is_excluded_ohmyai_entry(item, exclude_paths, exclude_titles):
-            continue
-        desc = str(item.get("description") or "").strip()
-        if len(desc) >= 40 and not item.get("pre_scraped_text"):
+    filtered_stale = 0
+    filtered_ai = 0
+    filtered_incident = 0
+    filtered_outage = 0
+
+    for item in parsed_items:
+        if cutoff_dt is not None:
+            pub_dt = _parse_datetime_utc(str(item.get("pub_date", "")))
+            if pub_dt is not None and pub_dt < cutoff_dt:
+                filtered_stale += 1
+                continue
+
+        combined = f"{item['title']} {item['description']}"
+        if require_ai:
+            if not (ai_pattern and ai_pattern.search(combined)):
+                filtered_ai += 1
+                continue
+
+        if require_incident:
+            if not (incident_pattern and incident_pattern.search(combined)):
+                filtered_incident += 1
+                continue
+
+        if require_outage:
+            is_excluded = bool(status_exc_pattern and status_exc_pattern.search(combined))
+            has_override = bool(status_ovr_pattern and status_ovr_pattern.search(combined))
+            if is_excluded and not has_override:
+                filtered_outage += 1
+                continue
+            if not (status_inc_pattern and status_inc_pattern.search(combined)):
+                filtered_outage += 1
+                continue
             item["pre_scraped_text"] = (
-                f"Source: {source_name}\n"
-                f"Title: {item['title']}\n"
+                f"Vendor Status Source: {feed_name}\n"
+                f"Incident Title: {item['title']}\n"
                 f"Published: {item['pub_date_clean']}\n"
-                f"Summary: {desc}"
+                f"Status Details: {item['description']}"
             )[:4000]
+
         kept.append(item)
-    return kept[: max(0, int(max_items))]
+
+    if not kept:
+        filtered_total = filtered_stale + filtered_ai + filtered_incident + filtered_outage
+        _log_zero_yield(
+            feed_name,
+            source_type,
+            http_status=http_status,
+            byte_len=byte_len,
+            parsed_count=parsed_count,
+            filtered_count=filtered_total,
+            reason=(
+                f"all_filtered(stale={filtered_stale},ai={filtered_ai},"
+                f"incident={filtered_incident},outage={filtered_outage})"
+            ),
+        )
+
+    return kept
 
 
-# ==============================================================================
-# HARVESTER 4: CURATED SECURITY RSS & VENDOR STATUS FEEDS
-# ==============================================================================
-
-def fetch_security_rss_feeds(max_items: int = 20) -> List[Dict[str, Any]]:
+def fetch_configured_rss_feeds(
+    source_type_filter: Optional[str] = None,
+    max_items: int = 15,
+    days_back: int = 14,
+) -> List[Dict[str, Any]]:
     """
-    Fetches curated security RSS feeds (pre-filtered for AI relevance) and official
-    AI vendor status feeds (filtered for outages/degraded/elevated error incidents).
+    Unified safe RSS/Atom feed harvester driven entirely by config/additional_sources.json.
+    Optionally scopes to a single source_type and round-robin interleaves results across feeds.
     """
     cfg = _load_config()
-    timeout, max_redirects, max_xml_bytes, _, user_agent = _get_http_settings(cfg)
-    ai_keywords = cfg.get("ai_keywords") or _DEFAULT_AI_KEYWORDS
-    feeds = cfg.get("security_rss_feeds") or []
+    timeout, max_redirects, max_xml_bytes, user_agent = _get_http_settings(cfg)
+    ai_keywords = _cfg_str_list(cfg, "ai_keywords")
+    incident_keywords = _cfg_str_list(cfg, "incident_keywords")
     status_cfg = (
         cfg.get("vendor_status_filter", {})
         if isinstance(cfg.get("vendor_status_filter"), dict)
         else {}
     )
-    incident_kw = status_cfg.get(
-        "incident_keywords",
-        [
-            "outage",
-            "degraded",
-            "elevated error",
-            "elevated errors",
-            "disruption",
-            "unavailable",
-            "downtime",
-            "incident",
-            "partial",
-            "major",
-            "interruption",
-            "timeout",
-            "latency",
-            "investigating",
-            "identified",
-        ],
-    )
-    exclude_kw = status_cfg.get(
-        "exclude_keywords", ["scheduled maintenance", "planned maintenance", "routine maintenance"]
-    )
+    status_incident_kw = _cfg_str_list(status_cfg, "incident_keywords")
+    status_exclude_kw = _cfg_str_list(status_cfg, "exclude_keywords")
+    status_override_kw = _cfg_str_list(status_cfg, "override_exclude_keywords")
+
+    raw_feeds = cfg.get("feeds")
+    feeds = raw_feeds if isinstance(raw_feeds, list) else []
 
     headers = {
         "User-Agent": user_agent,
         "Accept": "application/rss+xml, application/atom+xml, application/xml, text/xml",
     }
+    cutoff_dt: Optional[datetime] = (
+        datetime.now(timezone.utc) - timedelta(days=int(days_back))
+        if days_back and int(days_back) > 0
+        else None
+    )
 
     per_feed_results: List[List[Dict[str, Any]]] = []
     for feed in feeds:
         if not isinstance(feed, dict) or not feed.get("url"):
             continue
-        feed_url = str(feed["url"]).strip()
-        feed_name = str(feed.get("name", feed_url))
-        source_type = str(feed.get("source_type", "security_rss"))
-        require_ai = bool(feed.get("require_ai_filter", source_type == "security_rss"))
-        require_outage = bool(feed.get("require_outage_filter", source_type == "vendor_status"))
-
+        feed_source_type = str(feed.get("source_type", "tech_news_rss"))
+        if source_type_filter and feed_source_type != source_type_filter:
+            continue
+        feed_name = str(feed.get("name", feed.get("url")))
         try:
-            resp = safe_requests_get(
-                feed_url, headers=headers, timeout=timeout, max_redirects=max_redirects
+            kept = _fetch_single_rss_feed(
+                feed,
+                headers=headers,
+                timeout=timeout,
+                max_redirects=max_redirects,
+                max_xml_bytes=max_xml_bytes,
+                ai_keywords=ai_keywords,
+                incident_keywords=incident_keywords,
+                status_incident_kw=status_incident_kw,
+                status_exclude_kw=status_exclude_kw,
+                status_override_kw=status_override_kw,
+                cutoff_dt=cutoff_dt,
             )
-            if resp is None or getattr(resp, "status_code", None) != 200:
-                continue
-            xml_bytes = _read_bounded_bytes(resp, max_xml_bytes)
-            if not xml_bytes:
-                continue
-
-            parsed_items = _parse_feed_xml(
-                xml_bytes, source_type=source_type, source_name=feed_name, max_xml_bytes=max_xml_bytes
-            )
-            kept: List[Dict[str, Any]] = []
-            for item in parsed_items:
-                combined = f"{item['title']} {item['description']}"
-                if require_ai and not _matches_keywords(combined, ai_keywords):
-                    continue
-                if require_outage:
-                    if _matches_keywords(combined, exclude_kw) and not _matches_keywords(
-                        combined, ["outage", "degraded", "disruption", "unavailable"]
-                    ):
-                        continue
-                    if not _matches_keywords(combined, incident_kw):
-                        continue
-                    item["pre_scraped_text"] = (
-                        f"Vendor Status Source: {feed_name}\n"
-                        f"Incident Title: {item['title']}\n"
-                        f"Published: {item['pub_date_clean']}\n"
-                        f"Status Details: {item['description']}"
-                    )[:4000]
-                kept.append(item)
-
             if kept:
                 per_feed_results.append(kept)
         except Exception as exc:
-            print(f"  [WARN] Security/status feed '{feed_name}' failed: {exc}")
+            print(f"  [WARN] Feed '{feed_name}' ({feed_source_type}) isolated failure: {exc}")
 
-    # Round-robin fair interleaving across feeds with URL/title deduplication
     limit = max(0, int(max_items))
     selected: List[Dict[str, Any]] = []
     seen_urls = set()
@@ -1956,166 +772,36 @@ def fetch_security_rss_feeds(max_items: int = 20) -> List[Dict[str, Any]]:
     return selected
 
 
-# ==============================================================================
-# HARVESTER 5: GITHUB SECURITY ADVISORIES (AI / LLM / AGENT / MCP)
-# ==============================================================================
-
-def fetch_github_ai_advisories(max_items: int = 15, days_back: int = 14) -> List[Dict[str, Any]]:
-    """
-    Queries GitHub Security Advisories API for critical/high severity advisories
-    matching AI/LLM/agent/MCP framework keywords.
-    """
-    cfg = _load_config()
-    timeout, max_redirects, _, max_json_bytes, user_agent = _get_http_settings(cfg)
-    gh_cfg = (
-        cfg.get("github_advisories", {}) if isinstance(cfg.get("github_advisories"), dict) else {}
-    )
-    ai_keywords = cfg.get("ai_keywords") or _DEFAULT_AI_KEYWORDS
-
-    api_url = str(gh_cfg.get("api_url", "https://api.github.com/advisories"))
-    source_type = str(gh_cfg.get("source_type", "github_advisories"))
-    source_name = str(gh_cfg.get("source_name", "GitHub Security Advisories"))
-    severities = [str(s).lower() for s in (gh_cfg.get("severities") or ["critical", "high"])]
-    per_page = int(gh_cfg.get("per_page", 50))
-    compiled_filter = _compile_advisory_filter(
-        cfg, gh_cfg, ai_keywords, _DEFAULT_EXCLUDE_CPE_PRODUCTS
-    )
-
-    headers = {
-        "User-Agent": user_agent,
-        "Accept": "application/vnd.github+json",
-        "X-GitHub-Api-Version": "2022-11-28",
-    }
-    gh_token = os.environ.get("GITHUB_TOKEN", "").strip()
-    if gh_token:
-        headers["Authorization"] = f"Bearer {gh_token}"
-
-    cutoff_dt = datetime.now(timezone.utc) - timedelta(days=max(1, int(days_back)))
-    seen_ids = set()
-    ranked: List[Tuple[int, str, Dict[str, Any]]] = []
-
-    for sev in severities:
-        params = {"severity": sev, "per_page": per_page}
-        resp = safe_requests_get(
-            api_url, headers=headers, params=params, timeout=timeout, max_redirects=max_redirects
-        )
-        if resp is None or getattr(resp, "status_code", None) != 200:
-            continue
-        raw_bytes = _read_bounded_bytes(resp, max_json_bytes)
-        if not raw_bytes:
-            continue
-
-        try:
-            advisories = json.loads(raw_bytes.decode("utf-8", errors="replace"))
-        except Exception:
-            continue
-        if not isinstance(advisories, list):
-            continue
-
-        for adv in advisories:
-            if not isinstance(adv, dict):
-                continue
-            ghsa_id = str(adv.get("ghsa_id", "")).strip()
-            html_url = str(adv.get("html_url") or adv.get("url") or "").strip()
-            dedup_key = ghsa_id or html_url
-            if not dedup_key or dedup_key in seen_ids or not html_url:
-                continue
-
-            pub_raw = str(adv.get("published_at") or adv.get("updated_at") or "").strip()
-            pub_dt = _parse_datetime_utc(pub_raw)
-            if pub_dt is not None and pub_dt < cutoff_dt:
-                continue
-
-            cve_id = str(adv.get("cve_id") or "").strip()
-            if not cve_id:
-                for ident in adv.get("identifiers") or []:
-                    if isinstance(ident, dict) and ident.get("type") == "CVE" and ident.get("value"):
-                        cve_id = str(ident["value"]).strip()
-                        break
-
-            summary = str(adv.get("summary") or "").strip()
-            desc = str(adv.get("description") or "").strip()
-            adv_sev = str(adv.get("severity") or sev).upper()
-
-            pkg_labels: List[str] = []
-            for vuln in adv.get("vulnerabilities") or []:
-                if isinstance(vuln, dict) and isinstance(vuln.get("package"), dict):
-                    eco = str(vuln["package"].get("ecosystem", "")).strip()
-                    pkg = str(vuln["package"].get("name", "")).strip()
-                    if pkg:
-                        pkg_labels.append(f"{eco}:{pkg}".strip(":"))
-
-            if not _should_keep_advisory(
-                id_text=f"{ghsa_id} {cve_id}".strip(),
-                title_or_summary=summary,
-                desc=desc,
-                product_labels=pkg_labels,
-                ref_urls=[],
-                compiled_filter=compiled_filter,
-            ):
-                continue
-
-            seen_ids.add(dedup_key)
-            pub_clean = _parse_date_clean(pub_raw)
-            cvss_obj = adv.get("cvss") if isinstance(adv.get("cvss"), dict) else {}
-            cvss_score = cvss_obj.get("score")
-            cvss_str = f"CVSS {cvss_score}" if cvss_score is not None else adv_sev
-            id_tag = f"{ghsa_id}/{cve_id}" if cve_id else ghsa_id
-            pkgs_str = ", ".join(pkg_labels[:8]) if pkg_labels else "Not specified"
-
-            pre_scraped = (
-                f"GHSA ID: {ghsa_id}\n"
-                f"CVE ID: {cve_id or 'N/A'}\n"
-                f"Severity: {adv_sev} ({cvss_str})\n"
-                f"Published: {pub_clean}\n"
-                f"Affected Packages: {pkgs_str}\n"
-                f"Summary: {summary}\n"
-                f"Description: {desc}"
-            )
-            title_core = summary or desc[:120] or ghsa_id
-            cand = {
-                "title": f"[{id_tag}] ({adv_sev}): {title_core}",
-                "link": html_url,
-                "pub_date": pub_raw or pub_clean,
-                "pub_date_clean": pub_clean,
-                "description": (desc or summary)[:1500],
-                "source_type": source_type,
-                "source_name": source_name,
-                "pre_scraped_text": pre_scraped[:4000],
-            }
-            sev_rank = 1 if adv_sev == "CRITICAL" else 0
-            ranked.append((sev_rank, pub_clean, cand))
-
-    ranked.sort(key=lambda row: (row[0], row[1]), reverse=True)
-    return [row[2] for row in ranked[: max(0, int(max_items))]]
-
-
-# ==============================================================================
-# UNIFIED AGGREGATOR WITH PER-SOURCE ISOLATION & DEDUPLICATION
-# ==============================================================================
-
 def fetch_all_additional_sources(
     max_per_source: int = 15, days_back: int = 14
 ) -> List[Dict[str, Any]]:
     """
-    Runs all 5 additional incident harvesters with per-source exception isolation
-    and deduplicates candidates by normalized URL and lowercased title.
+    Runs all configured Option B RSS/Atom source groups with per-group & per-feed
+    exception isolation and deduplicates candidates by normalized URL and lowercased title.
     """
-    harvesters = [
-        ("NIST NVD AI CVEs", lambda: fetch_nist_nvd_ai_cves(max_items=max_per_source, days_back=days_back)),
-        ("MITRE ATLAS Case Studies", lambda: fetch_mitre_atlas_cases(max_items=max_per_source)),
-        ("Oh My AI Feed", lambda: fetch_ohmyai_feed(max_items=max_per_source)),
-        ("Security RSS & Vendor Status", lambda: fetch_security_rss_feeds(max_items=max_per_source)),
-        ("GitHub AI Advisories", lambda: fetch_github_ai_advisories(max_items=max_per_source, days_back=days_back)),
-    ]
+    cfg = _load_config()
+    raw_feeds = cfg.get("feeds")
+    feeds = raw_feeds if isinstance(raw_feeds, list) else []
+
+    # Preserve configured source_type ordering without hardcoding feed lists
+    source_types: List[str] = []
+    for feed in feeds:
+        if isinstance(feed, dict) and feed.get("url"):
+            st = str(feed.get("source_type", "tech_news_rss"))
+            if st not in source_types:
+                source_types.append(st)
 
     all_candidates: List[Dict[str, Any]] = []
     seen_urls = set()
     seen_titles = set()
 
-    for label, fn in harvesters:
+    for source_type in source_types:
         try:
-            items = fn() or []
+            items = fetch_configured_rss_feeds(
+                source_type_filter=source_type,
+                max_items=max_per_source,
+                days_back=days_back,
+            ) or []
             added = 0
             for cand in items:
                 if not isinstance(cand, dict):
@@ -2133,8 +819,8 @@ def fetch_all_additional_sources(
                 seen_titles.add(norm_title)
                 all_candidates.append(cand)
                 added += 1
-            print(f"  [ADDITIONAL SOURCE] {label}: collected {added} unique candidate(s).")
+            print(f"  [ADDITIONAL SOURCE] {source_type}: collected {added} unique candidate(s).")
         except Exception as exc:
-            print(f"  [WARN] Additional source '{label}' isolated failure: {exc}")
+            print(f"  [WARN] Additional source group '{source_type}' isolated failure: {exc}")
 
     return all_candidates

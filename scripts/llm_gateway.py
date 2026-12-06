@@ -199,7 +199,12 @@ def record_model_failure(model_name: str, err_str: str, exhausted_retries: bool 
                 CONSECUTIVE_SUCCESS_COUNT = 0
         elif is_transient_server_error(err_str):
             stats["err_5xx"] += 1
-            breaker["consecutive_5xx"] += 1
+            if breaker.get("reason") == "503_504_overload" and 0.0 < existing_open_until <= now:
+                breaker["consecutive_5xx"] = 1
+                breaker["open_until"] = 0.0
+                breaker["reason"] = ""
+            else:
+                breaker["consecutive_5xx"] += 1
             if breaker["consecutive_5xx"] >= 2 and existing_open_until <= now:
                 breaker["trips"] += 1
                 trips = breaker["trips"]
@@ -429,7 +434,6 @@ def generate_json_with_fallback(
     factory = client_factory or get_thread_genai_client
 
     for pass_idx in range(2):
-        attempted_any = False
         for model_name in ordered_models:
             is_open, remaining = is_model_circuit_open(model_name, count_skip=True)
             if is_open:
@@ -437,7 +441,6 @@ def generate_json_with_fallback(
                     last_error = f"{model_name}: circuit open ({remaining:.0f}s remaining)"
                 continue
 
-            attempted_any = True
             for attempt in range(3):
                 if attempt > 0:
                     still_open, rem_retry = is_model_circuit_open(model_name, count_skip=False)
@@ -514,10 +517,19 @@ def generate_json_with_fallback(
                         time.sleep(sleep_sec)
                         record_model_failure(model_name, err_str, exhausted_retries=(attempt == 2))
                         continue
+                    if is_transient_server_error(err_str) and attempt == 0:
+                        sleep_sec = 0.8 + random.uniform(0.2, 0.7)
+                        if deadline_monotonic is None or (time.monotonic() + sleep_sec) < deadline_monotonic:
+                            time.sleep(sleep_sec)
+                            continue
                     record_model_failure(model_name, err_str, exhausted_retries=True)
                     break
 
-        if pass_idx == 0 and not attempted_any and allow_all_open_wait:
+        if (
+            pass_idx == 0
+            and allow_all_open_wait
+            and all(is_model_circuit_open(m, count_skip=False)[0] for m in ordered_models)
+        ):
             wait_sec = get_soonest_recoverable_wait(
                 ordered_models,
                 max_wait_sec=65.0,
