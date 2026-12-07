@@ -30,9 +30,14 @@ from scripts.dedup_engine import (
     ensure_unique_incident_ids,
     load_embeddings_cache,
     save_embeddings_cache,
+    compute_embedding_mean,
+    center_and_normalize_vector,
     DEFAULT_EMBEDDING_DIM,
     DEFAULT_EMBEDDING_MODEL,
     MAX_EXISTING_EMBED_BACKFILL_PER_RUN,
+    MIN_CENTERING_CORPUS_SIZE,
+    DECIDER_SAME_INCIDENT_THRESHOLD,
+    MIN_MERGE_CONFIDENCE,
     DEDUP_DECIDER_QUESTIONS,
     PREFERRED_MODELS_DEDUP,
 )
@@ -1790,6 +1795,127 @@ class TestSemanticEmbeddingCacheAndHybridScoring(unittest.TestCase):
         matched_rec = next(r for r in result if r["incident_id"] == seen_ids[3])
         self.assertIn("https://news.example.com/polaris-update", matched_rec["source_urls"])
 
+    def test_mean_centering_suppresses_narrow_cone_domain_bias_and_keeps_raw_cache(self):
+        # --- ARRANGE ---
+        # Build N >= MIN_CENTERING_CORPUS_SIZE embeddings sharing a strong domain cone component (~0.90)
+        # so raw cosine between unrelated pairs is ~0.81 (above 0.55 * 0.81 = 0.445 > 0.28 trigger),
+        # while centered cosine drops near <= 0.0 for unrelated records and stays high (~0.85+) for the true duplicate.
+        import math
+
+        def _cone_vec(resid_idx: int, dup_weight: float = 0.0) -> list:
+            raw = [0.0] * DEFAULT_EMBEDDING_DIM
+            raw[0] = 0.90  # Strong shared domain cone axis (mu-like)
+            if dup_weight > 0.0:
+                raw[250] = 0.44
+                raw[resid_idx] = dup_weight
+            else:
+                raw[resid_idx] = 0.44
+            norm = math.sqrt(sum(v * v for v in raw))
+            return [round(v / norm, 4) for v in raw]
+
+        existing = []
+        raw_vecs_by_id = {}
+        corpus_size = MIN_CENTERING_CORPUS_SIZE + 3  # 18 existing records
+        for i in range(corpus_size):
+            inc_id = f"INC-202611{i + 1:02d}-{i + 101:03d}"
+            existing.append(
+                {
+                    "incident_id": inc_id,
+                    "title": f"Distinct Unrelated Domain Report Alpha_{i}",
+                    "summary": f"Completely unique topic narrative zeta_{i} without word overlap.",
+                    "date": f"2026-11-{(i % 28) + 1:02d}",
+                    "affected_parties": [f"UniqueEntity_{i}"],
+                    "source_urls": [f"https://example.com/cone-{i}"],
+                }
+            )
+            # Item 0 is the duplicate target sharing residual direction dim 250; others point along orthogonal residuals 1..17
+            raw_vecs_by_id[inc_id] = _cone_vec(1 + (i % 17), dup_weight=0.10 if i == 0 else 0.0)
+
+        new_dup = [
+            {
+                "title": "Totally Different Vocabulary Incident Match",
+                "summary": "Unrelated lexical phrasing pointing to the exact same semantic residual.",
+                "date": "2026-12-07",
+                "affected_parties": ["DifferentOrg"],
+                "source_urls": ["https://example.com/new-cone-match"],
+            }
+        ]
+        new_raw_vec = _cone_vec(1, dup_weight=0.12)
+
+        def fake_embed(texts, api_key, **kwargs):
+            # 1st text is new_dup; remaining texts match existing uncached items newest-first
+            out = [list(new_raw_vec)]
+            for t in texts[1:]:
+                matched_vec = None
+                for i in range(corpus_size):
+                    if f"Alpha_{i}" in t:
+                        matched_vec = raw_vecs_by_id[existing[i]["incident_id"]]
+                        break
+                out.append(list(matched_vec or _cone_vec(2)))
+            return out
+
+        verified_ids = []
+
+        def fake_verify(cand, new_inc, **kwargs):
+            verified_ids.append(cand["incident_id"])
+            return (
+                cand["incident_id"] == existing[0]["incident_id"],
+                0.91 if cand["incident_id"] == existing[0]["incident_id"] else 0.02,
+                "Decider match=0.91 (phase=follow_up)",
+                {
+                    "evolution_type": "new_milestone",
+                    "milestone_phase": "follow_up",
+                    "summary_delta": "Matched via mean-centered semantic embedding.",
+                },
+            )
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            cache_path = os.path.join(tmpdir, "cone_cache.json")
+            with patch.object(llm_gateway, "is_semantic_embeddings_enabled", return_value=True), \
+                 patch.object(llm_gateway, "embed_texts_with_fallback", side_effect=fake_embed), \
+                 patch("scripts.dedup_engine.verify_candidate_pair_llm", side_effect=fake_verify):
+                result = consolidate_new_against_existing(
+                    new_dup,
+                    existing,
+                    api_key="test-key",
+                    time_budget_sec=60.0,
+                    embeddings_cache_path=cache_path,
+                )
+
+            # --- ASSERT ---
+            self.assertEqual(len(result), corpus_size, "Duplicate must merge via centered embedding signal.")
+            # Unrelated narrow-cone pairs must be suppressed below 0.28 so ONLY the true duplicate triggers verify!
+            self.assertEqual(
+                verified_ids,
+                [existing[0]["incident_id"]],
+                f"Mean-centering must filter unrelated narrow-cone candidates; verified={verified_ids}",
+            )
+            # Persisted cache MUST store raw (un-centered) vectors so cache stays corpus-independent
+            with open(cache_path, "r", encoding="utf-8") as f:
+                saved = json.load(f)
+            self.assertAlmostEqual(saved["entries"][existing[0]["incident_id"]]["vec"][0], raw_vecs_by_id[existing[0]["incident_id"]][0], places=3)
+
+    def test_compute_embedding_mean_and_centering_edge_cases(self):
+        self.assertEqual(compute_embedding_mean([], 4), (None, 0, 0.0))
+        self.assertEqual(compute_embedding_mean([None, [1.0, 2.0]], 4), (None, 0, 0.0))
+        self.assertEqual(compute_embedding_mean([[1.0, float("nan"), 0.0, 0.0]], 4), (None, 0, 0.0))
+
+        mean_vec, count, norm = compute_embedding_mean(
+            [[1.0, 0.0, 0.0, 0.0], None, [0.0, 1.0, 0.0, 0.0]],
+            4,
+        )
+        self.assertEqual(count, 2)
+        self.assertEqual(mean_vec, [0.5, 0.5, 0.0, 0.0])
+        self.assertAlmostEqual(norm, 0.70710678, places=5)
+
+        # Zero-norm when vec equals mean_vec must safely return None (no ZeroDivisionError)
+        self.assertIsNone(center_and_normalize_vector([0.5, 0.5, 0.0, 0.0], mean_vec))
+        self.assertIsNone(center_and_normalize_vector(None, mean_vec))
+        self.assertIsNone(center_and_normalize_vector([1.0, 0.0], mean_vec))
+
+        centered = center_and_normalize_vector([1.0, 0.0, 0.0, 0.0], mean_vec)
+        self.assertEqual(centered, [0.7071, -0.7071, 0.0, 0.0])
+
 
 class TestStage4PairwiseDecider(unittest.TestCase):
     """
@@ -1812,31 +1938,40 @@ class TestStage4PairwiseDecider(unittest.TestCase):
         self.assertEqual(DEDUP_DECIDER_QUESTIONS["evolution_type"]["type"], "choice")
         self.assertEqual(DEDUP_DECIDER_QUESTIONS["milestone_phase"]["type"], "choice")
         instr = DEDUP_DECIDER_QUESTIONS["is_same_incident"]["instructions"]
+        criteria = DEDUP_DECIDER_QUESTIONS["is_same_incident"]["criteria"]
         self.assertIn("Reporting Date vs Event Date", instr)
         self.assertIn("Evolving Media Attribution", instr)
         self.assertIn("Coordinated Campaigns", instr)
+        self.assertIn("true_description", criteria)
+        self.assertIn("false_description", criteria)
+        self.assertEqual(DECIDER_SAME_INCIDENT_THRESHOLD, 0.65)
+        self.assertEqual(MIN_MERGE_CONFIDENCE, 0.65)
+        serialized = json.dumps(DEDUP_DECIDER_QUESTIONS)
         for forbidden_brand in ("OpenAI", "Waymo", "Tesla", "Anthropic", "Doha", "MI6"):
-            self.assertNotIn(forbidden_brand, instr)
+            self.assertNotIn(forbidden_brand, serialized)
 
-    def test_decider_primary_path_threshold_boundary_071_vs_072_and_deterministic_delta(self):
+    def test_decider_primary_path_threshold_boundary_064_vs_065_and_deterministic_delta(self):
         inc1 = {
-            "title": "UK Spy Chief Warns of AI Threat at Doha Forum",
-            "summary": "Initial keynote report covering AI-enabled disinformation risks.",
+            "incident_id": "INC-20261205-001",
+            "title": "UK Intelligence Chief Warns of Autonomous AI Cyber Risks",
+            "summary": "Initial keynote report covering autonomous AI cyber risks.",
             "date": "2026-12-05",
             "affected_parties": ["UK Intelligence"],
+            "source_urls": ["https://example.com/intel-1"],
         }
         inc2 = {
-            "title": "MI6 Chief Warns of AI Disinformation at Doha Forum",
+            "title": "Agency Chief Warns of AI Disinformation Operations",
             "summary": "Follow-up dispatch confirms state-backed deepfake networks targeted elections. Additional commentary followed.",
             "date": "2026-12-06",
-            "affected_parties": ["MI6"],
+            "affected_parties": ["UK Intelligence"],
+            "source_urls": ["https://example.com/intel-2"],
         }
 
         gen_fallback_mock = MagicMock()
 
-        # Boundary 1: p_same = 0.71 -> False (strictly below 0.72)
+        # Boundary 1: p_same = 0.64 -> False (strictly below 0.65)
         answers_below = {
-            "is_same_incident": {"type": "noul", "noul": 0.71, "confidence": 0.71},
+            "is_same_incident": {"type": "noul", "noul": 0.64, "confidence": 0.64},
             "evolution_type": {"type": "choice", "choice": "new_milestone", "confidence": 0.88},
             "milestone_phase": {"type": "choice", "choice": "investigation", "confidence": 0.84},
         }
@@ -1852,8 +1987,8 @@ class TestStage4PairwiseDecider(unittest.TestCase):
             )
 
         self.assertFalse(is_same_low)
-        self.assertAlmostEqual(conf_low, 0.71, places=4)
-        self.assertEqual(reason_low, "Decider match=0.71 (phase=investigation)")
+        self.assertAlmostEqual(conf_low, 0.64, places=4)
+        self.assertEqual(reason_low, "Decider match=0.64 (phase=investigation)")
         self.assertEqual(milestone_low["evolution_type"], "new_milestone")
         self.assertEqual(milestone_low["milestone_phase"], "investigation")
         self.assertEqual(
@@ -1863,9 +1998,9 @@ class TestStage4PairwiseDecider(unittest.TestCase):
         gen_fallback_mock.assert_not_called()
         self.assertEqual(mock_decider.call_args.kwargs.get("deadline_monotonic"), 1234.5)
 
-        # Boundary 2: p_same = 0.72 -> True (at threshold >= 0.72)
+        # Boundary 2: p_same = 0.65 -> True (at threshold >= 0.65) AND actually merges end-to-end (no 0.70 hardcode block)
         answers_at = {
-            "is_same_incident": {"type": "noul", "noul": 0.72, "confidence": 0.72},
+            "is_same_incident": {"type": "noul", "noul": 0.65, "confidence": 0.65},
             "evolution_type": {"type": "choice", "choice": "redundant_copy", "confidence": 0.79},
             "milestone_phase": {"type": "choice", "choice": "legal_settlement", "confidence": 0.91},
         }
@@ -1879,12 +2014,17 @@ class TestStage4PairwiseDecider(unittest.TestCase):
             is_same_hi, conf_hi, reason_hi, milestone_hi = verify_candidate_pair_llm(
                 inc1, inc2, api_key="test-key"
             )
+            consolidated = consolidate_new_against_existing(
+                [dict(inc2)], [dict(inc1)], api_key="test-key", time_budget_sec=2.0
+            )
 
         self.assertTrue(is_same_hi)
-        self.assertAlmostEqual(conf_hi, 0.72, places=4)
-        self.assertEqual(reason_hi, "Decider match=0.72 (phase=legal_settlement)")
+        self.assertAlmostEqual(conf_hi, 0.65, places=4)
+        self.assertEqual(reason_hi, "Decider match=0.65 (phase=legal_settlement)")
         self.assertEqual(milestone_hi["evolution_type"], "redundant_copy")
         self.assertEqual(milestone_hi["milestone_phase"], "legal_settlement")
+        self.assertEqual(len(consolidated), 1, "0.65 Decider match must merge cleanly without legacy 0.70 block.")
+        self.assertIn("https://example.com/intel-2", consolidated[0]["source_urls"])
         gen_fallback_mock.assert_not_called()
 
     def test_decider_delegates_to_gateway_parsers_when_present(self):

@@ -40,7 +40,7 @@ DEFAULT_DECISION_MODEL = "gemini-decision-1"
 DEFAULT_DECISION_TPM_LIMIT = 42_000
 DEFAULT_EMBEDDING_MODEL = "gemini-embedding-001"
 DEFAULT_EMBEDDING_DIM = 256
-DEFAULT_EMBEDDING_TPM_LIMIT = 25_000
+DEFAULT_EMBEDDING_TPM_LIMIT = 28_000
 
 _FALSY_ENV_VALUES = frozenset({"0", "false", "no", "off"})
 
@@ -1159,30 +1159,36 @@ def embed_texts_with_fallback(
                 return cfg_kwargs, False
         return cfg_kwargs, False
 
+    stop_reason = ""
     for batch_start in range(0, len(valid_items), eff_batch_size):
         if deadline_monotonic is not None and (deadline_monotonic - time.monotonic()) <= 0.25:
+            stop_reason = "deadline_budget_exhausted"
             break
 
         is_open, _rem = is_model_circuit_open(model_name, count_skip=True)
         if is_open:
+            stop_reason = "circuit_breaker_open"
             break
 
         batch = valid_items[batch_start : batch_start + eff_batch_size]
         batch_texts = [text for _, text in batch]
-        est_tokens = max(50, sum(len(t) for t in batch_texts) // 3)
+        est_tokens = max(25, sum(len(t) for t in batch_texts) // 4)
 
         aborted_tpm = False
+        tpm_abort_msg = ""
         for attempt in range(3):
             if attempt > 0:
                 still_open, _ = is_model_circuit_open(model_name, count_skip=False)
                 if still_open:
+                    stop_reason = "circuit_breaker_open"
                     break
                 if deadline_monotonic is not None and (deadline_monotonic - time.monotonic()) <= 0.25:
+                    stop_reason = "deadline_budget_exhausted"
                     break
 
             seen_cooldown = wait_for_llm_cooldown(model_name=model_name)
 
-            tpm_ok, tpm_entry, _tpm_err = _reserve_tpm_tokens(
+            tpm_ok, tpm_entry, tpm_err = _reserve_tpm_tokens(
                 model_name,
                 est_tokens,
                 tpm_limit,
@@ -1190,13 +1196,15 @@ def embed_texts_with_fallback(
             )
             if not tpm_ok:
                 aborted_tpm = True
+                tpm_abort_msg = tpm_err or "TPM limit reached"
                 break
 
             eff_timeout_sec = max(0.5, float(timeout_sec))
             if deadline_monotonic is not None:
                 rem_budget = deadline_monotonic - time.monotonic()
                 if rem_budget <= 0.25:
-                    return results
+                    stop_reason = "deadline_budget_exhausted"
+                    break
                 eff_timeout_sec = max(0.25, min(eff_timeout_sec, rem_budget))
             timeout_ms = max(250, int(eff_timeout_sec * 1000))
 
@@ -1205,7 +1213,8 @@ def embed_texts_with_fallback(
                 if client is None:
                     client = genai.Client(api_key=api_key) if genai is not None else None
                 if client is None:
-                    return results
+                    stop_reason = "genai_client_unavailable"
+                    break
 
                 embed_config, fell_back_no_dim = _build_embed_config(include_dim=True, timeout_ms=timeout_ms)
                 try:
@@ -1271,7 +1280,15 @@ def embed_texts_with_fallback(
                 record_model_failure(model_name, err_str, exhausted_retries=True)
                 break
 
-        if aborted_tpm:
+        if stop_reason in ("deadline_budget_exhausted", "genai_client_unavailable"):
             break
+        if aborted_tpm:
+            stop_reason = tpm_abort_msg or "TPM limit reached"
+            break
+
+    if stop_reason:
+        computed_count = sum(1 for item in results if item is not None)
+        safe_reason = format_concise_llm_error(stop_reason, api_key=api_key)
+        print(f"  [EMBEDDING GATEWAY] Stopped after {computed_count}/{len(valid_items)} items: {safe_reason}")
 
     return results

@@ -943,7 +943,7 @@ class TestStage23DeciderConcurrency(unittest.TestCase):
             self.assertIn("Closed taxonomy and compliance labels have already been classified separately.", prompt_text)
         # Only definitive decider rejection is cached; API errors are NEVER cached
         self.assertEqual(ingest_mod._LAST_STAGE2_REJECTED_URLS, ["https://example.com/decider-reject"])
-        self.assertIn("decider:product_launch(0.92)", output)
+        self.assertIn("decider:product_or_non_operational(0.92)", output)
         self.assertIn("[STAGE 2 DECIDER] Evaluated 4/4 (gemini-decision-1): Passed=1, Rejected=1, Fallback=2", output)
         self.assertIn("Passed: 2 | Stage 2 Rejected: 1 | Stage 2 Errors: 1 | Stage 3 Failed: 0", output)
 

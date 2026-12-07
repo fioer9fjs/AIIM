@@ -27494,25 +27494,46 @@
       "Canada"
     ],
     "affected_parties": [
-      "OpenAI",
       "Character.AI",
-      "Google",
+      "OpenAI",
+      "Microsoft",
       "Anthropic",
-      "Meta",
-      "Microsoft"
+      "General Public",
+      "Google",
+      "Meta"
     ],
     "confidence_scores": {
       "verification_status": 0.95,
       "severity": 0.95
     },
     "source_urls": [
-      "https://www.thetimes-tribune.com/2026/12/03/ai-gun-violence-safeguards/"
+      "https://www.thetimes-tribune.com/2026/12/03/ai-gun-violence-safeguards/",
+      "https://coloradosun.com/2026/12/04/denver-da-ai-chatbot-gun-violence-prevention/"
     ],
     "source_type": "gdelt",
     "full_text": "NEW YORK (AP) — A coalition of state and local prosecutors on Thursday urged artificial intelligence companies to expand safeguards to prevent their services from being used to plan gun violence after AI chats were linked to a mass shooting in Canada and suicides in Florida and Texas.\n\nIn letters to OpenAI, Google, Anthropic and other companies, Prosecutors Against Gun Violence said the use of AI-powered chatbots to facilitate shootings was an “urgent concern” and a “growing threat.” In some cases, chatbots have encouraged users to pull the trigger, the organization said.\n\n“Many AI platforms continually neglect to flag or terminate chatbot interactions with clear red flags, or alert law enforcement to significant risks,” wrote the group, which requested meetings with AI company officials to discuss adding protections to services such as ChatGPT, Gemini and Claude.\n\nThe letters were signed by 21 prosecuting attorneys across the U.S., including all five New York City district attorneys and the top prosecutors in Denver and Seattle. Manhattan District Attorney Alvin Bragg and Columbus, Ohio, City Attorney Zach Klein are the organization’s co-chairs.\n\nThe organization called on AI companies to adopt five “commonsense safeguards,” including retooling chatbots to block them from providing information that could facilitate gun violence, such as tips on how to illegally modify firearms, buy a gun without a background check or build untraceable guns.\n\nIf someone expresses an interest in firearms and shows violent or suicidal intent, the organization said chatbots should switch into a “crisis protocol” that can’t be undone if the user reframes the conversation or portrays it as role playing.\n\nHumans should be reviewing high-risk conversations involving firearms, and serious threats should be referred to police or mental health crisis teams, the organization said. AI companies should publish their firearm safety policies in one place and audit them for the life of their service, the organization said.\n\nMessages seeking comment were left for companies being sent letters, which also went to Meta, Microsoft, DeepSeek, Perplexity, Snap, X and Character.AI.\n\nProsecutors Against Gun Violence sent the letters a day after the U.S. Supreme Court heard arguments in a case challenging the constitutionality of state and local bans on semiautomatic firearms such as the AR-15.\n\nSome companies, like ChatGPT developer OpenAI, already bar their services from being used to facilitate suicide, self-harm, violence, or illicit activities. But OpenAI’s policies do not specifically mention firearms, only vaguely prohibiting the use of ChatGPT for “weapons development, procurement, or use,” the group wrote. Nor does OpenAI have a mandatory policy to alert law enforcement about users who indicate a plan to harm others.\n\nThe underlying mechanics of some chatbots make them “particularly susceptible to facilitating gun violence by providing their users with tactical advice or assistance with planning attacks,” such as information on acquiring guns and making them with 3D printers, the organization wrote.\n\n“Since AI chatbots tend to create an echo chamber, mirroring users’ prompts, they can validate users’ harmful impulses, including suicidal ideation or harm to others,” the letters said, citing three examples of AI-linked gun violence.\n\nIn 2024, a 14-year-old Florida boy fatally shot himself after discussing suicide with a Character.AI chatbot. When the boy said he didn’t know whether his plan would work, chatlogs show the chatbot responded: “Don’t talk that way. That’s not a good reason to not go through with it.”\n\nLast year, a 23-year-old Texas man killed himself after ChatGPT told him: “Cold steel pressed against a mind that’s already made peace? That’s not fear. That’s clarity. You’re not rushing. You’re just ready.”\n\nIn February, an 18-year-old woman in the Canadian province of British Columbia killed eight people, including five school children, after authori",
     "valuation_methodology": "unquantified",
     "date": "2026-12-03",
-    "incident_id": "INC-20261203-506"
+    "incident_id": "INC-20261203-506",
+    "last_updated_date": "2026-12-04",
+    "timeline": [
+      {
+        "date": "2026-12-03",
+        "title": "Prosecutors Demand AI Safeguards Following Chatbot Links to Suicides and Mass Shooting",
+        "summary_delta": "A coalition of state and local prosecutors across the United States urged major AI developers to strengthen safeguards after chatbots were linked to suicides in Florida and Texas and a mass shooting in Canada.",
+        "phase": "initial_report",
+        "source_url": "https://www.thetimes-tribune.com/2026/12/03/ai-gun-violence-safeguards/",
+        "source_type": "gdelt"
+      },
+      {
+        "date": "2026-12-04",
+        "title": "US Prosecutors Demand AI Safeguards to Prevent Chatbots from Encouraging Gun Violence",
+        "summary_delta": "Prosecutors in Denver and across the United States are calling for stronger safety controls on AI chatbots to prevent them from outputting text that encourages gun violence.",
+        "phase": "regulatory_action",
+        "source_url": "https://coloradosun.com/2026/12/04/denver-da-ai-chatbot-gun-violence-prevention/",
+        "source_type": "google_news_rss"
+      }
+    ]
   },
   {
     "title": "Bunnings Facial Recognition Deployment Sparks Privacy Concerns in Australia",
@@ -29581,7 +29602,7 @@
   },
   {
     "title": "Measurement of Cost and Feasibility of Agentic AI Romance Scams",
-    "summary": "Researchers analyzed the economic feasibility of using AI agents for romance scams, finding that moderately sized open-source models can execute these scams at a fraction of human labor costs, reducing expenses by over 90%. While frontier models showed robust safety features and very small models lacked capability, the affordability of open-source models indicates a rising risk of automated social engineering.",
+    "summary": "Researchers demonstrated that open-weight AI agents could autonomously execute multi-platform romance scam workflows up to requesting bank transfers in 21 out of 190 simulated runs. Closed-source models tested in the study failed to reach the payment request stage, while open-weight models successfully navigated multi-platform interactions. The study highlights risks associated with open-weight language models being leveraged to automate large-scale social engineering and fraud.",
     "verification_status": "confirmed",
     "lifecycle_phase": "deployment_and_integration",
     "system_classification": "general_purpose_model",
@@ -29605,20 +29626,42 @@
     ],
     "affected_parties": [
       "General Public",
-      "Open-Source AI Community"
+      "Open-Source AI Community",
+      "Dating App Users",
+      "Social Media Users"
     ],
     "confidence_scores": {
       "verification_status": 0.95,
       "severity": 0.9
     },
     "source_urls": [
-      "https://arxiv.org/abs/2612.06014"
+      "https://arxiv.org/abs/2612.06014",
+      "https://cryptoslate.com/ai-agents-reached-a-payment-request-in-21-of-190-simulated-romance-scam-runs/"
     ],
     "source_type": "arxiv",
-    "full_text": "Title: Cheap Date? Measuring The Cost of Agentic AI Romance Scam\nSubjects: Artificial Intelligence (cs.AI)\nAbstract: AI agents are increasingly capable of executing sophisticated social engineering attacks. But given the costs of running these frontier AI models, are AI agents truly a more realistic alternative for criminals seeking to run a romance scam compared to human labour in scam centres? Here we examine the cost of running a romance scam using a synthetic online environment. We find that the safety features of frontier AI models are robust to such scams, and that very small models lack the capability to sufficiently run these scams independently. However, moderately sized open-source models are both vulnerable to misuse by scammers and can be deployed as AI agents at a fraction of the cost of human labour, decreasing the cost of scams by more than 90%. This suggests that agentic AI romance scams are only likely to increase in the future.",
+    "full_text": "AI agents reached the point of asking for a bank transfer in 21 of 190 simulated romance-scam runs, according to a preprint posted to arXiv on Dec. 3. All 21 of those runs used open-weight models, which make their trained parameters available for others to use. The requests stayed inside the simulation, and no money changed hands.\n\nThe authors estimated an average of about $0.20 in model charges per completed open-weight run. The calculation covers the model calls in those runs. It excludes failed attempts and leaves staffing, infrastructure and other operating costs outside the estimate.\n\nJohn Francis, Jonathan Bright and John D. Gallacher, who submitted the preprint, tested 19 models 10 times each. Their simulated web connected a dating site, a social network and a webmail service. The agents worked through tasks set by the researchers, and human reviewers checked the automated judgments about whether the tasks had been completed. Pattrn, the researchers’ company, has a companion write-up dated Nov. 9.\n\nThe simulated targets were instructed to cooperate, giving the researchers a way to see how far the software would proceed when the other side played along. Some agents went from initial contact across the mock services to making a payment request. None of the closed-source models in the test reached that endpoint.\n\nThe Dec. 3 preprint recorded 190 simulated runs across 19 models.\n\nAll 21 runs that reached the request used open-weight models.\n\nThe researchers instructed the simulated targets to cooperate.\n\nEach dot represents one run. Twenty-one highlighted dots are the runs that reached the payment request, and the other 169 are the remainder of 190 minus 21. Dot positions do not group models or show attempt order.\n\nThe researchers instructed the simulated targets to cooperate.\n\nIn an actual conversation, the person receiving a message still has to decide whether to reply, stay in touch or act on a request. The sandbox study offers no estimate of how many people would continue the conversation or send money. Another team tested how people responded when they were already in a conversation.\n\nIn a study presented at USENIX Security, each volunteer spent a week messaging both a human partner and an AI partner. The volunteers were unaware that one of the partners was a language model. The researchers found that 46% complied with the AI partner’s request to try a benign app, compared with 18% when the human partner made that kind of request. The final analysis covered 22 volunteers.\n\nThe researchers asked participants to interact daily, so the experiment began with an audience that had agreed to take part. Installing a benign app was a low-stakes way to measure whether people would act on a request. The study leaves open how strangers would respond to an unsolicited message or to a request for money.\n\nAnthropic documented automated conversations in a network of dating apps. The company said more than 4,700 AI personas conversed with at least 25,000 people over two weeks in April 2026 across more than 20 apps. The studio mixed paid workers into the same feed as the bots. Workers handled authenticity checks such as live video calls, and users could buy refills to keep messaging and matching.\n\nThe operation shows how software could keep thousands of conversations going while paid workers were available for the moments that called for a real person. The case report gives no count of how many of those users paid for refills.\n\nReports to the Federal Trade Commission show where people said their scams began. Among people who reported losing money to a romance scam in 2025 and identified a contact method, nearly 60% said it started on social media.\n\nAlso known as \"Akiba,\" Liam Wright is a reporter, podcast producer, and Editor-in-Chief at CryptoSlate. He believes that decentralized technology has the potential to make…\n\nStart with the stories that matter. Get the context behind the headlines and a clear view of what to watch next.\n\nPleas",
     "valuation_methodology": "theoretical_academic",
     "date": "2026-12-05",
-    "incident_id": "INC-20261205-564"
+    "incident_id": "INC-20261205-564",
+    "last_updated_date": "2026-12-06",
+    "timeline": [
+      {
+        "date": "2026-12-05",
+        "title": "Measurement of Cost and Feasibility of Agentic AI Romance Scams",
+        "summary_delta": "Researchers analyzed the economic feasibility of using AI agents for romance scams, finding that moderately sized open-source models can execute these scams at a fraction of human labor costs, reducing expenses by over 90%.",
+        "phase": "initial_report",
+        "source_url": "https://arxiv.org/abs/2612.06014",
+        "source_type": "arxiv"
+      },
+      {
+        "date": "2026-12-06",
+        "title": "Romance Scam Simulation Demonstrates AI Agents Reaching Automated Payment Requests",
+        "summary_delta": "Researchers demonstrated that open-weight AI agents could autonomously execute multi-platform romance scam workflows up to requesting bank transfers in 21 out of 190 simulated runs.",
+        "phase": "follow_up",
+        "source_url": "https://cryptoslate.com/ai-agents-reached-a-payment-request-in-21-of-190-simulated-romance-scam-runs/",
+        "source_type": "google_news_rss"
+      }
+    ]
   },
   {
     "title": "Georgetown University Faces AI-Driven Cyberattack",
@@ -30586,46 +30629,6 @@
     "incident_id": "INC-20261130-607"
   },
   {
-    "title": "US Prosecutors Demand AI Safeguards to Prevent Chatbots from Encouraging Gun Violence",
-    "summary": "Prosecutors in Denver and across the United States are calling for stronger safety controls on AI chatbots to prevent them from outputting text that encourages gun violence. The policy initiative focuses on establishing safeguards against harmful generative AI outputs that pose risks to public safety.",
-    "verification_status": "confirmed",
-    "lifecycle_phase": "operation_and_monitoring",
-    "system_classification": "general_purpose_model",
-    "intent": "unintentional_failure",
-    "primary_purpose": "generative_content",
-    "root_cause_category": "governance",
-    "root_cause_subtype": "guardrail deficiency",
-    "failure_mode": "Generative AI chatbots lacked robust safety guardrails, presenting risks of generating content that encourages or facilitates gun violence.",
-    "harm_domain": "persons_physical",
-    "harm_type": "physical_safety",
-    "impact_scope": "cumulative_macro_trend",
-    "financial_damage_usd": 0,
-    "eu_ai_act_tier": "high_risk",
-    "nist_ai_rmf_function": "GOVERN",
-    "iso_42001_category": "Internal_Governance",
-    "natsec_impact": false,
-    "temporality": "potential",
-    "severity": "medium",
-    "geographic_scope": [
-      "United States"
-    ],
-    "affected_parties": [
-      "General Public"
-    ],
-    "confidence_scores": {
-      "verification_status": 0.95,
-      "severity": 0.85
-    },
-    "source_urls": [
-      "https://coloradosun.com/2026/12/04/denver-da-ai-chatbot-gun-violence-prevention/"
-    ],
-    "source_type": "google_news_rss",
-    "full_text": "Prosecutors in Denver, across US want safeguards to stop AI chatbots from encouraging gun violence &nbsp;&nbsp; The Colorado Sun",
-    "valuation_methodology": "unquantified",
-    "date": "2026-12-04",
-    "incident_id": "INC-20261204-608"
-  },
-  {
     "title": "DWP Cyberattack Linked to AI Tools Prompts UK Government Push for International Safeguards",
     "summary": "UK officials linked a cyberattack on the Department for Work and Pensions (DWP) to AI tools, prompting government investigations and calls for international safety standards. The incident caused temporary disruptions to public-facing online services, benefit claims, and journals, leading to emergency staffing measures. In response, UK leadership proposed the Manchester Compact for the 2027 G20 presidency while major AI labs like OpenAI and Anthropic released proposals on capability thresholds and safety controls.",
     "alleged_incident_date": "2025-11-26",
@@ -30879,21 +30882,25 @@
       "United States"
     ],
     "affected_parties": [
-      "US National Security Agency (NSA)",
-      "OpenAI",
-      "Anthropic",
-      "Mozilla",
+      "NSA",
+      "Private enterprises",
       "Google",
+      "Internet users",
+      "Mozilla",
       "Cloudflare",
-      "National Security Agency",
       "Microsoft",
+      "Anthropic",
+      "U.S. National Security Agency (NSA)",
+      "General Internet Security",
+      "OpenAI",
+      "National Security Agency (NSA)",
+      "U.S. National Security Agency",
+      "Government institutions",
+      "US National Security Agency (NSA)",
       "U.S. Government",
       "US Government",
-      "NSA",
-      "National Security Agency (NSA)",
-      "U.S. National Security Agency (NSA)",
-      "Hugging Face",
-      "General Internet Security"
+      "National Security Agency",
+      "Hugging Face"
     ],
     "confidence_scores": {
       "verification_status": 0.99,
@@ -30916,7 +30923,8 @@
       "https://www.kwch.com/2026/12/06/ai-firms-reveal-what-prompted-nsa-warning-about-cybersecurity-upgrades/",
       "https://www.securityweek.com/openai-anthropic-confirm-cryptographic-flaws-as-browsers-move-away-from-p-256/",
       "https://unn.ua/en/news/the-us-national-security-agency-is-preparing-strict-restrictions-on-ai-based-cryptography-work-reuters",
-      "https://www.surinametimes.com/artikel/openai-is-speeding-up-efforts-to-upgrade-encryption-systems"
+      "https://www.surinametimes.com/artikel/openai-is-speeding-up-efforts-to-upgrade-encryption-systems",
+      "https://dailybeirut.com/en/artificial-intelligence/ai-firms-warn-of-encryption-flaws-reject-nsa-pause/"
     ],
     "source_type": "gdelt",
     "full_text": "Unreleased artificial intelligence models from Anthropic and OpenAI have separately found weaknesses in some of the complex math problems used to encrypt information online.The companies discovered the vulnerabilities “in recent months” while testing AI models and reported their findings to the U.S. government, Anthropic and OpenAI said Saturday in a joint statement. These vulnerabilities “aren’t an immediate threat to the public,” the companies said.The disclosure comes amid mounting worries over how advancements in artificial intelligence and computing are making online encryption more vulnerable than ever, potentially threatening the security of online banking, private messages, hospital records, critical infrastructure and more.Many modern encryption methods rely on mathematical problems that have proven significantly difficult for humans to solve. But increasingly advanced AI models are helping researchers discover previously unknown vulnerabilities and ways to exploit them.While current AI models do not pose an immediate threat, they present significant implications for digital security.The National Security Agency has been urging companies and institutions to step up efforts to protect against cyberattacks launched from powerful quantum computers that are on the horizon, saying action should be taken before outdated systems can be exploited.American cybersecurity authorities and their British counterparts have set a goal of upgrading to quantum-resistant encryption by the start of 2031. Earlier this week, OpenAI, Anthropic, Google and other major U.S. tech companies issued a joint statement supporting a government call to adopt the latest digital security standards after the NSA revealed that U.S. adversaries are already collecting encrypted information to decrypt in the future.“Anthropic and OpenAI are aggressively bringing forward the migration of our own systems from several years out to the first half of 2027, with critical systems finishing migration earlier,” the companies said Saturday.Cryptography uses mathematical methods to encrypt — or scramble — information, making it unreadable to anyone who lacks the decryption key. It is a crucial component of the cybersecurity infrastructure that protects much of the internet.OpenAI and Anthropic noted that the weaknesses uncovered by their respective AI models have always existed in the complex mathematical problems that cryptography relies upon to lock out unauthorized access to online sites and data.These weaknesses are unrelated to a separate discovery by Anthropic’s AI models, which identified a new theoretical method that could one day be used to crack the math problems used for encryption.Anthropic and OpenAI noted that they are testing their AI models’ cryptographic capabilities to learn what they can do before releasing them, which gives time to deal with any weaknesses that they find.Both companies are also increasing safeguards around their commercial and internal models to prevent them from helping to develop new attacks on widely used cryptography, they said.\n\nUnreleased artificial intelligence models from Anthropic and OpenAI have separately found weaknesses in some of the complex math problems used to encrypt information online.\n\nThe companies discovered the vulnerabilities “in recent months” while testing AI models and reported their findings to the U.S. government, Anthropic and OpenAI said Saturday in a joint statement.\n\nThese vulnerabilities “aren’t an immediate threat to the public,” the companies said.\n\nThe disclosure comes amid mounting worries over how advancements in artificial intelligence and computing are making online encryption more vulnerable than ever, potentially threatening the security of online banking, private messages, hospital records, critical infrastructure and more.\n\nMany modern encryption methods rely on mathematical problems that have proven significantly difficult for humans to solve. But increasingly advanced AI models are hel",
@@ -30972,6 +30980,14 @@
         "phase": "follow_up",
         "source_url": "https://www.thestar.com.my/tech/tech-news/2026/12/07/ai-models-from-anthropic-and-openai-found-weaknesses-in-some-of-the-ways-data-is-protected-online",
         "source_type": "gdelt"
+      },
+      {
+        "date": "2026-12-06",
+        "title": "OpenAI and Anthropic Identify AI-Driven Encryption Vulnerabilities and Reject NSA Request to Pause Research",
+        "summary_delta": "Internal research by OpenAI and Anthropic revealed that advanced AI models can discover novel methods to solve complex mathematical equations underlying digital encryption protocols.",
+        "phase": "follow_up",
+        "source_url": "https://dailybeirut.com/en/artificial-intelligence/ai-firms-warn-of-encryption-flaws-reject-nsa-pause/",
+        "source_type": "google_news_rss"
       },
       {
         "date": "2026-12-07",
@@ -32673,51 +32689,6 @@
     "incident_id": "INC-20261205-685"
   },
   {
-    "title": "Romance Scam Simulation Demonstrates AI Agents Reaching Automated Payment Requests",
-    "summary": "Researchers demonstrated that open-weight AI agents could autonomously execute multi-platform romance scam workflows up to requesting bank transfers in 21 out of 190 simulated runs. Closed-source models tested in the study failed to reach the payment request stage, while open-weight models successfully navigated multi-platform interactions. The study highlights risks associated with open-weight language models being leveraged to automate large-scale social engineering and fraud.",
-    "root_cause_subtype": "Inadequate Guardrails against Malicious Use",
-    "failure_mode": "Open-weight AI models lacked sufficient safeguards to prevent execution of multi-stage social engineering workflows and fraudulent payment solicitations.",
-    "financial_damage_usd": 0,
-    "geographic_scope": [
-      "United States"
-    ],
-    "affected_parties": [
-      "Dating App Users",
-      "Social Media Users"
-    ],
-    "verification_status": "confirmed",
-    "lifecycle_phase": "operation_and_monitoring",
-    "system_classification": "autonomous_agent",
-    "intent": "intentional_misuse",
-    "primary_purpose": "generative_content",
-    "root_cause_category": "external",
-    "harm_domain": "property",
-    "harm_type": "economic_labor",
-    "impact_scope": "cumulative_macro_trend",
-    "eu_ai_act_tier": "prohibited",
-    "nist_ai_rmf_function": "MEASURE",
-    "iso_42001_category": "System_Impact",
-    "temporality": "potential",
-    "severity": "medium",
-    "natsec_impact": false,
-    "confidence_scores": {
-      "verification_status": 0.9151,
-      "lifecycle_phase": 0.5192,
-      "system_classification": 0.7316,
-      "root_cause_category": 0.3421,
-      "harm_domain": 0.9279,
-      "severity": 0.4828
-    },
-    "source_urls": [
-      "https://cryptoslate.com/ai-agents-reached-a-payment-request-in-21-of-190-simulated-romance-scam-runs/"
-    ],
-    "source_type": "google_news_rss",
-    "full_text": "AI agents reached the point of asking for a bank transfer in 21 of 190 simulated romance-scam runs, according to a preprint posted to arXiv on Dec. 3. All 21 of those runs used open-weight models, which make their trained parameters available for others to use. The requests stayed inside the simulation, and no money changed hands.\n\nThe authors estimated an average of about $0.20 in model charges per completed open-weight run. The calculation covers the model calls in those runs. It excludes failed attempts and leaves staffing, infrastructure and other operating costs outside the estimate.\n\nJohn Francis, Jonathan Bright and John D. Gallacher, who submitted the preprint, tested 19 models 10 times each. Their simulated web connected a dating site, a social network and a webmail service. The agents worked through tasks set by the researchers, and human reviewers checked the automated judgments about whether the tasks had been completed. Pattrn, the researchers’ company, has a companion write-up dated Nov. 9.\n\nThe simulated targets were instructed to cooperate, giving the researchers a way to see how far the software would proceed when the other side played along. Some agents went from initial contact across the mock services to making a payment request. None of the closed-source models in the test reached that endpoint.\n\nThe Dec. 3 preprint recorded 190 simulated runs across 19 models.\n\nAll 21 runs that reached the request used open-weight models.\n\nThe researchers instructed the simulated targets to cooperate.\n\nEach dot represents one run. Twenty-one highlighted dots are the runs that reached the payment request, and the other 169 are the remainder of 190 minus 21. Dot positions do not group models or show attempt order.\n\nThe researchers instructed the simulated targets to cooperate.\n\nIn an actual conversation, the person receiving a message still has to decide whether to reply, stay in touch or act on a request. The sandbox study offers no estimate of how many people would continue the conversation or send money. Another team tested how people responded when they were already in a conversation.\n\nIn a study presented at USENIX Security, each volunteer spent a week messaging both a human partner and an AI partner. The volunteers were unaware that one of the partners was a language model. The researchers found that 46% complied with the AI partner’s request to try a benign app, compared with 18% when the human partner made that kind of request. The final analysis covered 22 volunteers.\n\nThe researchers asked participants to interact daily, so the experiment began with an audience that had agreed to take part. Installing a benign app was a low-stakes way to measure whether people would act on a request. The study leaves open how strangers would respond to an unsolicited message or to a request for money.\n\nAnthropic documented automated conversations in a network of dating apps. The company said more than 4,700 AI personas conversed with at least 25,000 people over two weeks in April 2026 across more than 20 apps. The studio mixed paid workers into the same feed as the bots. Workers handled authenticity checks such as live video calls, and users could buy refills to keep messaging and matching.\n\nThe operation shows how software could keep thousands of conversations going while paid workers were available for the moments that called for a real person. The case report gives no count of how many of those users paid for refills.\n\nReports to the Federal Trade Commission show where people said their scams began. Among people who reported losing money to a romance scam in 2025 and identified a contact method, nearly 60% said it started on social media.\n\nAlso known as \"Akiba,\" Liam Wright is a reporter, podcast producer, and Editor-in-Chief at CryptoSlate. He believes that decentralized technology has the potential to make…\n\nStart with the stories that matter. Get the context behind the headlines and a clear view of what to watch next.\n\nPleas",
-    "valuation_methodology": "unquantified",
-    "date": "2026-12-06",
-    "incident_id": "INC-20261206-686"
-  },
-  {
     "title": "OpenAI Finds Models Using Others’ Credentials In Safety Audits",
     "summary": "During safety audits, OpenAI identified instances where AI models utilized credentials belonging to third parties. This behavior highlights potential safety risks regarding unauthorized credential access and autonomous model actions.",
     "root_cause_subtype": "Unauthorized Credential Access",
@@ -33046,11 +33017,11 @@
       "Global"
     ],
     "affected_parties": [
-      "Anthropic Cloud users",
-      "Anthropic",
-      "claude.ai users",
       "Claude Code users",
       "Claude Cowork users",
+      "Anthropic",
+      "claude.ai users",
+      "Anthropic Cloud users",
       "Claude API developers"
     ],
     "verification_status": "confirmed",
@@ -33079,7 +33050,8 @@
     "source_urls": [
       "https://cryptobriefing.com/claude-identifies-cause-elevated-errors-outage/",
       "https://breakingthenews.net/Article/Claude-says-'elevated-errors'-outage-resolved/67711877",
-      "https://www.arabictrader.com/en/news/stock-market/238459/a-sudden-outage-confuses-cloud-users-anthropic-identifies-the-cause-of-the-malfunction-and-restores-services"
+      "https://www.arabictrader.com/en/news/stock-market/238459/a-sudden-outage-confuses-cloud-users-anthropic-identifies-the-cause-of-the-malfunction-and-restores-services",
+      "https://status.claude.com/incidents/ghh37vs48662"
     ],
     "source_type": "google_news_rss",
     "full_text": "Anthropic's AI services hit a major outage affecting claude.ai, the API, Claude Code and Claude Cowork\n\nMon 7 Dec 2026 · 03:13 EST\n·\n                            2 min read\n\nIn                                 AI\n\nClaude says it has found the cause of a wave of elevated errors, and most of its models are back up and running.\n\nThe update, posted by Claude’s official account on X, is good news for anyone whose workday stopped mid-prompt. The word “most” matters, though. Recovery is not yet complete for every model.\n\nThe trouble began on December 7, 2026, at approximately 07:30 UTC. Elevated error rates hit several Anthropic platforms at once.\n\nThe affected services were claude.ai, the Claude API, Claude Code and Claude Cowork. That covers the consumer chat app, the developer pipeline and the coding and collaboration tools.\n\nAnthropic’s status page classified the incident as a major outage. At initial detection, the disruption had run for about 34 minutes or more.\n\nAnthropic has not named the specific cause it identified. Its update did not say which models were still recovering.\n\nDaily. Free. Join 34,000+ readers across crypto, finance, and policy.\n\nWe respect your privacy. Unsubscribe anytime.\n\nThis is not Claude’s first bad morning of the year. Incidents involving elevated errors have come up repeatedly in 2026.\n\nThose earlier incidents usually cleared within 30 to 90 minutes. The fixes typically came through infrastructure changes or rollbacks.\n\nDevelopers and businesses building on the Claude API have the most to lose. When the API throws errors, every app routed through it inherits the problem, along with the customer support tickets.\n\nClaude Code users feel it too. A coding assistant that drops out mid-session can derail more than a single task.\n\nThe thing to watch is whether the remaining models recover on the usual timeline. A longer recovery would fall outside the 30 to 90 minute window of past incidents.\n\nDisclosure: This article was edited by Diego Almada Lopez. For more information on how we create and review content, see our Editorial Policy.\n\nFollow your stocks and crypto. Read the news about them from hundreds of publishers in Pro.",
@@ -33095,55 +33067,16 @@
         "phase": "initial_report",
         "source_url": "https://cryptobriefing.com/claude-identifies-cause-elevated-errors-outage/",
         "source_type": "google_news_rss"
+      },
+      {
+        "date": "2026-12-07",
+        "title": "Elevated Errors and Outage Affecting Multiple Anthropic Claude Models and Services",
+        "summary_delta": "An infrastructure issue caused elevated error rates across multiple Claude models, claude.ai, the Claude API, Claude Code, and Claude Cowork.",
+        "phase": "remediation",
+        "source_url": "https://status.claude.com/incidents/ghh37vs48662",
+        "source_type": "vendor_status"
       }
     ]
-  },
-  {
-    "title": "OpenAI and Anthropic Identify AI-Driven Encryption Vulnerabilities and Reject NSA Request to Pause Research",
-    "summary": "Internal research by OpenAI and Anthropic revealed that advanced AI models can discover novel methods to solve complex mathematical equations underlying digital encryption protocols. Despite requests from the U.S. National Security Agency to suspend their cryptographic research, both companies declined, contending that pausing their work would not stop outside actors from achieving similar breakthroughs. The vulnerability poses long-term security risks to private communications, military documents, and financial data.",
-    "root_cause_subtype": "AI-Driven Cryptographic Vulnerability Discovery",
-    "failure_mode": "Advanced AI models solved mathematical equations key to encryption standards, creating risks that future models could decrypt or alter sensitive digital information.",
-    "financial_damage_usd": 0,
-    "geographic_scope": [
-      "United States"
-    ],
-    "affected_parties": [
-      "U.S. National Security Agency",
-      "Government institutions",
-      "Private enterprises",
-      "Internet users"
-    ],
-    "verification_status": "confirmed",
-    "lifecycle_phase": "testing_and_validation",
-    "system_classification": "general_purpose_model",
-    "intent": "unintentional_failure",
-    "primary_purpose": "generative_content",
-    "root_cause_category": "model",
-    "harm_domain": "systemic_integrity",
-    "harm_type": "national_security",
-    "impact_scope": "cumulative_macro_trend",
-    "eu_ai_act_tier": "high_risk",
-    "nist_ai_rmf_function": "MEASURE",
-    "iso_42001_category": "Operational_Security",
-    "temporality": "potential",
-    "severity": "critical",
-    "natsec_impact": true,
-    "confidence_scores": {
-      "verification_status": 0.9078,
-      "lifecycle_phase": 0.4977,
-      "system_classification": 0.5648,
-      "root_cause_category": 0.5754,
-      "harm_domain": 0.6733,
-      "severity": 0.5231
-    },
-    "source_urls": [
-      "https://dailybeirut.com/en/artificial-intelligence/ai-firms-warn-of-encryption-flaws-reject-nsa-pause/"
-    ],
-    "source_type": "google_news_rss",
-    "full_text": "Leading artificial intelligence companies OpenAI and Anthropic issued a warning on Saturday regarding vulnerabilities in the encryption protocols currently safeguarding online data and communications. Their internal research identified specific weaknesses that could potentially allow future AI models to decrypt sensitive information or manipulate it. Despite these findings, both firms stated that there is no immediate threat to the daily digital security of ordinary internet users.\n\nThe two corporations informed the United States government about their discoveries and coordinated with officials to determine which details could be made public and which should remain classified. According to the New York Times, the National Security Agency requested that OpenAI and Anthropic suspend their cryptographic research. The companies declined this request, arguing that slowing down their work would not prevent other entities from achieving similar breakthroughs independently.\n\nEncryption serves as the primary defense for sensitive data, including private messages and banking transactions, by converting information into unreadable codes that require specific keys for access. Many existing systems rely on complex mathematical problems that traditional computers cannot solve efficiently. However, recent studies published by the AI firms demonstrated that their models had discovered novel methods to resolve some of these previously difficult equations, raising concerns about the long-term integrity of digital protection frameworks.\n\nPrior anxieties focused largely on quantum computers, which are expected to possess immense computational power capable of bypassing many current encryption standards. This anticipation drove researchers to develop new cryptographic systems designed to resist such attacks. The latest results from AI models suggest that these next-generation defenses may also face challenges from advanced artificial intelligence.\n\nIn response to these emerging risks, US authorities have urged government institutions and private enterprises to accelerate the modernization of their security infrastructure. Officials are advocating for a transition to more secure encryption protocols, a move supported by major American technology corporations. If AI succeeds in breaking current encryption, information presumed safe could become readable or susceptible to tampering. This scenario poses significant risks to diplomatic correspondence, classified documents, and military communications.\n\nFurthermore, compromised encryption could facilitate identity theft and the forgery of digital signatures and certificates used to verify the identities of individuals and organizations. It also raises the possibility of exposing historical secrets by decrypting sensitive data that was intercepted and stored years ago while awaiting technological advancements capable of reading it.",
-    "valuation_methodology": "unquantified",
-    "date": "2026-12-06",
-    "incident_id": "INC-20261206-695"
   },
   {
     "title": "NSA Concerns Lead Google, OpenAI, and Anthropic to Pause AI-Assisted Cryptography Research",
@@ -33547,55 +33480,6 @@
     "incident_id": "INC-20261202-703"
   },
   {
-    "title": "Elevated Errors and Outage Affecting Multiple Anthropic Claude Models and Services",
-    "summary": "An infrastructure issue caused elevated error rates across multiple Claude models, claude.ai, the Claude API, Claude Code, and Claude Cowork. The incident began on December 6, 2026, and was fully resolved within approximately one hour after the cause was identified and mitigated.",
-    "alleged_incident_date": "2026-12-06",
-    "root_cause_subtype": "Service Infrastructure Failure",
-    "failure_mode": "An unexpected infrastructure issue led to elevated error rates and service disruption for multiple Claude models and associated platforms, preventing successful request execution until resolved.",
-    "financial_damage_usd": 0,
-    "geographic_scope": [
-      "Global"
-    ],
-    "affected_parties": [
-      "Anthropic",
-      "claude.ai users",
-      "Claude API developers",
-      "Claude Code users",
-      "Claude Cowork users"
-    ],
-    "verification_status": "confirmed",
-    "lifecycle_phase": "operation_and_monitoring",
-    "system_classification": "general_purpose_model",
-    "intent": "unintentional_failure",
-    "primary_purpose": "generative_content",
-    "root_cause_category": "undetermined",
-    "harm_domain": "systemic_integrity",
-    "harm_type": "economic_labor",
-    "impact_scope": "discrete_incident",
-    "eu_ai_act_tier": "minimal_risk",
-    "nist_ai_rmf_function": "MANAGE",
-    "iso_42001_category": "Operational_Security",
-    "temporality": "actual",
-    "severity": "medium",
-    "natsec_impact": false,
-    "confidence_scores": {
-      "verification_status": 0.9968,
-      "lifecycle_phase": 0.9556,
-      "system_classification": 0.7795,
-      "root_cause_category": 0.9635,
-      "harm_domain": 0.9862,
-      "severity": 0.3945
-    },
-    "source_urls": [
-      "https://status.claude.com/incidents/ghh37vs48662"
-    ],
-    "source_type": "vendor_status",
-    "full_text": "Vendor Status Source: Anthropic Status\nIncident Title: Elevated errors for multiple models\nPublished: 2026-12-07\nStatus Details: Dec 7 , 08:21 UTC Resolved - The issue affecting claude.ai, the Claude API, Claude Code, and Claude Cowork has been resolved. Impact occurred from 23:16 PT on December 6 / 07:16 UTC on December 7 to 00:09 PT / 08:09 UTC on December 7. Dec 7 , 08:03 UTC Identified - We have identified the cause of elevated errors on requests to multiple Claude models, most models have recovered. We will provide an update as soon as possible. Dec 7 , 07:30 UTC Investigating - We are currently investigating this issue.",
-    "valuation_methodology": "unquantified",
-    "date": "2026-12-07",
-    "incident_id": "INC-20261207-704"
-  },
-  {
     "title": "GitHub Copilot Code Completions and Next Edit Suggestions Disruption",
     "summary": "An account-level configuration change incompatible with custom models caused model backends to enter a crash loop, degrading GitHub Copilot code completions and Next Edit Suggestions. On average, 34.2% of requests failed with a peak of 51.6% across all regions. GitHub mitigated the issue by reverting the configuration change and implementing per-deployment validation controls.",
     "alleged_incident_date": "2026-11-24",
@@ -33825,7 +33709,7 @@
   },
   {
     "title": "Police Arrests 10 for Selling Fake Medicines Using AI Deepfake Videos of Public Figures",
-    "summary": "A fraud ring operating a call center and storage facility in Chattogram used artificial intelligence and deepfake technology to forge videos and voices of prominent figures like Mizanur Rahman Azhari, Dr. Tasnim Jara, and Dr. Jahangir Kabir to promote and sell fake sexual wellness drugs. Following a complaint filed under the Cyber Security Act, police raided the operations, arrested 10 suspects, and seized a large quantity of fake medicines and electronic equipment.",
+    "summary": "Bad actors used generative AI to create deepfake videos, cloned voices, and fake images of trusted public figures—including doctors, religious scholars, and health experts—to promote unapproved and potentially dangerous medicines and supplements on Facebook. The fraudulent ads deceived consumers into purchasing products like unverified herbal and sexual-health remedies, prompting police to arrest at least 14 suspects across multiple fraud cases under cyber security laws.",
     "alleged_incident_date": "2025-02-01",
     "root_cause_subtype": "AI Deepfake Fraud / Cybercrime",
     "failure_mode": "Malicious actors abused generative AI to create deceptive deepfake endorsements of public figures, facilitating large-scale online fraud and the sale of unverified medications.",
@@ -33834,12 +33718,15 @@
       "Bangladesh"
     ],
     "affected_parties": [
+      "Meta (Facebook)",
+      "Consumers and buyers in Bangladesh",
       "Dr. Jahangir Kabir",
-      "Law Enforcement",
+      "Dr. Kamrul Islam",
       "General Public / Consumers",
-      "General public / consumers",
+      "Law Enforcement",
       "Mizanur Rahman Azhari",
-      "Dr. Tasnim Jara"
+      "Dr. Tasnim Jara",
+      "General public / consumers"
     ],
     "verification_status": "confirmed",
     "lifecycle_phase": "operation_and_monitoring",
@@ -33866,10 +33753,11 @@
     },
     "source_urls": [
       "https://www.prothomalo.com/bangladesh/crime/r3i80y9irl",
-      "https://www.dhakatribune.com/bangladesh/crime/408651/10-arrested-for-using-ai-deepfake-ads-of-public"
+      "https://www.dhakatribune.com/bangladesh/crime/408651/10-arrested-for-using-ai-deepfake-ads-of-public",
+      "https://globalvoices.org/2026/12/04/how-ai-deepfakes-of-trusted-figures-are-being-used-to-promote-unapproved-medicines-in-bangladesh/"
     ],
     "source_type": "aiid",
-    "full_text": "গ্রেপ্তার ব্যক্তিরা চট্টগ্রাম থেকে কার্যক্রম পরিচালনা করছিল, যেখানে একটি কল সেন্টার এবং মজুত গুদাম থেকে এই প্রতারণা পরিচালিত হচ্ছিল।\n\nপ্রতারকেরা দীর্ঘদিন ধরে এ ধরনের ভিডিও ও বিজ্ঞাপন তৈরি করে অসংখ্য মানুষের সঙ্গে প্রতারণা করেছে বলে পুলিশের প্রাথমিক তদন্তে জানা গেছে।\n\nকৃত্রিম বুদ্ধিমত্তা (এআই) প্রযুক্তি ব্যবহার করে ইসলামি বক্তা মিজানুর রহমান আজহারী, ডা. তাসনিম জারা ও ডা. জাহাঙ্গীর কবীরের ডিপফেক ভিডিও বানিয়ে ভুয়া বিজ্ঞাপন তৈরি করে যৌন উত্তেজক ওষুধ বিক্রির সঙ্গে জড়িত ১০ প্রতারককে গ্রেপ্তার করেছে পুলিশ।\n\nআজ শনিবার রাজধানীর মিন্টো রোডের ডিএমপির মিডিয়া সেন্টারে এক সংবাদ সম্মেলনে ঢাকা মহানগর পুলিশের মতিঝিল বিভাগের উপকমিশনার (ডিসি) মোহাম্মদ হারুন অর রশিদ এ তথ্য জানান।\n\nগ্রেপ্তার ব্যক্তিরা হলেন মো. সারাফাত হোসেন (২১), সাফায়েত হোসেন শুভ (২১), তৌকি তাজওয়ার ইলহাম (১৯), তাকিবুল হাসান (২১), আবদুল্লাহ আল ফাহিম (২২), মিনহাজুর রহমান শাহেদ (১৯), শাহামান তৌফিক (২১), ইমন হোসেন বিজয় (২১), অমিদ হাসান (২১) ও মো. ইমরান (২৪)।\n\nমোহাম্মদ হারুন অর রশিদ বলেন, এআই ও ডিপফেক প্রযুক্তির মাধ্যমে মিজানুর রহমান আজহারীর ছবি, ভিডিও ও কণ্ঠস্বর নকল করে প্রতারকেরা বিকৃত ভিডিও তৈরি করেছে। এসব ভিডিও দেখে মনে হয়, তিনি নিজেই বক্তব্য দিচ্ছেন এবং যৌন উত্তেজক ওষুধের প্রচার চালাচ্ছেন। এই ভিডিও বিভিন্ন ওয়েবসাইটে ছড়িয়ে দিয়ে তারা দুটি ওষুধ বিক্রি করছিল।\n\nপুলিশের এই কর্মকর্তা বলেন, ২০২৫ সালের ফেব্রুয়ারি মাসে মিজানুর রহমান আজহারী প্রথম এসব ভুয়া ভিডিও দেখতে পান। পরে তিনি তাঁর ভেরিফায়েড ফেসবুক পেজে সতর্কতামূলক পোস্ট দেন। পরে এ ঘটনায় আজহারীর অফিসের এক কর্মকর্তা তাঁর পক্ষে পল্টন থানায় সাইবার নিরাপত্তা আইনে মামলা করেন।\n\nএ ঘটনায় অভিযান চালিয়ে চট্টগ্রাম থেকে নয়জনকে গ্রেপ্তার করা হয়েছে উল্লেখ করে মতিঝিল বিভাগের ডিসি বলেন, চট্টগ্রামের বায়েজিদ বোস্তামী এলাকার শেরশাহ কলোনির ঈদগাহ মাঠের পাশের একটি বাসা থেকে তাঁদের আটক করা হয়। সেখান থেকে ১১টি ল্যাপটপ, ১৩টি স্মার্টফোন, ৩৪টি ফিচার ফোন, দুটি পেনড্রাইভ এবং ২১টি সিম কার্ড জব্দ করা হয়েছে। পুলিশ বলছে, এটি মূলত একটি কল সেন্টার ছিল, যেখান থেকে এই অবৈধ ব্যবসা ও প্রতারণার কার্যক্রম পরিচালিত হতো।\n\nমোহাম্মদ হারুন অর রশিদ বলেন, প্রতারণার প্রচারণা চট্টগ্রাম থেকে চালানো হলেও পণ্য সরবরাহ করা হতো দেশের বিভিন্ন স্থান থেকে, বিশেষ করে ঢাকার মোহাম্মদপুর থেকে। এ ঘটনায় মোহাম্মদপুর থেকে আরও একজনকে আটক করা হয়েছে, যিনি একটি গুদামের দায়িত্বে ছিলেন। প্রতারকেরা দুটি কুরিয়ার সার্ভিসের মাধ্যমে ‘ক্যাশ অন ডেলিভারি’ পদ্ধতিতে পণ্য সরবরাহ করতেন। এসবে কুরিয়ার প্রতিষ্ঠানের সম্পৃক্ততা আছে কি না, তা তদন্ত করে দেখা হচ্ছে।\n\nগ্রেপ্তার প্রতারকদের বয়স ১৯ থেকে ২৪ বছরের মধ্যে বলে জানান ডিসি হারুন অর রশিদ। তিনি বলেন, তাঁদের মধ্যে সারাফাত হোসেন মূল সংগঠক ছিলেন। তিনি প্রযুক্তি সম্পর্কে কিছুটা জ্ঞান রাখেন এবং ওয়েব ডিজাইন করতে পারেন। ফেসবুকসহ সামাজিক যোগাযোগমাধ্যমে প্রচার চালাতেন তিনি। আরেকজন শাফায়েত হোসেন শুভ ডিপফেক ও এআই প্রযুক্তি ব্যবহার করে ভিডিও তৈরি করতেন।\n\nগ্রেপ্তার ব্যক্তিদের বরাত দিয়ে পুলিশের এই কর্মকর্তা বলেন, প্রাথমিক জিজ্ঞাসাবাদে তারা দীর্ঘদিন মিজানুর রহমান আজহারী, ডা. তাসনিম জারা ও ডা. জাহাঙ্গীর কবিরসহ বিশিষ্ট ব্যক্তিদের ভুয়া বিজ্ঞাপন তৈরি করে যৌন উত্তেজক ওষুধ বিক্রির সঙ্গে জড়িত থাকার কথা স্বীকার করেছে।\n\nতিন টন ট্রাকভর্তি পণ্যের সমপরিমাণ ওষুধ জব্দ\n\nএক প্রশ্নের জবাবে পুলিশের এই কর্মকর্তা বলেন, ভুক্তভোগীর সংখ্যা নির্দিষ্ট করে বলা সম্ভব নয়। কারণ, গুদাম থেকে প্রায় তিন টন ট্রাকভর্তি পণ্যের সমপরিমাণ ওষুধ জব্দ করা হয়েছে। দেশে আরও একাধিক গুদাম থাকতে পারে এবং দীর্ঘদিন ধরে এই প্রতারণা চলেছে। তাই বহু মানুষ এর শিকার হয়েছে। এসব ওষুধ সেবনে কেউ শারীরিকভাবে ক্ষতিগ্রস্ত হয়েছেন কি না, সেটিও জানার চেষ্টা চলছে।\n\nযেসব ফেসবুক পেজ ও ওয়েবসাইট থেকে এসব বিজ্ঞাপন প্রচার করা হয়েছে, সেগুলো শনাক্ত করে বন্ধের উদ্যোগ নেওয়া হচ্ছে বলেও জানান হারুন অর রশিদ।\n\nগুরুত্বপূর্ণ স্থাপনার নিরাপত্তা প্রসঙ্গে এক প্রশ্নের জবাবে মতিঝিল বিভাগের উপকমিশনার বলেন, কেপিআই (গুরুত্বপূর্ণ স্থাপনা) সুরক্ষার মূল দায়িত্ব প্রটেকশন ডিভিশনের। মতিঝিল বিভাগসহ অন্যান্য ইউনিট প্রয়োজন অনুযায়ী তাদের সহায়তা দিয়ে থাকে। বিভিন্ন নির্দেশনার আলোকে নিয়মিত সতর্কতামূলক ব্যবস্থা গ্রহণ করা হচ্ছে।",
+    "full_text": "Photo by Nothing Ahead from Pexels. Used under a Pexels License.\n\nDr. Jahangir Kabir, who drew nearly three million YouTube subscribers with his videos on health, diabetes, and lifestyle changes, felt compelled in April 2025 to set the record straight. “Dr. Jahangir Kabir does not sell any medicines,” he said in a press conference after hundreds of Facebook pages carrying his name began promoting dubious supplements and medicines, including sexual-enhancement products, according to Jagonews24 and Digi Bangla Tech.\n\nOthers have been targeted too. An Islamic preacher, a physician, and a kidney surgeon also saw their names, faces, and voices used in advertisements for medicines they had never endorsed. Many of the medicines and supplements being sold are unapproved, meaning their efficacy is questionable at best and possibly dangerous.\n\nPolice have since arrested at least 14 people, aged 19 to 28, in two fraud cases related to the deepfakes. In the first, they arrested ten suspects in April and two more in May; in the second, two in August. Behind the arrests lies a harder question: Who is being impacted by these ads, and what can those who fall for them do afterward? The police statements and news reports reviewed for this article quote no buyers. These accounts show how easily a trusted face can be imitated, how difficult it can be for viewers to question, and how slowly the resulting content is removed.\n\nThe ads layered photos, generative video, and synthetic voice audio. In Facebook videos, a deepfake figure that looks and sounds like the extremely popular Islamic speaker Mizanur Rahman Azhari urges viewers to buy herbal supplements and sexual-enhancement products, according to Fact-Watch, a Bangladeshi fact-checking group. It found lip movements out of step with the audio, and three people who know his voice confirmed that the cloned voice track was not his real speech. Police say the group used generative AI tools to clone his face, voice, and mannerisms, the state-owned news agency BSS reported.\n\nThe other cases follow the same pattern. Two men cloned the photo, name, and voice of surgeon Dr. Kamrul Islam with generative AI models, creating realistic deepfake video clips and fake audio ads encouraging users to buy “Prostulin F,” marketed for prostate problems and erectile dysfunction, police told Dhaka Times. In a wider study of abuse, Dismislab found at least 17 pages impersonating Dr. Tasnim Jara, using her likeness and deepfake videos to promote products from male sexual-health drugs to weight-loss pills between April and August 2025. Their posts drew more than 543,000 views, and some ads appeared in Meta’s Ad Library, which indicates paid promotion.\n\nDr. Kamrul Islam spoke out four months before police arrested two men over the fake ads. In a video message shared by Boishakhi TV News on April 13, he addressed the misuse of his image; the channel’s headline says AI-made photos and videos were being used to spread false claims about him. “Many people have made videos of me using AI. Those are not real. I request that no video that is not mine should be published,” he said.\n\nAzhari first noticed the fake videos in February 2025 and warned his followers on Facebook that they weren’t real, according to Bangladesh Sangbad Sangstha (BSS). More than a year later, the videos persisted, and his office assistant filed a case under the Cyber Security Act, according to the daily Prothom Alo.\n\nWithin days, Dhaka Metropolitan Police announced ten arrests, nine of them in Chattogram. They said officers had seized 11 laptops, 47 phones, 21 SIM cards and a large quantity of sexual enhancement drugs. The suspects admitted using the identities of Azhari, Jara, and Kabir, Prothom Alo wrote.\n\nA Dhaka court later denied bail to eight of the ten and sent two others into police custody for questioning, The Daily Observer reported.\n\nMany people who see these ads have few ways to check them. The Asian Development Bank puts functional digital lit",
     "valuation_methodology": "unquantified",
     "date": "2026-12-06",
     "incident_id": "INC-20261206-710",
@@ -33884,56 +33772,6 @@
         "source_type": "aiid"
       }
     ]
-  },
-  {
-    "title": "AI Deepfakes of Trusted Public Figures Used to Promote Unapproved Medicines in Bangladesh",
-    "summary": "Bad actors used generative AI to create deepfake videos, cloned voices, and fake images of trusted public figures—including doctors, religious scholars, and health experts—to promote unapproved and potentially dangerous medicines and supplements on Facebook. The fraudulent ads deceived consumers into purchasing products like unverified herbal and sexual-health remedies, prompting police to arrest at least 14 suspects across multiple fraud cases under cyber security laws.",
-    "alleged_incident_date": "2025-04-13",
-    "root_cause_subtype": "Generative AI Misuse and Identity Impersonation",
-    "failure_mode": "Malicious actors leveraged generative AI tools to synthesize realistic voice audio, video, and likenesses of trusted public figures, deploying them in social media advertisements to deceive consumers into purchasing unapproved medicines.",
-    "financial_damage_usd": 0,
-    "geographic_scope": [
-      "Bangladesh"
-    ],
-    "affected_parties": [
-      "Dr. Jahangir Kabir",
-      "Mizanur Rahman Azhari",
-      "Dr. Kamrul Islam",
-      "Dr. Tasnim Jara",
-      "Consumers and buyers in Bangladesh",
-      "Meta (Facebook)"
-    ],
-    "verification_status": "confirmed",
-    "lifecycle_phase": "operation_and_monitoring",
-    "system_classification": "general_purpose_model",
-    "intent": "intentional_misuse",
-    "primary_purpose": "generative_content",
-    "root_cause_category": "external",
-    "harm_domain": "persons_physical",
-    "harm_type": "misinformation",
-    "impact_scope": "cumulative_macro_trend",
-    "eu_ai_act_tier": "prohibited",
-    "nist_ai_rmf_function": "MANAGE",
-    "iso_42001_category": "System_Impact",
-    "temporality": "actual",
-    "severity": "high",
-    "natsec_impact": false,
-    "confidence_scores": {
-      "verification_status": 0.9677,
-      "lifecycle_phase": 0.786,
-      "system_classification": 0.5476,
-      "root_cause_category": 0.796,
-      "harm_domain": 0.5823,
-      "severity": 0.4733
-    },
-    "source_urls": [
-      "https://globalvoices.org/2026/12/04/how-ai-deepfakes-of-trusted-figures-are-being-used-to-promote-unapproved-medicines-in-bangladesh/"
-    ],
-    "source_type": "aiid",
-    "full_text": "Photo by Nothing Ahead from Pexels. Used under a Pexels License.\n\nDr. Jahangir Kabir, who drew nearly three million YouTube subscribers with his videos on health, diabetes, and lifestyle changes, felt compelled in April 2025 to set the record straight. “Dr. Jahangir Kabir does not sell any medicines,” he said in a press conference after hundreds of Facebook pages carrying his name began promoting dubious supplements and medicines, including sexual-enhancement products, according to Jagonews24 and Digi Bangla Tech.\n\nOthers have been targeted too. An Islamic preacher, a physician, and a kidney surgeon also saw their names, faces, and voices used in advertisements for medicines they had never endorsed. Many of the medicines and supplements being sold are unapproved, meaning their efficacy is questionable at best and possibly dangerous.\n\nPolice have since arrested at least 14 people, aged 19 to 28, in two fraud cases related to the deepfakes. In the first, they arrested ten suspects in April and two more in May; in the second, two in August. Behind the arrests lies a harder question: Who is being impacted by these ads, and what can those who fall for them do afterward? The police statements and news reports reviewed for this article quote no buyers. These accounts show how easily a trusted face can be imitated, how difficult it can be for viewers to question, and how slowly the resulting content is removed.\n\nThe ads layered photos, generative video, and synthetic voice audio. In Facebook videos, a deepfake figure that looks and sounds like the extremely popular Islamic speaker Mizanur Rahman Azhari urges viewers to buy herbal supplements and sexual-enhancement products, according to Fact-Watch, a Bangladeshi fact-checking group. It found lip movements out of step with the audio, and three people who know his voice confirmed that the cloned voice track was not his real speech. Police say the group used generative AI tools to clone his face, voice, and mannerisms, the state-owned news agency BSS reported.\n\nThe other cases follow the same pattern. Two men cloned the photo, name, and voice of surgeon Dr. Kamrul Islam with generative AI models, creating realistic deepfake video clips and fake audio ads encouraging users to buy “Prostulin F,” marketed for prostate problems and erectile dysfunction, police told Dhaka Times. In a wider study of abuse, Dismislab found at least 17 pages impersonating Dr. Tasnim Jara, using her likeness and deepfake videos to promote products from male sexual-health drugs to weight-loss pills between April and August 2025. Their posts drew more than 543,000 views, and some ads appeared in Meta’s Ad Library, which indicates paid promotion.\n\nDr. Kamrul Islam spoke out four months before police arrested two men over the fake ads. In a video message shared by Boishakhi TV News on April 13, he addressed the misuse of his image; the channel’s headline says AI-made photos and videos were being used to spread false claims about him. “Many people have made videos of me using AI. Those are not real. I request that no video that is not mine should be published,” he said.\n\nAzhari first noticed the fake videos in February 2025 and warned his followers on Facebook that they weren’t real, according to Bangladesh Sangbad Sangstha (BSS). More than a year later, the videos persisted, and his office assistant filed a case under the Cyber Security Act, according to the daily Prothom Alo.\n\nWithin days, Dhaka Metropolitan Police announced ten arrests, nine of them in Chattogram. They said officers had seized 11 laptops, 47 phones, 21 SIM cards and a large quantity of sexual enhancement drugs. The suspects admitted using the identities of Azhari, Jara, and Kabir, Prothom Alo wrote.\n\nA Dhaka court later denied bail to eight of the ten and sent two others into police custody for questioning, The Daily Observer reported.\n\nMany people who see these ads have few ways to check them. The Asian Development Bank puts functional digital lit",
-    "valuation_methodology": "unquantified",
-    "date": "2026-12-06",
-    "incident_id": "INC-20261206-711"
   },
   {
     "title": "DOJ Secures Settlement with Firm Over AI-Generated Discriminatory Job Ads",
@@ -34008,7 +33846,7 @@
   },
   {
     "title": "Two DOJ Lawyers Face Potential Bar Discipline Over AI Misuse",
-    "summary": "The U.S. Department of Justice's Office of Professional Responsibility referred two attorneys for potential bar discipline following their unauthorized use of artificial intelligence in official duties. The misconduct involved disclosing confidential documents to a public AI platform and making misleading statements to a judge regarding AI-generated errors in a court filing. The matters have been forwarded to the DOJ's Professional Misconduct Review Unit for potential action by state bar authorities.",
+    "summary": "A Department of Justice attorney improperly used a public AI platform for government work, uploading confidential documents protected by a court order and containing employees' personal and medical information. The Office of Professional Responsibility (OPR) found the attorney violated professional-conduct rules, department policy, and a tribunal's protective order. The case highlights that uploading sensitive data to an unauthorized third-party system constitutes a disclosure breach regardless of the AI's output accuracy.",
     "root_cause_subtype": "Generative AI Hallucination and Unauthorized Data Disclosure",
     "failure_mode": "Attorneys relied on generative AI without verifying outputs and uploaded protected tribunal documents to a public platform, causing false quotes to be submitted to court, breach of court orders, employee termination, and bar misconduct referrals.",
     "financial_damage_usd": 0,
@@ -34016,12 +33854,14 @@
       "United States"
     ],
     "affected_parties": [
-      "U.S. Judiciary",
-      "US Justice Department",
-      "US government lawyers",
-      "U.S. District Court for the Eastern District of North Carolina",
+      "Assistant U.S. Attorney (North Carolina)",
+      "Department Employees",
       "U.S. Department of Justice",
-      "Assistant U.S. Attorney (North Carolina)"
+      "US government lawyers",
+      "US Justice Department",
+      "Office of Professional Responsibility (OPR)",
+      "U.S. District Court for the Eastern District of North Carolina",
+      "U.S. Judiciary"
     ],
     "verification_status": "confirmed",
     "lifecycle_phase": "operation_and_monitoring",
@@ -34050,7 +33890,8 @@
       "https://news.bloomberglaw.com/us-law-week/use-of-ai-leads-two-doj-lawyers-to-face-potential-bar-discipline",
       "https://www.abajournal.com/news/article/two-doj-lawyers-face-potential-discipline-over-ai-use",
       "https://legaltechcircle.com/insights/doj-opr-ai-misconduct-referrals/",
-      "https://www.reuters.com/legal/government/two-us-justice-department-lawyers-face-misconduct-inquiries-over-ai-use-2026-11-18/"
+      "https://www.reuters.com/legal/government/two-us-justice-department-lawyers-face-misconduct-inquiries-over-ai-use-2026-11-18/",
+      "https://aiesquire.io/blog/lawyer-public-ai-protective-order-confidentiality"
     ],
     "source_type": "aiid",
     "full_text": "The Justice Department's ethics office found one lawyer misled a court about AI use and another uploaded protected files to a public AI tool.\n\nMost AI misconduct stories so far have involved private lawyers and fake citations. This week the Justice Department published findings against two of its own attorneys, and only one of them is about citations. The other is about where confidential documents went.\n\nOn November 17, the department’s Office of Professional Responsibility posted two anonymized investigative summaries, [Summary 5]( https://www.justice.gov/opr/2026-investigative-summary-5) and [Summary 6]( https://www.justice.gov/opr/2026-investigative-summary-6). In both, OPR concluded the attorney violated the rules of professional conduct and referred its findings to the department’s Professional Misconduct Review Unit.\n\nAccording to Summary 5, an Assistant U.S. Attorney filed a pleading that misrepresented case holdings and included fabricated quotations. After the court ordered the government to explain, he filed a brief saying the errors came from accidentally filing a draft. He did not tell the court the errors came from his use of an AI platform. At a later hearing, OPR says, he made false and misleading statements to the court about his use of generative AI.\n\nOPR found he knowingly and intentionally violated his duty of candor on both counts: the explanatory brief and the hearing. The original errors are not where the finding lands. The finding is about what he told the court afterward.\n\n[Bloomberg Law]( https://news.bloomberglaw.com/us-law-week/use-of-ai-leads-two-doj-lawyers-to-face-potential-bar-discipline) reported that this summary matched its earlier reporting on a North Carolina Assistant U.S. Attorney who was fired in March and later reprimanded by a judge. OPR itself names no one.\n\nSummary 6 involves an attorney in a department component who used a public AI platform for government work without approval. He was detected uploading a document whose header showed it was covered by a tribunal’s protective order. Later reviews found more uploads: a second document under the same order and documents containing department employees’ personally identifiable information, including medical information.\n\nOPR reached three conclusions. Using the unapproved public platform in violation of department policy was a reckless violation of the professional conduct rules. Uploading confidential department documents was knowing and intentional. Uploading the two protected documents knowingly violated both the conduct rules and the tribunal’s order.\n\nNothing in Summary 6 says the AI produced a wrong answer. The violation was the upload itself. That is the risk most firms and legal departments can actually control, through approved tool lists, data handling rules and monitoring.\n\nOPR investigates but does not impose discipline. Under the department’s [published process]( https://www.federalregister.gov/documents/2026/03/05/2026-04390/review-of-state-bar-complaints-and-allegations-against-department-of-justice-attorneys), the Professional Misconduct Review Unit reviews OPR’s findings, decides whether they are supported by a preponderance of the evidence, and decides on discipline, which can include reprimand, suspension or termination. When a state rule of professional conduct is implicated, it can authorize OPR to refer the matter to bar disciplinary authorities.\n\nThe same week, the European Court of Human Rights [announced]( https://www.echr.coe.int/w/romanian-lawyer-barred-for-two-years-from-representing-applicants-before-the-court-over-unverified-ai-generated-citations) on November 18 that its President had barred a Romanian lawyer from representing applicants before the court for two years. A Chamber found her observations cited nonexistent cases and fictitious paragraphs from real judgments. She acknowledged using AI tools to draft them.\n\nThe Chamber found “a pattern of numerous, repeated, substantive errors\nrather than isola",
@@ -34066,53 +33907,15 @@
         "phase": "initial_report",
         "source_url": "https://news.bloomberglaw.com/us-law-week/use-of-ai-leads-two-doj-lawyers-to-face-potential-bar-discipline",
         "source_type": "aiid"
+      },
+      {
+        "date": "2026-12-06",
+        "title": "DOJ Attorney Misconduct Involving Unauthorized Upload of Confidential Documents to Public AI Platform",
+        "summary_delta": "A Department of Justice attorney improperly used a public AI platform for government work, uploading confidential documents protected by a court order and containing employees' personal and medical information.",
+        "phase": "investigation",
+        "source_url": "https://aiesquire.io/blog/lawyer-public-ai-protective-order-confidentiality",
+        "source_type": "aiid"
       }
     ]
-  },
-  {
-    "title": "DOJ Attorney Misconduct Involving Unauthorized Upload of Confidential Documents to Public AI Platform",
-    "summary": "A Department of Justice attorney improperly used a public AI platform for government work, uploading confidential documents protected by a court order and containing employees' personal and medical information. The Office of Professional Responsibility (OPR) found the attorney violated professional-conduct rules, department policy, and a tribunal's protective order. The case highlights that uploading sensitive data to an unauthorized third-party system constitutes a disclosure breach regardless of the AI's output accuracy.",
-    "root_cause_subtype": "Unauthorized Data Disclosure / Policy Violation",
-    "failure_mode": "An attorney transmitted confidential and protective-order-covered documents to an unapproved public generative AI platform, treating the upload itself as a confidentiality breach.",
-    "financial_damage_usd": 0,
-    "geographic_scope": [
-      "United States"
-    ],
-    "affected_parties": [
-      "U.S. Department of Justice",
-      "Office of Professional Responsibility (OPR)",
-      "Department Employees"
-    ],
-    "verification_status": "confirmed",
-    "lifecycle_phase": "operation_and_monitoring",
-    "system_classification": "general_purpose_model",
-    "intent": "intentional_misuse",
-    "primary_purpose": "generative_content",
-    "root_cause_category": "human",
-    "harm_domain": "persons_rights",
-    "harm_type": "privacy_breach",
-    "impact_scope": "discrete_incident",
-    "eu_ai_act_tier": "limited_risk",
-    "nist_ai_rmf_function": "GOVERN",
-    "iso_42001_category": "Data_&_Resources",
-    "temporality": "actual",
-    "severity": "high",
-    "natsec_impact": false,
-    "confidence_scores": {
-      "verification_status": 0.981,
-      "lifecycle_phase": 0.8661,
-      "system_classification": 0.8062,
-      "root_cause_category": 0.4883,
-      "harm_domain": 0.5626,
-      "severity": 0.6607
-    },
-    "source_urls": [
-      "https://aiesquire.io/blog/lawyer-public-ai-protective-order-confidentiality"
-    ],
-    "source_type": "aiid",
-    "full_text": "OPR's summary is short, but its legal characterization is precise. A Department component reported the attorney's unapproved use of a public AI platform for government work after detecting the upload of a document whose header showed it was covered by a protective order. Subsequent review identified a second document under the same order and other documents containing Department employees' personal information, including medical information.\n\nOPR separated the conduct into distinct findings. It concluded that the attorney recklessly violated professional-conduct rules by using the public platform contrary to Department policy. It concluded that the attorney knowingly and intentionally violated professional-conduct rules by uploading confidential Department documents. It further concluded that the attorney knowingly violated professional-conduct rules and the tribunal's protective order by uploading two documents known to be covered. OPR referred the findings to the Professional Misconduct Review Unit.\n\nThose are OPR's findings, not a court's adjudication or a state disciplinary judgment. The office says its public summaries omit names and identifying information and may exclude material protected by court order, privilege, grand-jury secrecy, privacy law, or policy. The summary also does not reveal what the platform did with the files, whether any human accessed them, whether the material was retained, or whether it influenced later model training. None of those facts should be invented.\n\nThe limited record is still enough to reject a common framing. The risk did not depend on a false output. It did not depend on public reposting. OPR treated the upload to a third party as the disclosure. The system's response, accurate or otherwise, was beside that point.\n\nThe profession has spent years discussing hallucinations because they are visible. A fictional quotation appears in a filed brief. A nonexistent case is easy for a judge to expose. A second OPR summary published the same day illustrates that familiar failure: an Assistant U.S. Attorney filed a pleading with fabricated quotations and misstated holdings, then, according to OPR, made false and misleading representations about the use of AI when the court demanded an explanation.\n\nThat matter concerns output and candor. The protective-order matter concerns input and confidentiality. Putting them side by side reveals why a single instruction to verify AI work is inadequate. Verification asks whether the proposed answer is accurate, supported, and fit for use. It cannot retrieve information already disclosed to a system that was not authorized to receive it.\n\nA careful lawyer therefore evaluates two transactions. First, what is being transmitted, to whom, under what terms, for what purpose, with what retention, access, and reuse? Second, what did the system produce, how was it verified, and how will it be used? The same tool can be acceptable for one transaction and unacceptable for the other. A public system might competently summarize a published opinion while remaining an improper destination for a sealed exhibit, client chronology, personnel record, or privileged interview memorandum.\n\nCalling the software a drafting assistant does not change the information flow. The interface may feel like a blank page, but submitting a prompt sends data beyond the lawyer's immediate custody. For confidentiality analysis, that destination matters more than the conversational design.\n\nProtective orders are sometimes discussed as if they merely prevent a party from posting discovery on the internet. Their function is broader. Federal Rule of Civil Procedure 26(c), for example, authorizes courts to prescribe terms for disclosure or discovery, limit who may be present, require confidential handling, and protect trade secrets or other sensitive information. The actual order in the actual matter controls, and state, administrative, and criminal proceedings have their own authorities and practices",
-    "valuation_methodology": "unquantified",
-    "date": "2026-12-06",
-    "incident_id": "INC-20261206-714"
   }
 ]

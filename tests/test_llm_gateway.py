@@ -1,6 +1,7 @@
 import math
 import os
 import threading
+import time
 import unittest
 from unittest.mock import Mock, patch
 
@@ -391,7 +392,7 @@ class TestDecisionGatewayAndEmbeddings(unittest.TestCase):
         self.assertEqual(llm_gateway.DEFAULT_DECISION_TPM_LIMIT, 42_000)
         self.assertEqual(llm_gateway.DEFAULT_EMBEDDING_MODEL, "gemini-embedding-001")
         self.assertEqual(llm_gateway.DEFAULT_EMBEDDING_DIM, 256)
-        self.assertEqual(llm_gateway.DEFAULT_EMBEDDING_TPM_LIMIT, 25_000)
+        self.assertEqual(llm_gateway.DEFAULT_EMBEDDING_TPM_LIMIT, 28_000)
 
     def test_feature_flags_parse_env_case_insensitive_and_stripped(self):
         for fn, env_name in (
@@ -941,6 +942,52 @@ class TestDecisionGatewayAndEmbeddings(unittest.TestCase):
             )
         self.assertEqual(out_tpm, [[1.0, 0.0], None])
         mock_sleep.assert_not_called()
+
+    def test_embed_texts_157_texts_fit_default_28k_tpm_and_logs_scrubbed_tpm_abort(self):
+        # Realistic 680-char AI incident blurbs across 157 items (57 new + 100 backfill) -> ~26.7k tokens via // 4
+        texts = [("Incident summary " * 40)[:680] for _ in range(157)]
+        fake_client = Mock()
+        fake_client.models.embed_content.side_effect = lambda model, contents, config=None: Mock(
+            embeddings=[Mock(values=[1.0, 0.0]) for _ in contents]
+        )
+
+        with patch.dict(os.environ, {}, clear=False), \
+             patch("scripts.llm_gateway.time.sleep") as mock_sleep:
+            os.environ.pop("EMBEDDING_TPM_LIMIT", None)
+            out = llm_gateway.embed_texts_with_fallback(
+                texts,
+                "fake-key",
+                batch_size=25,
+                deadline_monotonic=time.monotonic() + 30.0,
+                client_factory=lambda _k: fake_client,
+                has_genai=True,
+            )
+        self.assertEqual(len(out), 157)
+        self.assertTrue(all(v == [1.0, 0.0] for v in out), "All 157 items should complete within 28k TPM window.")
+        mock_sleep.assert_not_called()
+
+        # Verify TPM abort prints compact diagnostic without leaking API key
+        llm_gateway.reset_llm_model_health()
+        secret_key = "AIzaSySecretKeyLeakCheck999"
+        captured_logs = []
+        with patch.dict(os.environ, {"EMBEDDING_TPM_LIMIT": "90"}, clear=False), \
+             patch("scripts.llm_gateway.time.monotonic", return_value=300.0), \
+             patch("scripts.llm_gateway.time.sleep"), \
+             patch("builtins.print", side_effect=lambda *args, **kwargs: captured_logs.append(" ".join(str(a) for a in args))):
+            out_abort = llm_gateway.embed_texts_with_fallback(
+                ["A" * 200, "B" * 200],
+                secret_key,
+                batch_size=1,
+                deadline_monotonic=305.0,
+                client_factory=lambda _k: fake_client,
+                has_genai=True,
+            )
+        self.assertEqual(len(out_abort), 2)
+        self.assertIsNotNone(out_abort[0])
+        self.assertIsNone(out_abort[1])
+        joined_logs = "\n".join(captured_logs)
+        self.assertIn("[EMBEDDING GATEWAY] Stopped after 1/2 items:", joined_logs)
+        self.assertNotIn(secret_key, joined_logs)
 
     def test_call_decision_model_malformed_200_and_permanent_404(self):
         questions = {"q": {"type": "noul", "instructions": "Check"}}

@@ -50,8 +50,10 @@ DEFAULT_EMBEDDINGS_CACHE_PATH = os.path.join(
 MAX_EXISTING_EMBED_BACKFILL_PER_RUN = 100
 HYBRID_EMBED_WEIGHT = 0.55
 HYBRID_TFIDF_WEIGHT = 0.45
+MIN_CENTERING_CORPUS_SIZE = 15
 
-DECIDER_SAME_INCIDENT_THRESHOLD = 0.72
+DECIDER_SAME_INCIDENT_THRESHOLD = 0.65
+MIN_MERGE_CONFIDENCE = 0.65
 ALLOWED_EVOLUTION_TYPES: Tuple[str, ...] = ("new_milestone", "redundant_copy")
 ALLOWED_MILESTONE_PHASES: Tuple[str, ...] = (
     "initial_report",
@@ -81,6 +83,22 @@ DEDUP_DECIDER_QUESTIONS: Dict[str, Dict[str, Any]] = {
             "Return false if they describe genuinely distinct lawsuits, separate crimes, or different "
             "technical vulnerabilities—even when involving the same company or technology."
         ),
+        "criteria": {
+            "true_description": (
+                "Both reports cover the same real-world AI incident, outage, vulnerability disclosure, "
+                "or official risk briefing—including (a) vendor status-page notices vs. media coverage "
+                "of the same outage across adjacent calendar days or timezones, (b) law-enforcement arrest "
+                "dispatches vs. broader summaries of the same deepfake or fraud campaign targeting the same "
+                "victims, (c) empirical safety research papers vs. press reports describing the exact same "
+                "study or simulation, or (d) aggregate vs. individual reports of the same disciplinary or "
+                "enforcement action."
+            ),
+            "false_description": (
+                "Two distinct incidents, separate service outages in different weeks, different lawsuits, "
+                "different victim groups, or distinct technical vulnerabilities—even when involving the "
+                "same AI vendor, model family, or regulatory agency."
+            ),
+        },
     },
     "evolution_type": {
         "type": "choice",
@@ -965,6 +983,55 @@ def _dense_dot_product(vec1: Sequence[float], vec2: Sequence[float]) -> float:
     return sum(a * b for a, b in zip(vec1, vec2))
 
 
+def compute_embedding_mean(
+    vectors: Sequence[Optional[List[float]]],
+    dim: int,
+) -> Tuple[Optional[List[float]], int, float]:
+    """Computes the raw element-wise corpus mean vector mu, valid vector count, and L2 norm ||mu||_2."""
+    if dim <= 0 or not vectors:
+        return None, 0, 0.0
+    acc = [0.0] * dim
+    count = 0
+    for vec in vectors:
+        if not isinstance(vec, (list, tuple)) or len(vec) != dim:
+            continue
+        row_floats: List[float] = []
+        valid_row = True
+        for val in vec:
+            try:
+                f = float(val)
+            except (TypeError, ValueError):
+                valid_row = False
+                break
+            if not math.isfinite(f):
+                valid_row = False
+                break
+            row_floats.append(f)
+        if not valid_row:
+            continue
+        for k in range(dim):
+            acc[k] += row_floats[k]
+        count += 1
+    if count == 0:
+        return None, 0, 0.0
+    mean_vec = [val / count for val in acc]
+    mean_norm = math.sqrt(sum(val * val for val in mean_vec))
+    return mean_vec, count, mean_norm
+
+
+def center_and_normalize_vector(
+    vec: Optional[Sequence[float]],
+    mean_vec: Optional[Sequence[float]],
+) -> Optional[List[float]]:
+    """Subtracts mean_vec from vec and re-normalizes to unit L2 length (returns None on zero/invalid norm)."""
+    if not isinstance(vec, (list, tuple)) or not isinstance(mean_vec, (list, tuple)):
+        return None
+    if not vec or len(vec) != len(mean_vec):
+        return None
+    centered = [float(a) - float(b) for a, b in zip(vec, mean_vec)]
+    return _normalize_dense_vector(centered)
+
+
 def load_embeddings_cache(
     cache_path: str,
     expected_model: str = DEFAULT_EMBEDDING_MODEL,
@@ -1367,7 +1434,7 @@ def consolidate_dataset_hybrid(
         llm_call_count += 1
         print(f"    [STEP 3 LLM VERIFY] Pair ({pair['id1']}, {pair['id2']}) | Match: {is_same} ({confidence:.2f}) | {reasoning}")
         
-        if is_same and confidence >= 0.70:
+        if is_same and confidence >= MIN_MERGE_CONFIDENCE:
             uf.union(i, j)
 
     # Step 4: Union-Find Grouping into Clusters
@@ -1584,6 +1651,10 @@ def consolidate_new_against_existing(
 
     canonical_embeddings: List[Optional[List[float]]] = [None] * len(canonical_catalog)
     new_embeddings: List[Optional[List[float]]] = [None] * len(new_incidents)
+    canonical_scoring_embeddings: List[Optional[List[float]]] = [None] * len(canonical_catalog)
+    new_scoring_embeddings: List[Optional[List[float]]] = [None] * len(new_incidents)
+    corpus_mean: Optional[List[float]] = None
+    centering_active = False
     new_embed_hashes: List[str] = [""] * len(new_incidents)
     embeddings_cache: Dict[str, Dict[str, Any]] = {}
     embeddings_cache_dirty = False
@@ -1629,7 +1700,7 @@ def consolidate_new_against_existing(
         newly_embedded = 0
         remaining_for_embed = deadline - time.time()
         if batch_texts and remaining_for_embed > 3.0:
-            embed_budget = min(remaining_for_embed * 0.45, 45.0)
+            embed_budget = min(remaining_for_embed * 0.45, 70.0)
             embed_deadline = time.monotonic() + max(embed_budget, 2.0)
             try:
                 raw_vecs = embed_fn(
@@ -1659,9 +1730,27 @@ def consolidate_new_against_existing(
                             embeddings_cache[inc_id] = {"hash": content_hash, "vec": norm_vec}
                             embeddings_cache_dirty = True
 
+        corpus_mean, mean_count, mean_norm = compute_embedding_mean(canonical_embeddings, embed_dim)
+        centering_active = corpus_mean is not None and mean_count >= MIN_CENTERING_CORPUS_SIZE
+        if centering_active:
+            canonical_scoring_embeddings = [
+                center_and_normalize_vector(v, corpus_mean) if v is not None else None
+                for v in canonical_embeddings
+            ]
+            new_scoring_embeddings = [
+                center_and_normalize_vector(v, corpus_mean) if v is not None else None
+                for v in new_embeddings
+            ]
+            centering_status = f"on (n={mean_count}, ||mu||={mean_norm:.2f})"
+        else:
+            canonical_scoring_embeddings = list(canonical_embeddings)
+            new_scoring_embeddings = list(new_embeddings)
+            centering_status = f"off (n={mean_count}<{MIN_CENTERING_CORPUS_SIZE})"
+
         print(
             f"  [DEDUP EMBEDDINGS] Cached: {cached_hits}/{len(canonical_catalog)} | "
-            f"Computed: {newly_embedded}/{len(batch_texts)} (backfill cap={MAX_EXISTING_EMBED_BACKFILL_PER_RUN})"
+            f"Computed: {newly_embedded}/{len(batch_texts)} (backfill cap={MAX_EXISTING_EMBED_BACKFILL_PER_RUN}) | "
+            f"Centering: {centering_status}"
         )
 
     llm_call_count = 0
@@ -1705,7 +1794,7 @@ def consolidate_new_against_existing(
         new_vec = vectorize_single_document(new_corpus, idf_dict, total_canonical_docs)
         new_meta = extract_incident_entity_metadata(new_inc)
         new_terms = set(new_vec.keys())
-        new_emb = new_embeddings[new_batch_idx]
+        new_emb = new_scoring_embeddings[new_batch_idx]
 
         # Collect candidate matches with effective_score >= 0.28, or shared entities with effective_score >= 0.20
         candidates = []
@@ -1716,9 +1805,9 @@ def consolidate_new_against_existing(
             else:
                 tfidf_sim = cosine_similarity_vectors(new_vec, canonical_vectors[idx])
 
-            target_emb = canonical_embeddings[idx]
+            target_emb = canonical_scoring_embeddings[idx]
             if new_emb is not None and target_emb is not None and len(new_emb) == len(target_emb):
-                emb_sim = _dense_dot_product(new_emb, target_emb)
+                emb_sim = max(0.0, _dense_dot_product(new_emb, target_emb))
                 sim = max(0.0, (HYBRID_EMBED_WEIGHT * emb_sim) + (HYBRID_TFIDF_WEIGHT * tfidf_sim))
             else:
                 sim = tfidf_sim
@@ -1768,7 +1857,7 @@ def consolidate_new_against_existing(
                 llm_call_count += 1
                 print(f"  [DEDUP LLM VERIFY] Candidate '{candidate_inc.get('incident_id')}' (Score: {eff_score:.2f}) vs New: Match={is_same} ({confidence:.2f}) | {reasoning}")
 
-                if is_same and confidence >= 0.70:
+                if is_same and confidence >= MIN_MERGE_CONFIDENCE:
                     canonical_catalog[idx] = merge_duplicate_records(
                         candidate_inc, new_inc, milestone_info=milestone_info
                     )
@@ -1830,11 +1919,18 @@ def consolidate_new_against_existing(
         canonical_vectors.append(new_vec)
         canonical_meta.append(new_meta)
         canonical_terms.append(new_terms)
-        canonical_embeddings.append(new_emb)
-        if embeddings_enabled and new_emb is not None and new_inc.get("incident_id"):
+        raw_new_emb = new_embeddings[new_batch_idx]
+        scored_new_emb = new_scoring_embeddings[new_batch_idx]
+        canonical_embeddings.append(raw_new_emb)
+        canonical_scoring_embeddings.append(
+            center_and_normalize_vector(raw_new_emb, corpus_mean)
+            if (centering_active and raw_new_emb is not None and corpus_mean is not None)
+            else scored_new_emb
+        )
+        if embeddings_enabled and raw_new_emb is not None and new_inc.get("incident_id"):
             embeddings_cache[str(new_inc["incident_id"])] = {
                 "hash": new_embed_hashes[new_batch_idx],
-                "vec": new_emb,
+                "vec": raw_new_emb,
             }
             embeddings_cache_dirty = True
         total_canonical_docs += 1

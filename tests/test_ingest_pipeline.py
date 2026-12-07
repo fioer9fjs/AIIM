@@ -2448,7 +2448,7 @@ class TestStage23DeciderIntegration(unittest.TestCase):
         r_mkt = _run_case(self._make_stage2_answers(p_inc=0.95, p_mkt=0.75))
         self.assertFalse(r_mkt["is_ai_incident"])
         self.assertFalse(r_mkt.get("is_error"))
-        self.assertEqual(r_mkt["rejection_reason"], "decider:product_launch(0.75)")
+        self.assertEqual(r_mkt["rejection_reason"], "decider:product_or_non_operational(0.75)")
 
         r_cve = _run_case(self._make_stage2_answers(p_inc=0.95, p_cve=0.75))
         self.assertFalse(r_cve["is_ai_incident"])
@@ -2476,6 +2476,14 @@ class TestStage23DeciderIntegration(unittest.TestCase):
         )
         for q_cfg in sent_questions.values():
             self.assertEqual(q_cfg["type"], "noul")
+        self.assertIn(
+            "enforcement action",
+            sent_questions["is_product_launch_or_market_news"]["criteria"]["false_description"],
+        )
+        self.assertIn(
+            "ADAS",
+            sent_questions["is_non_ai_incident"]["instructions"],
+        )
         self.assertIn("[REDACTED_INJECTION_ATTEMPT]", sent_input)
         title_line = sent_input.split("\n\nARTICLE TEXT:\n")[0].replace("ARTICLE TITLE: ", "")
         body_part = sent_input.split("\n\nARTICLE TEXT:\n")[1]

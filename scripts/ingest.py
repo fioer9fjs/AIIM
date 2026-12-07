@@ -361,18 +361,19 @@ STAGE2_DECIDER_QUESTIONS: Dict[str, Dict[str, Any]] = {
         "type": "noul",
         "instructions": (
             "Is this report primarily a product launch, feature update, stock/financial/valuation/"
-            "earnings news, business partnership or deal, setup tutorial, or civil copyright or "
-            "labor dispute without an operational AI failure?"
+            "earnings news, business partnership or deal, setup tutorial, or pure civil copyright or "
+            "contract dispute lacking an operational AI failure, unauthorized data leak, or safety/deception harm?"
         ),
         "criteria": {
             "true_description": (
                 "Product launch, feature update, stock/earnings/valuation or shareholder news, "
                 "business partnership or deal, setup tutorial, or civil copyright/contract/labor "
-                "dispute without an operational AI failure."
+                "dispute without an operational AI failure, data leak, or consumer harm."
             ),
             "false_description": (
-                "Operational AI failure, harm, outage, breach, regulatory enforcement action, "
-                "official risk warning, or empirical AI safety research."
+                "Operational AI failure, safety harm, outage, breach, official risk warning, empirical "
+                "AI safety research, or a privacy/consumer-protection enforcement action or court "
+                "settlement triggered by AI malfunction, deceptive AI claims, or unauthorized AI data collection."
             ),
         },
     },
@@ -380,16 +381,16 @@ STAGE2_DECIDER_QUESTIONS: Dict[str, Dict[str, Any]] = {
         "type": "noul",
         "instructions": (
             "Does this report describe a general accident, mechanical recall, crime, or "
-            "conventional cyberattack with no causal AI involvement?"
+            "conventional cyberattack in which no AI, autonomous driving, or ADAS system played a causal role?"
         ),
         "criteria": {
             "true_description": (
-                "General accident, mechanical recall, crime, or conventional cyberattack in which "
-                "no AI system, model, or autonomous agent played a causal role."
+                "General accident, mechanical recall, crime, or conventional cyberattack where an AI, "
+                "model, or autonomous/ADAS system played no causal role (or AI is mentioned only in passing)."
             ),
             "false_description": (
                 "Incident, official warning, or empirical safety study in which an AI system, "
-                "model, or autonomous agent is causally involved."
+                "model, autonomous agent, or AI-enabled ADAS played a causal or enabling role."
             ),
         },
     },
@@ -1175,7 +1176,7 @@ def stage2_decision_gatekeeper(
 
     exclusions = [
         ("raw_cve_or_theoretical", p_cve),
-        ("product_launch", p_mkt),
+        ("product_or_non_operational", p_mkt),
         ("non_ai_incident", p_non_ai),
     ]
     triggered = [(label, prob) for label, prob in exclusions if prob >= STAGE2_DECIDER_EXCLUSION_THRESHOLD]
