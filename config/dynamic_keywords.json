@@ -1,7 +1,7 @@
 {
   "_meta": {
     "description": "Adaptive dynamic keyword pool learned from validated AI incidents. Automatically maintained with daily decay and TTL.",
-    "last_updated": "2026-12-06",
+    "last_updated": "2026-12-07",
     "decay_rate_daily": 0.05,
     "min_weight_threshold": 0.2,
     "max_ttl_days": 21,
@@ -13,72 +13,80 @@
         "term": "OpenAI",
         "type": "subject",
         "weight": 1.0,
-        "hit_count": 22,
+        "hit_count": 33,
         "first_seen": "2026-12-04",
-        "last_hit": "2026-12-06"
+        "last_hit": "2026-12-07"
       },
       {
         "term": "Anthropic",
         "type": "subject",
         "weight": 1.0,
-        "hit_count": 19,
+        "hit_count": 31,
         "first_seen": "2026-12-04",
-        "last_hit": "2026-12-06"
-      },
-      {
-        "term": "BerriAI",
-        "type": "subject",
-        "weight": 1.0,
-        "hit_count": 6,
-        "first_seen": "2026-12-06",
-        "last_hit": "2026-12-06"
-      },
-      {
-        "term": "LiteLLM",
-        "type": "subject",
-        "weight": 1.0,
-        "hit_count": 6,
-        "first_seen": "2026-12-06",
-        "last_hit": "2026-12-06"
+        "last_hit": "2026-12-07"
       },
       {
         "term": "GitHub",
         "type": "subject",
         "weight": 1.0,
-        "hit_count": 3,
+        "hit_count": 4,
         "first_seen": "2026-12-06",
-        "last_hit": "2026-12-06"
+        "last_hit": "2026-12-07"
       },
       {
         "term": "GitHub Copilot",
         "type": "subject",
         "weight": 1.0,
-        "hit_count": 3,
+        "hit_count": 4,
         "first_seen": "2026-12-06",
-        "last_hit": "2026-12-06"
+        "last_hit": "2026-12-07"
       },
       {
         "term": "US Government",
         "type": "subject",
         "weight": 1.0,
-        "hit_count": 2,
+        "hit_count": 3,
         "first_seen": "2026-12-06",
-        "last_hit": "2026-12-06"
+        "last_hit": "2026-12-07"
       },
       {
-        "term": "Hugging Face",
+        "term": "Notion",
         "type": "subject",
         "weight": 1.0,
         "hit_count": 2,
-        "first_seen": "2026-12-06",
-        "last_hit": "2026-12-06"
+        "first_seen": "2026-12-07",
+        "last_hit": "2026-12-07"
+      },
+      {
+        "term": "Mozilla",
+        "type": "subject",
+        "weight": 1.0,
+        "hit_count": 2,
+        "first_seen": "2026-12-07",
+        "last_hit": "2026-12-07"
+      },
+      {
+        "term": "security risks",
+        "type": "incident",
+        "weight": 1.0,
+        "hit_count": 2,
+        "first_seen": "2026-12-07",
+        "last_hit": "2026-12-07"
       }
     ],
     "autonomous_agents_cyber": [
       {
-        "term": "OpenAI",
+        "term": "Perplexity",
         "type": "subject",
         "weight": 1.0,
+        "hit_count": 5,
+        "first_seen": "2026-12-06",
+        "last_hit": "2026-12-07"
+      },
+      {
+        "term": "OpenAI",
+        "type": "subject",
+        "weight": 0.95,
         "hit_count": 7,
         "first_seen": "2026-12-04",
         "last_hit": "2026-12-06"
@@ -86,23 +94,15 @@
       {
         "term": "Anthropic",
         "type": "subject",
-        "weight": 1.0,
+        "weight": 0.95,
         "hit_count": 6,
         "first_seen": "2026-12-05",
         "last_hit": "2026-12-06"
       },
       {
-        "term": "Perplexity",
-        "type": "subject",
-        "weight": 1.0,
-        "hit_count": 4,
-        "first_seen": "2026-12-06",
-        "last_hit": "2026-12-06"
-      },
-      {
         "term": "authorization bypass flaw",
         "type": "incident",
-        "weight": 1.0,
+        "weight": 0.95,
         "hit_count": 2,
         "first_seen": "2026-12-06",
         "last_hit": "2026-12-06"
@@ -110,7 +110,7 @@
       {
         "term": "Pipedream",
         "type": "subject",
-        "weight": 1.0,
+        "weight": 0.95,
         "hit_count": 2,
         "first_seen": "2026-12-06",
         "last_hit": "2026-12-06"
@@ -118,8 +118,206 @@
       {
         "term": "coding",
         "type": "incident",
+        "weight": 0.95,
+        "hit_count": 2,
+        "first_seen": "2026-12-06",
+        "last_hit": "2026-12-06"
+      },
+      {
+        "term": "Indian banks",
+        "type": "subject",
+        "weight": 0.85,
+        "hit_count": 1,
+        "first_seen": "2026-12-07",
+        "last_hit": "2026-12-07"
+      },
+      {
+        "term": "FinTech platforms",
+        "type": "subject",
+        "weight": 0.85,
+        "hit_count": 1,
+        "first_seen": "2026-12-07",
+        "last_hit": "2026-12-07"
+      }
+    ],
+    "biometrics_police_surveillance": [
+      {
+        "term": "wrongful arrest",
+        "type": "incident",
+        "weight": 1.0,
+        "hit_count": 4,
+        "first_seen": "2026-12-05",
+        "last_hit": "2026-12-07"
+      },
+      {
+        "term": "Robert Dillon",
+        "type": "subject",
+        "weight": 0.85,
+        "hit_count": 1,
+        "first_seen": "2026-12-07",
+        "last_hit": "2026-12-07"
+      },
+      {
+        "term": "Migrant communities",
+        "type": "subject",
+        "weight": 0.85,
+        "hit_count": 1,
+        "first_seen": "2026-12-07",
+        "last_hit": "2026-12-07"
+      },
+      {
+        "term": "Police misinterpreted",
+        "type": "incident",
+        "weight": 0.85,
+        "hit_count": 1,
+        "first_seen": "2026-12-07",
+        "last_hit": "2026-12-07"
+      },
+      {
+        "term": "facial recognition similarity",
+        "type": "incident",
+        "weight": 0.85,
+        "hit_count": 1,
+        "first_seen": "2026-12-07",
+        "last_hit": "2026-12-07"
+      },
+      {
+        "term": "score from low-quality",
+        "type": "incident",
+        "weight": 0.85,
+        "hit_count": 1,
+        "first_seen": "2026-12-07",
+        "last_hit": "2026-12-07"
+      },
+      {
+        "term": "conclusive identification",
+        "type": "incident",
+        "weight": 0.85,
+        "hit_count": 1,
+        "first_seen": "2026-12-07",
+        "last_hit": "2026-12-07"
+      },
+      {
+        "term": "ignored conflicting search",
+        "type": "incident",
+        "weight": 0.85,
+        "hit_count": 1,
+        "first_seen": "2026-12-07",
+        "last_hit": "2026-12-07"
+      }
+    ],
+    "autonomous_mobility_robotics": [
+      {
+        "term": "Waymo",
+        "type": "subject",
         "weight": 1.0,
         "hit_count": 2,
+        "first_seen": "2026-12-07",
+        "last_hit": "2026-12-07"
+      },
+      {
+        "term": "Phoenix Police Department",
+        "type": "subject",
+        "weight": 1.0,
+        "hit_count": 2,
+        "first_seen": "2026-12-07",
+        "last_hit": "2026-12-07"
+      },
+      {
+        "term": "autonomous vehicle",
+        "type": "incident",
+        "weight": 1.0,
+        "hit_count": 2,
+        "first_seen": "2026-12-07",
+        "last_hit": "2026-12-07"
+      },
+      {
+        "term": "Li Jianwei",
+        "type": "subject",
+        "weight": 0.85,
+        "hit_count": 1,
+        "first_seen": "2026-12-07",
+        "last_hit": "2026-12-07"
+      },
+      {
+        "term": "Yang",
+        "type": "subject",
+        "weight": 0.85,
+        "hit_count": 1,
+        "first_seen": "2026-12-07",
+        "last_hit": "2026-12-07"
+      },
+      {
+        "term": "motorist engaged adaptive",
+        "type": "incident",
+        "weight": 0.85,
+        "hit_count": 1,
+        "first_seen": "2026-12-07",
+        "last_hit": "2026-12-07"
+      },
+      {
+        "term": "cruise control",
+        "type": "incident",
+        "weight": 0.85,
+        "hit_count": 1,
+        "first_seen": "2026-12-07",
+        "last_hit": "2026-12-07"
+      },
+      {
+        "term": "looked away",
+        "type": "incident",
+        "weight": 0.85,
+        "hit_count": 1,
+        "first_seen": "2026-12-07",
+        "last_hit": "2026-12-07"
+      }
+    ],
+    "multimodal_media_deepfakes": [
+      {
+        "term": "Mizanur Rahman Azhari",
+        "type": "subject",
+        "weight": 1.0,
+        "hit_count": 3,
+        "first_seen": "2026-12-07",
+        "last_hit": "2026-12-07"
+      },
+      {
+        "term": "Dr Tasnim Jara",
+        "type": "subject",
+        "weight": 1.0,
+        "hit_count": 2,
+        "first_seen": "2026-12-07",
+        "last_hit": "2026-12-07"
+      },
+      {
+        "term": "Dr Jahangir Kabir",
+        "type": "subject",
+        "weight": 1.0,
+        "hit_count": 2,
+        "first_seen": "2026-12-07",
+        "last_hit": "2026-12-07"
+      },
+      {
+        "term": "General public",
+        "type": "subject",
+        "weight": 1.0,
+        "hit_count": 2,
+        "first_seen": "2026-12-07",
+        "last_hit": "2026-12-07"
+      },
+      {
+        "term": "public figures",
+        "type": "incident",
+        "weight": 1.0,
+        "hit_count": 2,
+        "first_seen": "2026-12-07",
+        "last_hit": "2026-12-07"
+      },
+      {
+        "term": "deepfake video",
+        "type": "incident",
+        "weight": 0.95,
+        "hit_count": 4,
         "first_seen": "2026-12-06",
         "last_hit": "2026-12-06"
       },
@@ -128,215 +326,82 @@
         "type": "subject",
         "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-12-06",
-        "last_hit": "2026-12-06"
+        "first_seen": "2026-12-07",
+        "last_hit": "2026-12-07"
       },
       {
-        "term": "Hugging Face",
+        "term": "Facebook",
         "type": "subject",
         "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-12-06",
-        "last_hit": "2026-12-06"
-      }
-    ],
-    "biometrics_police_surveillance": [
-      {
-        "term": "facial recognition",
-        "type": "incident",
-        "weight": 0.902,
-        "hit_count": 3,
-        "first_seen": "2026-12-04",
-        "last_hit": "2026-12-05"
-      },
-      {
-        "term": "false positive match",
-        "type": "incident",
-        "weight": 0.902,
-        "hit_count": 3,
-        "first_seen": "2026-12-05",
-        "last_hit": "2026-12-05"
-      },
-      {
-        "term": "wrongful arrest",
-        "type": "incident",
-        "weight": 0.902,
-        "hit_count": 3,
-        "first_seen": "2026-12-05",
-        "last_hit": "2026-12-05"
-      },
-      {
-        "term": "Facial recognition software",
-        "type": "incident",
-        "weight": 0.902,
-        "hit_count": 2,
-        "first_seen": "2026-12-05",
-        "last_hit": "2026-12-05"
-      },
-      {
-        "term": "Ector County Residents",
-        "type": "subject",
-        "weight": 0.85,
-        "hit_count": 1,
-        "first_seen": "2026-12-06",
-        "last_hit": "2026-12-06"
-      },
-      {
-        "term": "police leadership dismissed",
-        "type": "incident",
-        "weight": 0.85,
-        "hit_count": 1,
-        "first_seen": "2026-12-06",
-        "last_hit": "2026-12-06"
-      },
-      {
-        "term": "public opposition",
-        "type": "incident",
-        "weight": 0.85,
-        "hit_count": 1,
-        "first_seen": "2026-12-06",
-        "last_hit": "2026-12-06"
-      },
-      {
-        "term": "biometric surveillance through",
-        "type": "incident",
-        "weight": 0.85,
-        "hit_count": 1,
-        "first_seen": "2026-12-06",
-        "last_hit": "2026-12-06"
-      }
-    ],
-    "autonomous_mobility_robotics": [],
-    "multimodal_media_deepfakes": [
-      {
-        "term": "deepfake video",
-        "type": "incident",
-        "weight": 1.0,
-        "hit_count": 4,
-        "first_seen": "2026-12-06",
-        "last_hit": "2026-12-06"
-      },
-      {
-        "term": "OpenAI",
-        "type": "subject",
-        "weight": 0.85,
-        "hit_count": 1,
-        "first_seen": "2026-12-06",
-        "last_hit": "2026-12-06"
-      },
-      {
-        "term": "Anthropic",
-        "type": "subject",
-        "weight": 0.85,
-        "hit_count": 1,
-        "first_seen": "2026-12-06",
-        "last_hit": "2026-12-06"
-      },
-      {
-        "term": "Regulatory scrutiny triggered",
-        "type": "incident",
-        "weight": 0.85,
-        "hit_count": 1,
-        "first_seen": "2026-12-06",
-        "last_hit": "2026-12-06"
-      },
-      {
-        "term": "potential unfair",
-        "type": "incident",
-        "weight": 0.85,
-        "hit_count": 1,
-        "first_seen": "2026-12-06",
-        "last_hit": "2026-12-06"
-      },
-      {
-        "term": "deceptive commercial practices",
-        "type": "incident",
-        "weight": 0.85,
-        "hit_count": 1,
-        "first_seen": "2026-12-06",
-        "last_hit": "2026-12-06"
-      },
-      {
-        "term": "consumer safety",
-        "type": "incident",
-        "weight": 0.85,
-        "hit_count": 1,
-        "first_seen": "2026-12-06",
-        "last_hit": "2026-12-06"
-      },
-      {
-        "term": "risks associated",
-        "type": "incident",
-        "weight": 0.85,
-        "hit_count": 1,
-        "first_seen": "2026-12-06",
-        "last_hit": "2026-12-06"
+        "first_seen": "2026-12-07",
+        "last_hit": "2026-12-07"
       }
     ],
     "social_chatbots_harm_governance": [
       {
-        "term": "enforce safety guardrails",
+        "term": "psychological risks",
         "type": "incident",
         "weight": 1.0,
+        "hit_count": 2,
+        "first_seen": "2026-12-07",
+        "last_hit": "2026-12-07"
+      },
+      {
+        "term": "Grok",
+        "type": "subject",
+        "weight": 1.0,
+        "hit_count": 2,
+        "first_seen": "2026-12-07",
+        "last_hit": "2026-12-07"
+      },
+      {
+        "term": "enforce safety guardrails",
+        "type": "incident",
+        "weight": 0.95,
         "hit_count": 2,
         "first_seen": "2026-12-06",
         "last_hit": "2026-12-06"
       },
       {
-        "term": "CharacterAI",
-        "type": "subject",
-        "weight": 0.902,
-        "hit_count": 5,
-        "first_seen": "2026-12-03",
-        "last_hit": "2026-12-05"
-      },
-      {
-        "term": "Fairplay",
+        "term": "toy sellers",
         "type": "subject",
         "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-12-06",
-        "last_hit": "2026-12-06"
+        "first_seen": "2026-12-07",
+        "last_hit": "2026-12-07"
       },
       {
-        "term": "LLM-powered toy",
+        "term": "eBay sellers",
+        "type": "subject",
+        "weight": 0.85,
+        "hit_count": 1,
+        "first_seen": "2026-12-07",
+        "last_hit": "2026-12-07"
+      },
+      {
+        "term": "integrated into children",
         "type": "incident",
         "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-12-06",
-        "last_hit": "2026-12-06"
+        "first_seen": "2026-12-07",
+        "last_hit": "2026-12-07"
       },
       {
-        "term": "chatbot bypassed safety",
+        "term": "companion toys presented",
         "type": "incident",
         "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-12-06",
-        "last_hit": "2026-12-06"
+        "first_seen": "2026-12-07",
+        "last_hit": "2026-12-07"
       },
       {
-        "term": "filters when prompted",
+        "term": "unverified safety",
         "type": "incident",
         "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-12-06",
-        "last_hit": "2026-12-06"
-      },
-      {
-        "term": "providing inappropriate",
-        "type": "incident",
-        "weight": 0.85,
-        "hit_count": 1,
-        "first_seen": "2026-12-06",
-        "last_hit": "2026-12-06"
-      },
-      {
-        "term": "graphic responses",
-        "type": "incident",
-        "weight": 0.85,
-        "hit_count": 1,
-        "first_seen": "2026-12-06",
-        "last_hit": "2026-12-06"
+        "first_seen": "2026-12-07",
+        "last_hit": "2026-12-07"
       }
     ]
   }
