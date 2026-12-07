@@ -76,6 +76,22 @@
     ],
     "autonomous_agents_cyber": [
       {
+        "term": "OpenAI",
+        "type": "subject",
+        "weight": 1.0,
+        "hit_count": 9,
+        "first_seen": "2026-12-04",
+        "last_hit": "2026-12-07"
+      },
+      {
+        "term": "Anthropic",
+        "type": "subject",
+        "weight": 1.0,
+        "hit_count": 8,
+        "first_seen": "2026-12-05",
+        "last_hit": "2026-12-07"
+      },
+      {
         "term": "Perplexity",
         "type": "subject",
         "weight": 1.0,
@@ -84,25 +100,9 @@
         "last_hit": "2026-12-07"
       },
       {
-        "term": "OpenAI",
-        "type": "subject",
-        "weight": 0.95,
-        "hit_count": 7,
-        "first_seen": "2026-12-04",
-        "last_hit": "2026-12-06"
-      },
-      {
-        "term": "Anthropic",
-        "type": "subject",
-        "weight": 0.95,
-        "hit_count": 6,
-        "first_seen": "2026-12-05",
-        "last_hit": "2026-12-06"
-      },
-      {
         "term": "authorization bypass flaw",
         "type": "incident",
-        "weight": 0.95,
+        "weight": 0.902,
         "hit_count": 2,
         "first_seen": "2026-12-06",
         "last_hit": "2026-12-06"
@@ -110,7 +110,7 @@
       {
         "term": "Pipedream",
         "type": "subject",
-        "weight": 0.95,
+        "weight": 0.902,
         "hit_count": 2,
         "first_seen": "2026-12-06",
         "last_hit": "2026-12-06"
@@ -118,7 +118,7 @@
       {
         "term": "coding",
         "type": "incident",
-        "weight": 0.95,
+        "weight": 0.902,
         "hit_count": 2,
         "first_seen": "2026-12-06",
         "last_hit": "2026-12-06"
@@ -316,7 +316,7 @@
       {
         "term": "deepfake video",
         "type": "incident",
-        "weight": 0.95,
+        "weight": 0.902,
         "hit_count": 4,
         "first_seen": "2026-12-06",
         "last_hit": "2026-12-06"
@@ -358,7 +358,7 @@
       {
         "term": "enforce safety guardrails",
         "type": "incident",
-        "weight": 0.95,
+        "weight": 0.902,
         "hit_count": 2,
         "first_seen": "2026-12-06",
         "last_hit": "2026-12-06"
