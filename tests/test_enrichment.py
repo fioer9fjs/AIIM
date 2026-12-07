@@ -85,6 +85,50 @@ class TestComplianceFrameworkAssignment(unittest.TestCase):
         self.assertEqual(empty_record.get("nist_ai_rmf_function"), "MAP")
         self.assertEqual(empty_record.get("iso_42001_category"), "System_Impact")
 
+    def test_assign_compliance_preserves_valid_decider_assignments_and_syncs_taxonomy(self):
+        # --- ARRANGE ---
+        # Text contains cyber/autonomous/breach keywords (heuristic would assign MANAGE + Operational_Security),
+        # but valid Stage 3A Decider assignments must be preserved and synced into nested taxonomy.
+        incident: Dict[str, Any] = {
+            "title": "Autonomous AI Agent Breaches Corporate Network",
+            "summary": "Cyber exploit compromised runtime agent sandbox controls.",
+            "system_classification": "autonomous_agent",
+            "nist_ai_rmf_function": "GOVERN",
+            "iso_42001_category": "System_Impact",
+            "taxonomy": {},
+        }
+
+        # --- ACT ---
+        assign_compliance_frameworks(incident)
+
+        # --- ASSERT ---
+        self.assertEqual(incident.get("nist_ai_rmf_function"), "GOVERN")
+        self.assertEqual(incident.get("iso_42001_category"), "System_Impact")
+        self.assertEqual(incident["taxonomy"].get("nist_ai_rmf_function"), "GOVERN")
+        self.assertEqual(incident["taxonomy"].get("iso_42001_category"), "System_Impact")
+
+    def test_assign_compliance_replaces_invalid_values_and_reads_valid_from_taxonomy(self):
+        # --- ARRANGE ---
+        incident: Dict[str, Any] = {
+            "title": "AI Breach Exposes Customer Records",
+            "summary": "Cyber intrusion and vulnerability exploit leaked customer data.",
+            "nist_ai_rmf_function": "INVALID_NIST",
+            "iso_42001_category": "INVALID_ISO",
+            "taxonomy": {
+                "nist_ai_rmf_function": "MEASURE",
+                "iso_42001_category": "ALSO_INVALID",
+            },
+        }
+
+        # --- ACT ---
+        assign_compliance_frameworks(incident)
+
+        # --- ASSERT ---
+        self.assertEqual(incident.get("nist_ai_rmf_function"), "MEASURE")
+        self.assertEqual(incident["taxonomy"].get("nist_ai_rmf_function"), "MEASURE")
+        self.assertEqual(incident.get("iso_42001_category"), "Operational_Security")
+        self.assertEqual(incident["taxonomy"].get("iso_42001_category"), "Operational_Security")
+
 
 class TestImpactScopeAssignment(unittest.TestCase):
     """
@@ -127,6 +171,52 @@ class TestImpactScopeAssignment(unittest.TestCase):
             "discrete_incident",
             "Single discrete events must be classified as discrete_incident."
         )
+
+    def test_assign_impact_scope_preserves_valid_decider_macro_and_discrete_and_promotes_keywords(self):
+        # --- ARRANGE ---
+        # Official agency risk warning speech with no MACRO_KEYWORDS -> valid Decider macro scope preserved
+        official_warning: Dict[str, Any] = {
+            "title": "National Security Director Warns of Autonomous Cyber Escalation at Global Forum",
+            "summary": "Intelligence leadership issued a strategic briefing highlighting emerging systemic AI risks.",
+            "impact_scope": "cumulative_macro_trend",
+            "taxonomy": {},
+        }
+        # Explicit discrete incident with valid impact_scope
+        explicit_discrete: Dict[str, Any] = {
+            "title": "Single Hospital Diagnostic Model Produces Faulty Scan",
+            "summary": "Radiology AI misread a patient scan during outpatient evaluation.",
+            "impact_scope": "discrete_incident",
+            "taxonomy": {},
+        }
+        # Explicit MACRO_KEYWORDS text still promotes even if impact_scope was set to discrete_incident
+        keyword_macro: Dict[str, Any] = {
+            "title": "Annual Report Details Global Losses Across Industry",
+            "summary": "Multiple incidents caused widespread financial harm across sectors.",
+            "impact_scope": "discrete_incident",
+            "taxonomy": {},
+        }
+        # Invalid impact_scope falls back cleanly
+        invalid_scope: Dict[str, Any] = {
+            "title": "Chatbot Service Outage Disrupts Enterprise Users",
+            "summary": "API endpoints returned errors for three hours.",
+            "impact_scope": "unknown_scope_value",
+        }
+
+        # --- ACT ---
+        assign_impact_scope(official_warning)
+        assign_impact_scope(explicit_discrete)
+        assign_impact_scope(keyword_macro)
+        assign_impact_scope(invalid_scope)
+        assign_impact_scope(None)  # type: ignore
+
+        # --- ASSERT ---
+        self.assertEqual(official_warning.get("impact_scope"), "cumulative_macro_trend")
+        self.assertEqual(official_warning["taxonomy"].get("impact_scope"), "cumulative_macro_trend")
+        self.assertEqual(explicit_discrete.get("impact_scope"), "discrete_incident")
+        self.assertEqual(explicit_discrete["taxonomy"].get("impact_scope"), "discrete_incident")
+        self.assertEqual(keyword_macro.get("impact_scope"), "cumulative_macro_trend")
+        self.assertEqual(keyword_macro["taxonomy"].get("impact_scope"), "cumulative_macro_trend")
+        self.assertEqual(invalid_scope.get("impact_scope"), "discrete_incident")
 
 
 class TestFinancialDamageValuation(unittest.TestCase):

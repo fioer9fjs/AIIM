@@ -1,3 +1,5 @@
+import math
+import os
 import threading
 import unittest
 from unittest.mock import Mock, patch
@@ -371,6 +373,700 @@ class TestLLMGateway(unittest.TestCase):
             self.assertAlmostEqual(rem2, 120.0, places=1)
             with llm_gateway.LLM_RATE_LIMIT_LOCK:
                 self.assertEqual(llm_gateway.LLM_MODEL_BREAKER["model-5xx"]["trips"], 2)
+
+
+class TestDecisionGatewayAndEmbeddings(unittest.TestCase):
+    def setUp(self):
+        llm_gateway.reset_llm_model_health()
+
+    def tearDown(self):
+        llm_gateway.reset_llm_model_health()
+
+    def test_required_public_constants(self):
+        self.assertEqual(
+            llm_gateway.DECISION_API_URL,
+            "https://generativelanguage.googleapis.com/v1beta/decisions",
+        )
+        self.assertEqual(llm_gateway.DEFAULT_DECISION_MODEL, "gemini-decision-1")
+        self.assertEqual(llm_gateway.DEFAULT_DECISION_TPM_LIMIT, 42_000)
+        self.assertEqual(llm_gateway.DEFAULT_EMBEDDING_MODEL, "gemini-embedding-001")
+        self.assertEqual(llm_gateway.DEFAULT_EMBEDDING_DIM, 256)
+        self.assertEqual(llm_gateway.DEFAULT_EMBEDDING_TPM_LIMIT, 25_000)
+
+    def test_feature_flags_parse_env_case_insensitive_and_stripped(self):
+        for fn, env_name in (
+            (llm_gateway.is_decision_api_enabled, "USE_DECISION_API"),
+            (llm_gateway.is_semantic_embeddings_enabled, "USE_SEMANTIC_EMBEDDINGS"),
+        ):
+            with patch.dict(os.environ, {}, clear=False):
+                os.environ.pop(env_name, None)
+                self.assertTrue(fn())
+            for truthy in ("true", "TRUE", " 1 ", "yes", "on", ""):
+                with patch.dict(os.environ, {env_name: truthy}, clear=False):
+                    self.assertTrue(fn(), msg=f"{env_name}={truthy!r} should be True")
+            for falsy in ("0", "false", "FALSE", " no ", "OFF", "  False  "):
+                with patch.dict(os.environ, {env_name: falsy}, clear=False):
+                    self.assertFalse(fn(), msg=f"{env_name}={falsy!r} should be False")
+
+    def test_parse_noul_answer_valid_clamped_and_malformed(self):
+        live_answers = {
+            "q_name": {"type": "noul", "noul": 0.9859, "confidence": 0.9859},
+            "over_bounds": {"type": "noul", "noul": 1.45, "confidence": -0.2},
+            "missing_conf": {"type": "noul", "noul": 0.72},
+            "nan_prob": {"type": "noul", "noul": float("nan"), "confidence": 0.9},
+            "bool_prob": {"type": "noul", "noul": True, "confidence": 0.9},
+            "bad_entry": "not-a-dict",
+        }
+        self.assertEqual(llm_gateway.parse_noul_answer(live_answers, "q_name"), (0.9859, 0.9859))
+        self.assertEqual(llm_gateway.parse_noul_answer(live_answers, "over_bounds"), (1.0, 0.0))
+        self.assertEqual(llm_gateway.parse_noul_answer(live_answers, "missing_conf"), (0.72, 0.0))
+        self.assertEqual(llm_gateway.parse_noul_answer(live_answers, "nan_prob", default=0.25), (0.25, 0.0))
+        self.assertEqual(llm_gateway.parse_noul_answer(live_answers, "bool_prob", default=0.3), (0.3, 0.0))
+        self.assertEqual(llm_gateway.parse_noul_answer(live_answers, "bad_entry", default=0.4), (0.4, 0.0))
+        self.assertEqual(llm_gateway.parse_noul_answer(live_answers, "missing_key", default=0.5), (0.5, 0.0))
+        self.assertEqual(llm_gateway.parse_noul_answer(None, "q_name", default=0.1), (0.1, 0.0))
+
+    def test_parse_choice_answer_direct_probability_fallback_and_malformed(self):
+        allowed = ["critical", "high", "medium", "low"]
+        live_answers = {
+            "sev": {
+                "type": "choice",
+                "choice": "high",
+                "confidence": 0.9352,
+                "probabilities": {"high": 0.9352, "medium": 0.0648},
+            },
+            "fallback_probs": {
+                "type": "choice",
+                "choice": "extreme",
+                "confidence": 0.88,
+                "probabilities": {"extreme": 0.70, "medium": 0.21, "low": 0.09},
+            },
+            "clamped_conf": {
+                "type": "choice",
+                "choice": "low",
+                "confidence": 1.9,
+            },
+            "conf_from_probs": {
+                "type": "choice",
+                "choice": "critical",
+                "probabilities": {"critical": 0.81},
+            },
+            "no_allowed_match": {
+                "type": "choice",
+                "choice": "invalid",
+                "probabilities": {"invalid": 0.95, "other": 0.05},
+            },
+        }
+        self.assertEqual(
+            llm_gateway.parse_choice_answer(live_answers, "sev", allowed, default="medium"),
+            ("high", 0.9352),
+        )
+        self.assertEqual(
+            llm_gateway.parse_choice_answer(live_answers, "fallback_probs", allowed, default="low"),
+            ("medium", 0.21),
+        )
+        self.assertEqual(
+            llm_gateway.parse_choice_answer(live_answers, "clamped_conf", allowed),
+            ("low", 1.0),
+        )
+        self.assertEqual(
+            llm_gateway.parse_choice_answer(live_answers, "conf_from_probs", allowed),
+            ("critical", 0.81),
+        )
+        self.assertEqual(
+            llm_gateway.parse_choice_answer(live_answers, "no_allowed_match", allowed, default="medium"),
+            ("medium", 0.0),
+        )
+        self.assertEqual(
+            llm_gateway.parse_choice_answer(None, "sev", allowed, default="low"),
+            ("low", 0.0),
+        )
+        self.assertEqual(
+            llm_gateway.parse_choice_answer(live_answers, "sev", [], default="low"),
+            ("low", 0.0),
+        )
+
+    def test_call_decision_model_validation_and_feature_flag(self):
+        questions = {"is_inc": {"type": "noul", "instructions": "Is this an incident?"}}
+        with patch("scripts.llm_gateway.requests.post") as mock_post:
+            with patch.dict(os.environ, {"USE_DECISION_API": "false"}, clear=False):
+                ans, model, err = llm_gateway.call_decision_model("text", questions, "fake-key")
+                self.assertIsNone(ans)
+                self.assertEqual(model, "")
+                self.assertIn("disabled", err.lower())
+
+            ans, model, err = llm_gateway.call_decision_model("text", questions, "")
+            self.assertIsNone(ans)
+            self.assertIn("missing", err.lower())
+
+            ans, model, err = llm_gateway.call_decision_model("   ", questions, "fake-key")
+            self.assertIsNone(ans)
+            self.assertIn("input_text", err.lower())
+
+            ans, model, err = llm_gateway.call_decision_model("text", {}, "fake-key")
+            self.assertIsNone(ans)
+            self.assertIn("questions", err.lower())
+
+            mock_post.assert_not_called()
+
+    def test_call_decision_model_happy_path_headers_tls_reconcile_and_telemetry(self):
+        questions = {
+            "q_name": {"type": "noul", "instructions": "Binary check"},
+            "sev": {"type": "choice", "choices": ["high", "low"], "instructions": "Severity"},
+        }
+        payload = {
+            "answers": {
+                "q_name": {"type": "noul", "noul": 0.9859, "confidence": 0.9859},
+                "sev": {
+                    "type": "choice",
+                    "choice": "high",
+                    "confidence": 0.9352,
+                    "probabilities": {"high": 0.9352, "low": 0.0648},
+                },
+            },
+            "usage": {"total_input_tokens": 250, "total_output_tokens": 0},
+        }
+        mock_resp = Mock()
+        mock_resp.status_code = 200
+        mock_resp.json.return_value = payload
+
+        with patch("scripts.llm_gateway.time.monotonic", return_value=100.0), \
+             patch("scripts.llm_gateway.requests.post", return_value=mock_resp) as mock_post:
+            answers, used_model, err = llm_gateway.call_decision_model(
+                "Autonomous trading model malfunction caused market halt.",
+                questions,
+                "AIzaSyTestSecretKey1234567890",
+                timeout_sec=10.0,
+                deadline_monotonic=104.0,
+            )
+
+        self.assertEqual(answers, payload["answers"])
+        self.assertEqual(used_model, "gemini-decision-1")
+        self.assertEqual(err, "")
+
+        mock_post.assert_called_once()
+        args, kwargs = mock_post.call_args
+        self.assertEqual(args[0], llm_gateway.DECISION_API_URL)
+        self.assertEqual(
+            kwargs["headers"],
+            {
+                "x-goog-api-key": "AIzaSyTestSecretKey1234567890",
+                "Content-Type": "application/json",
+            },
+        )
+        self.assertEqual(kwargs["json"]["model"], "gemini-decision-1")
+        self.assertEqual(kwargs["json"]["questions"], questions)
+        self.assertTrue(kwargs["verify"])
+        self.assertFalse(kwargs["allow_redirects"])
+        # Bounded timeout must respect remaining deadline (4.0s < 10.0s)
+        self.assertAlmostEqual(kwargs["timeout"], 4.0, places=2)
+
+        # Reconciled TPM entry matches usage.total_input_tokens = 250
+        with llm_gateway.LLM_RATE_LIMIT_LOCK:
+            window = list(llm_gateway.LLM_TPM_WINDOWS["gemini-decision-1"])
+        self.assertEqual(len(window), 1)
+        self.assertEqual(window[0][1], 250)
+
+        telemetry = llm_gateway.format_llm_model_telemetry()
+        self.assertIn("gemini-decision-1(ok=1,429=0,5xx=0,skip=0)", telemetry)
+
+    def test_call_decision_model_rejects_redirect_and_scrubs_api_key(self):
+        secret_key = "AIzaSyVerySecretLeakTest999999"
+        redirect_resp = Mock()
+        redirect_resp.status_code = 302
+        redirect_resp.is_redirect = True
+        redirect_resp.headers = {"Location": "https://evil.example/steal"}
+
+        with patch("scripts.llm_gateway.requests.post", return_value=redirect_resp) as mock_post:
+            answers, used_model, err = llm_gateway.call_decision_model(
+                "Some incident text",
+                {"q": {"type": "noul", "instructions": "Check"}},
+                secret_key,
+                allow_all_open_wait=False,
+            )
+
+        self.assertIsNone(answers)
+        self.assertEqual(used_model, "")
+        self.assertIn("redirect", err.lower())
+        self.assertNotIn(secret_key, err)
+        self.assertEqual(mock_post.call_count, 1)
+
+        # Verify exception / HTTP error body containing API key is also scrubbed
+        err_resp = Mock()
+        err_resp.status_code = 400
+        err_resp.text = f"Bad request with x-goog-api-key: {secret_key} token=topsecret"
+        with patch("scripts.llm_gateway.requests.post", return_value=err_resp):
+            answers2, used_model2, err2 = llm_gateway.call_decision_model(
+                "Some incident text",
+                {"q": {"type": "noul", "instructions": "Check"}},
+                secret_key,
+                allow_all_open_wait=False,
+            )
+        self.assertIsNone(answers2)
+        self.assertEqual(used_model2, "")
+        self.assertNotIn(secret_key, err2)
+        self.assertNotIn("topsecret", err2)
+        self.assertIn("[REDACTED", err2)
+
+    def test_call_decision_model_503_single_jitter_retry_and_cap(self):
+        questions = {"q": {"type": "noul", "instructions": "Check"}}
+        sleeps = []
+        calls = [0]
+
+        def flaky_post(*args, **kwargs):
+            calls[0] += 1
+            resp = Mock()
+            if calls[0] == 1:
+                resp.status_code = 503
+                resp.text = "Service Unavailable"
+            else:
+                resp.status_code = 200
+                resp.json.return_value = {
+                    "answers": {"q": {"type": "noul", "noul": 0.9, "confidence": 0.9}},
+                    "usage": {"total_input_tokens": 120},
+                }
+            return resp
+
+        with patch("scripts.llm_gateway.requests.post", side_effect=flaky_post), \
+             patch("scripts.llm_gateway.time.sleep", side_effect=sleeps.append):
+            answers, used_model, err = llm_gateway.call_decision_model(
+                "Incident text",
+                questions,
+                "fake-key",
+                allow_all_open_wait=False,
+            )
+
+        self.assertEqual(answers, {"q": {"type": "noul", "noul": 0.9, "confidence": 0.9}})
+        self.assertEqual(used_model, "gemini-decision-1")
+        self.assertEqual(err, "")
+        self.assertEqual(calls[0], 2)
+        self.assertEqual(len(sleeps), 1)
+        self.assertGreaterEqual(sleeps[0], 1.0)
+        self.assertLessEqual(sleeps[0], 1.5)
+
+        # Sustained 504 caps at 2 attempts (1 retry) and records 5xx failure
+        llm_gateway.reset_llm_model_health()
+        sleeps.clear()
+        resp_504 = Mock()
+        resp_504.status_code = 504
+        resp_504.text = "Gateway Timeout"
+        with patch("scripts.llm_gateway.requests.post", return_value=resp_504) as mock_post, \
+             patch("scripts.llm_gateway.time.sleep", side_effect=sleeps.append):
+            ans2, m2, err2 = llm_gateway.call_decision_model(
+                "Incident text",
+                questions,
+                "fake-key",
+                allow_all_open_wait=False,
+            )
+
+        self.assertIsNone(ans2)
+        self.assertEqual(m2, "")
+        self.assertIn("504", err2)
+        self.assertEqual(mock_post.call_count, 2)
+        self.assertEqual(len(sleeps), 1)
+
+    def test_call_decision_model_429_circuit_breaker_mid_retry_abort_and_recovery(self):
+        questions = {"q": {"type": "noul", "instructions": "Check"}}
+        call_count = [0]
+
+        def mid_retry_trip(*args, **kwargs):
+            call_count[0] += 1
+            # Another thread trips breaker while attempt 0 is in flight
+            llm_gateway.record_model_failure(
+                "gemini-decision-1",
+                "429 RESOURCE_EXHAUSTED",
+                exhausted_retries=True,
+            )
+            resp = Mock()
+            resp.status_code = 429
+            resp.text = "RESOURCE_EXHAUSTED"
+            return resp
+
+        with patch("scripts.llm_gateway.requests.post", side_effect=mid_retry_trip), \
+             patch("scripts.llm_gateway.time.sleep"):
+            ans, m, err = llm_gateway.call_decision_model(
+                "Incident text",
+                questions,
+                "fake-key",
+                allow_all_open_wait=False,
+            )
+
+        self.assertIsNone(ans)
+        self.assertEqual(m, "")
+        self.assertIn("429", err)
+        # Aborts after attempt 0 because breaker opened mid-retry
+        self.assertEqual(call_count[0], 1)
+
+        # Recovery wait with advancing monotonic clock
+        llm_gateway.reset_llm_model_health()
+        now = [100.0]
+
+        def fake_monotonic():
+            return now[0]
+
+        def fake_sleep(sec):
+            now[0] += float(sec)
+
+        ok_resp = Mock()
+        ok_resp.status_code = 200
+        ok_resp.json.return_value = {
+            "answers": {"q": {"type": "noul", "noul": 0.85, "confidence": 0.85}},
+            "usage": {"total_input_tokens": 110},
+        }
+
+        with patch("scripts.llm_gateway.time.monotonic", side_effect=fake_monotonic), \
+             patch("scripts.llm_gateway.time.sleep", side_effect=fake_sleep), \
+             patch("scripts.llm_gateway.requests.post", return_value=ok_resp):
+            llm_gateway.record_model_failure(
+                "gemini-decision-1",
+                "429 RESOURCE_EXHAUSTED",
+                exhausted_retries=True,
+            )
+            ans2, m2, err2 = llm_gateway.call_decision_model(
+                "Incident text",
+                questions,
+                "fake-key",
+                deadline_monotonic=now[0] + 120.0,
+                allow_all_open_wait=True,
+            )
+
+        self.assertEqual(ans2, {"q": {"type": "noul", "noul": 0.85, "confidence": 0.85}})
+        self.assertEqual(m2, "gemini-decision-1")
+        self.assertEqual(err2, "")
+        self.assertGreaterEqual(now[0], 160.5)
+
+    def test_call_decision_model_tpm_sliding_window_wait_deadline_abort_and_reset(self):
+        questions = {"q": {"type": "noul", "instructions": "Check incident"}}
+        now = [100.0]
+        sleeps = []
+
+        def fake_monotonic():
+            return now[0]
+
+        def fake_sleep(sec):
+            sleeps.append(float(sec))
+            now[0] += float(sec)
+
+        ok_resp = Mock()
+        ok_resp.status_code = 200
+        ok_resp.json.return_value = {
+            "answers": {"q": {"type": "noul", "noul": 0.9, "confidence": 0.9}},
+            "usage": {"total_input_tokens": 300},
+        }
+
+        # Limit = 350 TPM; first call reconciles to 300 tokens -> second call (est 100) must wait ~60s
+        with patch.dict(os.environ, {"DECISION_TPM_LIMIT": "350"}, clear=False), \
+             patch("scripts.llm_gateway.time.monotonic", side_effect=fake_monotonic), \
+             patch("scripts.llm_gateway.time.sleep", side_effect=fake_sleep), \
+             patch("scripts.llm_gateway.requests.post", return_value=ok_resp) as mock_post:
+            ans1, _, err1 = llm_gateway.call_decision_model(
+                "Incident one", questions, "fake-key", deadline_monotonic=300.0
+            )
+            self.assertIsNotNone(ans1)
+            self.assertEqual(err1, "")
+            self.assertEqual(len(sleeps), 0)
+
+            # Tight deadline (only 10s left) must abort cleanly WITHOUT sleeping
+            ans_abort, _, err_abort = llm_gateway.call_decision_model(
+                "Incident two", questions, "fake-key", deadline_monotonic=now[0] + 10.0
+            )
+            self.assertIsNone(ans_abort)
+            self.assertIn("deadline", err_abort.lower())
+            self.assertEqual(len(sleeps), 0)
+            self.assertEqual(mock_post.call_count, 1)
+
+            # Generous deadline waits until 60s window clears and succeeds
+            ans2, _, err2 = llm_gateway.call_decision_model(
+                "Incident three", questions, "fake-key", deadline_monotonic=now[0] + 120.0
+            )
+            self.assertIsNotNone(ans2)
+            self.assertEqual(err2, "")
+            self.assertEqual(len(sleeps), 1)
+            self.assertGreaterEqual(sleeps[0], 60.0)
+            self.assertEqual(mock_post.call_count, 2)
+
+        # reset_llm_model_health clears TPM windows
+        llm_gateway.reset_llm_model_health()
+        with llm_gateway.LLM_RATE_LIMIT_LOCK:
+            self.assertEqual(len(llm_gateway.LLM_TPM_WINDOWS), 0)
+
+    def test_embed_texts_with_fallback_batching_normalization_and_empty_slots(self):
+        calls = []
+
+        def fake_embed_content(*, model, contents, config):
+            calls.append((model, list(contents), config))
+            embs = []
+            for text in contents:
+                obj = Mock()
+                if text == "zero":
+                    obj.values = [0.0, 0.0, 0.0]
+                elif text == "nan":
+                    obj.values = [1.0, float("nan"), 2.0]
+                else:
+                    obj.values = [3.0, 4.0, 0.0]
+                obj.statistics = Mock(token_count=12)
+                embs.append(obj)
+            return Mock(embeddings=embs)
+
+        fake_client = Mock()
+        fake_client.models.embed_content.side_effect = fake_embed_content
+
+        inputs = ["first", "", "zero", "   ", "second", "nan"]
+        vectors = llm_gateway.embed_texts_with_fallback(
+            inputs,
+            "fake-key",
+            output_dimensionality=256,
+            task_type="SEMANTIC_SIMILARITY",
+            batch_size=2,
+            client_factory=lambda _k: fake_client,
+            has_genai=True,
+        )
+
+        self.assertEqual(len(vectors), len(inputs))
+        self.assertEqual(vectors[0], [0.6, 0.8, 0.0])
+        self.assertIsNone(vectors[1])  # empty string
+        self.assertIsNone(vectors[2])  # zero-norm vector -> None safely
+        self.assertIsNone(vectors[3])  # whitespace only
+        self.assertEqual(vectors[4], [0.6, 0.8, 0.0])
+        self.assertIsNone(vectors[5])  # NaN -> None safely
+
+        # 4 non-empty items batched at size 2 -> exactly 2 API calls
+        self.assertEqual(len(calls), 2)
+        self.assertEqual(calls[0][0], "gemini-embedding-001")
+        self.assertEqual(calls[0][1], ["first", "zero"])
+        self.assertEqual(calls[1][1], ["second", "nan"])
+
+        # Verify normalized L2 norm is ~1.0 and 4-decimal rounding
+        norm = math.sqrt(sum(v * v for v in vectors[0]))
+        self.assertAlmostEqual(norm, 1.0, places=3)
+
+        telemetry = llm_gateway.format_llm_model_telemetry()
+        self.assertIn("gemini-embedding-001(ok=2,429=0,5xx=0,skip=0)", telemetry)
+
+    def test_embed_texts_with_fallback_output_dim_config_fallback_and_truncation(self):
+        configs_seen = []
+
+        def reject_dim_once(*, model, contents, config):
+            configs_seen.append(config)
+            has_dim = (
+                config.get("output_dimensionality")
+                if isinstance(config, dict)
+                else getattr(config, "output_dimensionality", None)
+            )
+            if has_dim is not None:
+                raise ValueError("Unsupported field: output_dimensionality")
+            # Return 6-dim vector; fallback should truncate to requested 4 dims and L2-normalize
+            return Mock(embeddings=[Mock(values=[3.0, 4.0, 0.0, 0.0, 99.0, 99.0], statistics=None)])
+
+        fake_client = Mock()
+        fake_client.models.embed_content.side_effect = reject_dim_once
+
+        vectors = llm_gateway.embed_texts_with_fallback(
+            ["hello world"],
+            "fake-key",
+            output_dimensionality=4,
+            client_factory=lambda _k: fake_client,
+            has_genai=True,
+        )
+
+        self.assertEqual(len(vectors), 1)
+        self.assertEqual(vectors[0], [0.6, 0.8, 0.0, 0.0])
+        self.assertEqual(len(configs_seen), 2)
+
+    def test_embed_texts_with_fallback_disabled_breaker_deadline_and_never_raises(self):
+        fake_client = Mock()
+
+        # Disabled via env flag
+        with patch.dict(os.environ, {"USE_SEMANTIC_EMBEDDINGS": "off"}, clear=False):
+            out = llm_gateway.embed_texts_with_fallback(
+                ["a", "b"], "fake-key", client_factory=lambda _k: fake_client, has_genai=True
+            )
+        self.assertEqual(out, [None, None])
+        fake_client.models.embed_content.assert_not_called()
+
+        # Missing API key & empty input
+        self.assertEqual(llm_gateway.embed_texts_with_fallback([], "fake-key", has_genai=True), [])
+        self.assertEqual(
+            llm_gateway.embed_texts_with_fallback(["a"], "", client_factory=lambda _k: fake_client, has_genai=True),
+            [None],
+        )
+
+        # Open circuit breaker skips call
+        llm_gateway.record_model_failure(
+            "gemini-embedding-001", "429 RESOURCE_EXHAUSTED", exhausted_retries=True
+        )
+        out_open = llm_gateway.embed_texts_with_fallback(
+            ["a", "b"], "fake-key", client_factory=lambda _k: fake_client, has_genai=True
+        )
+        self.assertEqual(out_open, [None, None])
+        fake_client.models.embed_content.assert_not_called()
+
+        # Partial failure never raises and preserves successful first batch
+        llm_gateway.reset_llm_model_health()
+        batch_num = [0]
+
+        def fail_second_batch(*, model, contents, config):
+            batch_num[0] += 1
+            if batch_num[0] == 1:
+                return Mock(embeddings=[Mock(values=[1.0, 0.0], statistics=None)])
+            raise RuntimeError("Unexpected SDK boom")
+
+        fake_client.models.embed_content.side_effect = fail_second_batch
+        out_partial = llm_gateway.embed_texts_with_fallback(
+            ["ok-text", "boom-text"],
+            "fake-key",
+            batch_size=1,
+            client_factory=lambda _k: fake_client,
+            has_genai=True,
+        )
+        self.assertEqual(out_partial, [[1.0, 0.0], None])
+
+        # TPM deadline abort stops cleanly without hanging
+        llm_gateway.reset_llm_model_health()
+        now = [200.0]
+        fake_client2 = Mock()
+        fake_client2.models.embed_content.return_value = Mock(
+            embeddings=[Mock(values=[1.0, 0.0], statistics=Mock(token_count=200))]
+        )
+        with patch.dict(os.environ, {"EMBEDDING_TPM_LIMIT": "220"}, clear=False), \
+             patch("scripts.llm_gateway.time.monotonic", side_effect=lambda: now[0]), \
+             patch("scripts.llm_gateway.time.sleep") as mock_sleep:
+            out_tpm = llm_gateway.embed_texts_with_fallback(
+                ["first batch", "second batch"],
+                "fake-key",
+                batch_size=1,
+                deadline_monotonic=205.0,
+                client_factory=lambda _k: fake_client2,
+                has_genai=True,
+            )
+        self.assertEqual(out_tpm, [[1.0, 0.0], None])
+        mock_sleep.assert_not_called()
+
+    def test_call_decision_model_malformed_200_and_permanent_404(self):
+        questions = {"q": {"type": "noul", "instructions": "Check"}}
+
+        # Malformed 200 missing 'answers' dict
+        bad_resp = Mock()
+        bad_resp.status_code = 200
+        bad_resp.json.return_value = {"answers": ["not-a-dict"]}
+        with patch("scripts.llm_gateway.requests.post", return_value=bad_resp):
+            ans, model, err = llm_gateway.call_decision_model(
+                "text", questions, "fake-key", allow_all_open_wait=False
+            )
+        self.assertIsNone(ans)
+        self.assertEqual(model, "")
+        self.assertIn("answers", err.lower())
+
+        # Permanent 404 trips permanent breaker and does NOT trigger all-open wait
+        llm_gateway.reset_llm_model_health()
+        not_found_resp = Mock()
+        not_found_resp.status_code = 404
+        not_found_resp.text = "NOT_FOUND: model not found"
+        with patch("scripts.llm_gateway.requests.post", return_value=not_found_resp) as mock_post, \
+             patch("scripts.llm_gateway.time.sleep") as mock_sleep:
+            ans404, model404, err404 = llm_gateway.call_decision_model(
+                "text", questions, "fake-key", allow_all_open_wait=True
+            )
+        self.assertIsNone(ans404)
+        self.assertEqual(model404, "")
+        self.assertIn("404", err404)
+        self.assertEqual(mock_post.call_count, 1)
+        mock_sleep.assert_not_called()
+        self.assertTrue(llm_gateway.is_model_circuit_open("gemini-decision-1", count_skip=False)[0])
+
+    def test_concurrent_tpm_pacer_enforces_window_limit_without_races(self):
+        barrier = threading.Barrier(4)
+        results = []
+        results_lock = threading.Lock()
+        now = [500.0]
+
+        def worker():
+            barrier.wait()
+            ok, entry, _ = llm_gateway._reserve_tpm_tokens(
+                "gemini-decision-1",
+                100,
+                250,
+                deadline_monotonic=505.0,
+            )
+            with results_lock:
+                results.append((ok, entry))
+
+        with patch("scripts.llm_gateway.time.monotonic", side_effect=lambda: now[0]), \
+             patch("scripts.llm_gateway.time.sleep") as mock_sleep:
+            threads = [threading.Thread(target=worker) for _ in range(4)]
+            for t in threads:
+                t.start()
+            for t in threads:
+                t.join()
+
+        # Limit is 250 tokens, each request needs 100 -> at most 2 succeed immediately;
+        # the other 2 see wait (~60s) > deadline (5s) and abort cleanly without sleeping.
+        succeeded = [r for r in results if r[0]]
+        aborted = [r for r in results if not r[0]]
+        self.assertEqual(len(succeeded), 2)
+        self.assertEqual(len(aborted), 2)
+        mock_sleep.assert_not_called()
+
+    def test_embed_texts_sdk_config_constructor_fallback_and_503_retry(self):
+        # Case 1: EmbedContentConfig constructor rejects output_dimensionality
+        class LegacyEmbedConfig:
+            def __init__(self, task_type=None, http_options=None):
+                self.task_type = task_type
+                self.http_options = http_options
+
+        fake_types = Mock()
+        fake_types.EmbedContentConfig = LegacyEmbedConfig
+        fake_types.HttpOptions = lambda timeout=15000: {"timeout": timeout}
+
+        seen_configs = []
+
+        def fake_embed(*, model, contents, config):
+            seen_configs.append(config)
+            return Mock(embeddings=[Mock(values=[6.0, 8.0, 100.0, 200.0], statistics=None)])
+
+        fake_client = Mock()
+        fake_client.models.embed_content.side_effect = fake_embed
+
+        with patch.object(llm_gateway, "genai_types", fake_types):
+            vecs = llm_gateway.embed_texts_with_fallback(
+                ["legacy sdk test"],
+                "fake-key",
+                output_dimensionality=2,
+                client_factory=lambda _k: fake_client,
+                has_genai=True,
+            )
+
+        self.assertEqual(vecs, [[0.6, 0.8]])
+        self.assertEqual(len(seen_configs), 1)
+        self.assertIsInstance(seen_configs[0], LegacyEmbedConfig)
+
+        # Case 2: Single 503 retries once with jitter and recovers
+        llm_gateway.reset_llm_model_health()
+        sleeps = []
+        attempts = [0]
+
+        def flaky_embed(*, model, contents, config):
+            attempts[0] += 1
+            if attempts[0] == 1:
+                raise RuntimeError("503 Service Unavailable")
+            return Mock(embeddings=[Mock(values=[3.0, 4.0], statistics=None)])
+
+        fake_client2 = Mock()
+        fake_client2.models.embed_content.side_effect = flaky_embed
+
+        with patch("scripts.llm_gateway.time.sleep", side_effect=sleeps.append):
+            vecs2 = llm_gateway.embed_texts_with_fallback(
+                ["retry test"],
+                "fake-key",
+                client_factory=lambda _k: fake_client2,
+                has_genai=True,
+            )
+
+        self.assertEqual(vecs2, [[0.6, 0.8]])
+        self.assertEqual(attempts[0], 2)
+        self.assertEqual(len(sleeps), 1)
+        self.assertGreaterEqual(sleeps[0], 1.0)
+        self.assertLessEqual(sleeps[0], 1.5)
 
 
 if __name__ == "__main__":

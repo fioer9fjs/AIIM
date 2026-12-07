@@ -4,6 +4,8 @@ Following the strict Arrange - Act - Assert (AAA) pattern.
 100% self-contained: 0 external network requests, 0 API tokens required.
 """
 
+import os
+import tempfile
 import unittest
 import json
 from unittest.mock import patch, MagicMock
@@ -24,7 +26,15 @@ from scripts.dedup_engine import (
     consolidate_dataset_hybrid,
     verify_candidate_pair_llm,
     extract_distinct_entity_tokens,
+    extract_event_and_entity_anchors,
     ensure_unique_incident_ids,
+    load_embeddings_cache,
+    save_embeddings_cache,
+    DEFAULT_EMBEDDING_DIM,
+    DEFAULT_EMBEDDING_MODEL,
+    MAX_EXISTING_EMBED_BACKFILL_PER_RUN,
+    DEDUP_DECIDER_QUESTIONS,
+    PREFERRED_MODELS_DEDUP,
 )
 import scripts.llm_gateway as llm_gateway
 
@@ -620,6 +630,12 @@ class TestLLMVerificationAndEventChain(unittest.TestCase):
 
     def setUp(self):
         llm_gateway.reset_llm_model_health()
+        env_patcher = patch.dict(
+            os.environ,
+            {"USE_DECISION_API": "false", "USE_SEMANTIC_EMBEDDINGS": "false"},
+        )
+        env_patcher.start()
+        self.addCleanup(env_patcher.stop)
 
     def tearDown(self):
         llm_gateway.reset_llm_model_health()
@@ -766,6 +782,12 @@ class TestHybridConsolidationAndCollisionShield(unittest.TestCase):
 class TestIncidentIdUniquenessAndSharedBreaker(unittest.TestCase):
     def setUp(self):
         llm_gateway.reset_llm_model_health()
+        env_patcher = patch.dict(
+            os.environ,
+            {"USE_DECISION_API": "false", "USE_SEMANTIC_EMBEDDINGS": "false"},
+        )
+        env_patcher.start()
+        self.addCleanup(env_patcher.stop)
 
     def tearDown(self):
         llm_gateway.reset_llm_model_health()
@@ -1224,6 +1246,744 @@ class TestIncidentIdUniquenessAndSharedBreaker(unittest.TestCase):
         empty_major, empty_ext = _load_known_vendors(tmp_path + ".nonexistent")
         self.assertEqual(empty_major, set())
         self.assertEqual(empty_ext, set())
+
+
+def _make_unit_vec(weights: dict, dim: int = DEFAULT_EMBEDDING_DIM):
+    """Helper producing an L2-normalized dense vector of length `dim` for deterministic embedding tests."""
+    import math
+    vec = [0.0] * dim
+    for idx, val in weights.items():
+        vec[idx] = float(val)
+    norm = math.sqrt(sum(v * v for v in vec)) or 1.0
+    return [round(v / norm, 4) for v in vec]
+
+
+class TestEventAnchorExtraction(unittest.TestCase):
+    """
+    Unit Tests for enhanced capitalized event-phrase & named-entity anchor extraction.
+    """
+
+    def test_synonym_headlines_sharing_event_anchor_receive_boost(self):
+        # --- ARRANGE ---
+        inc_a = {
+            "title": "UK Spy Chief Warns of Escalating AI Threat at Doha Forum",
+            "summary": "Intelligence head delivered keynote on synthetic influence operations.",
+            "date": "2026-12-05",
+            "affected_parties": [],
+            "geographic_scope": ["United Kingdom"],
+        }
+        inc_b = {
+            "title": "MI6 Chief Warns of Foreign Disinformation at Doha Forum",
+            "summary": "Agency leadership highlighted state-sponsored manipulation risks.",
+            "date": "2026-12-06",
+            "affected_parties": [],
+            "geographic_scope": ["United Kingdom"],
+        }
+
+        # --- ACT ---
+        phrases_a, _ents_a, alnum_a = extract_event_and_entity_anchors(inc_a["title"], inc_a["summary"])
+        phrases_b, _ents_b, alnum_b = extract_event_and_entity_anchors(inc_b["title"], inc_b["summary"])
+        boost, shared_entities = compute_entity_and_temporal_boost(inc_a, inc_b)
+
+        # --- ASSERT ---
+        self.assertIn("doha forum", phrases_a)
+        self.assertIn("doha forum", phrases_b)
+        self.assertEqual(alnum_a, set())
+        self.assertIn("mi6", alnum_b)
+        self.assertIn("doha forum", shared_entities)
+        self.assertGreaterEqual(boost, 0.20)
+
+    def test_tumbler_ridge_and_proper_name_anchors_extracted_cleanly(self):
+        # --- ARRANGE ---
+        inc_a = {
+            "title": "Tragedy at Tumbler Ridge Spurs Probe Into Chatbot Interactions",
+            "summary": "Artex and Cairn automated screening systems also faced scrutiny.",
+            "date": "2026-11-10",
+            "affected_parties": [],
+        }
+        inc_b = {
+            "title": "Investigators Examine Tumbler Ridge Suspect's AI Assistant Logs",
+            "summary": "Follow-up audit reviews Pipedream, Artex, and Cairn alert pipelines.",
+            "date": "2026-11-12",
+            "affected_parties": [],
+        }
+
+        # --- ACT ---
+        phrases_a, ents_a, _ = extract_event_and_entity_anchors(inc_a["title"], inc_a["summary"])
+        phrases_b, ents_b, _ = extract_event_and_entity_anchors(inc_b["title"], inc_b["summary"])
+        boost, shared = compute_entity_and_temporal_boost(inc_a, inc_b)
+
+        # --- ASSERT ---
+        self.assertIn("tumbler ridge", phrases_a)
+        self.assertIn("tumbler ridge", phrases_b)
+        self.assertIn("artex", ents_a)
+        self.assertIn("cairn", ents_a)
+        self.assertIn("pipedream", ents_b)
+        self.assertIn("tumbler ridge", shared)
+        self.assertIn("artex", shared)
+        self.assertIn("cairn", shared)
+        self.assertGreaterEqual(boost, 0.20)
+
+    def test_alphanumeric_acronym_anchor_matches_without_affected_parties(self):
+        # --- ARRANGE ---
+        inc_a = {
+            "title": "MI6 Chief Reveals Synthetic Disinfo Operation",
+            "summary": "Briefing details covert automated influence network.",
+            "date": "2026-12-01",
+            "affected_parties": [],
+        }
+        inc_b = {
+            "title": "British MI6 Flags Kremlin Deepfake Network",
+            "summary": "Intelligence officials highlight automated propaganda surge.",
+            "date": "2026-12-02",
+            "affected_parties": [],
+        }
+
+        # --- ACT ---
+        boost, shared = compute_entity_and_temporal_boost(inc_a, inc_b)
+
+        # --- ASSERT ---
+        self.assertIn("mi6", shared)
+        self.assertGreaterEqual(boost, 0.20)
+
+    def test_filters_stopwords_days_months_mega_vendors_and_bare_event_heads(self):
+        # --- ARRANGE ---
+        inc_a = {
+            "title": "Monday Report on OpenAI Model Outage in January",
+            "summary": "Tech leaders met at Davos Forum on Tuesday about Google safety.",
+            "date": "2026-01-12",
+            "affected_parties": ["OpenAI"],
+        }
+        inc_b = {
+            "title": "Monday Audit of OpenAI Safety Incident in January",
+            "summary": "Officials spoke at Doha Forum on Tuesday about Google compliance.",
+            "date": "2026-06-20",
+            "affected_parties": ["OpenAI"],
+        }
+
+        # --- ACT ---
+        phrases_a, ents_a, alnum_a = extract_event_and_entity_anchors(inc_a["title"], inc_a["summary"])
+        phrases_b, ents_b, alnum_b = extract_event_and_entity_anchors(inc_b["title"], inc_b["summary"])
+        boost, shared = compute_entity_and_temporal_boost(inc_a, inc_b)
+
+        # --- ASSERT ---
+        self.assertEqual(phrases_a, {"davos forum"})
+        self.assertEqual(phrases_b, {"doha forum"})
+        self.assertEqual(alnum_a, set())
+        self.assertEqual(alnum_b, set())
+        for blocked in ("monday", "tuesday", "january", "openai", "google", "forum"):
+            self.assertNotIn(blocked, ents_a)
+            self.assertNotIn(blocked, ents_b)
+        self.assertEqual(shared, set())
+        self.assertEqual(boost, 0.0)
+
+
+class TestSemanticEmbeddingCacheAndHybridScoring(unittest.TestCase):
+    """
+    Unit Tests for persistent atomic embedding cache, backfill cap, hybrid similarity,
+    cross-lingual matching, transparent TF-IDF fallback, and Top-4 candidate expansion.
+    """
+
+    def setUp(self):
+        llm_gateway.reset_llm_model_health()
+
+    def tearDown(self):
+        llm_gateway.reset_llm_model_health()
+
+    def test_cross_lingual_de_en_pair_matches_via_hybrid_embeddings(self):
+        # --- ARRANGE ---
+        existing = [
+            {
+                "incident_id": "INC-20261201-001",
+                "title": "Autonomous Triage Assistant Delays Emergency Care at Clinic",
+                "summary": "An automated triage model misrouted urgent emergency admissions.",
+                "date": "2026-12-01",
+                "affected_parties": ["St. Jude Clinic"],
+                "source_urls": ["https://en.example.com/triage-delay"],
+            }
+        ]
+        new_german = [
+            {
+                "title": "KI-Triage-Assistent verzögert Notaufnahme in Krankenhaus",
+                "summary": "Ein automatisiertes System leitete dringende Notfälle falsch weiter.",
+                "date": "2026-12-02",
+                "affected_parties": ["Klinikum"],
+                "source_urls": ["https://de.example.com/notaufnahme-fehler"],
+            }
+        ]
+
+        shared_vec = _make_unit_vec({0: 0.8, 1: 0.6})
+
+        def fake_embed(texts, api_key, **kwargs):
+            self.assertEqual(kwargs.get("output_dimensionality"), DEFAULT_EMBEDDING_DIM)
+            self.assertEqual(kwargs.get("task_type"), "SEMANTIC_SIMILARITY")
+            return [list(shared_vec) for _ in texts]
+
+        verified_pairs = []
+
+        def fake_verify(cand, new_inc, **kwargs):
+            verified_pairs.append(cand["incident_id"])
+            return (
+                True,
+                0.94,
+                "Decider match=0.94 (phase=follow_up)",
+                {
+                    "evolution_type": "new_milestone",
+                    "milestone_phase": "follow_up",
+                    "summary_delta": "German outlet corroborated the triage misrouting incident.",
+                },
+            )
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            cache_path = os.path.join(tmpdir, "incident_embeddings_cache.json")
+            with patch.object(llm_gateway, "is_semantic_embeddings_enabled", return_value=True), \
+                 patch.object(llm_gateway, "embed_texts_with_fallback", side_effect=fake_embed), \
+                 patch("scripts.dedup_engine.verify_candidate_pair_llm", side_effect=fake_verify):
+                # --- ACT ---
+                result = consolidate_new_against_existing(
+                    new_german,
+                    existing,
+                    api_key="test-key",
+                    time_budget_sec=60.0,
+                    embeddings_cache_path=cache_path,
+                )
+
+            # --- ASSERT ---
+            self.assertEqual(verified_pairs, ["INC-20261201-001"])
+            self.assertEqual(len(result), 1, "Cross-lingual DE<->EN duplicate must merge into existing record.")
+            self.assertIn("https://de.example.com/notaufnahme-fehler", result[0]["source_urls"])
+
+            # Verify persisted cache schema
+            self.assertTrue(os.path.exists(cache_path))
+            with open(cache_path, "r", encoding="utf-8") as f:
+                saved = json.load(f)
+            self.assertEqual(saved["model"], DEFAULT_EMBEDDING_MODEL)
+            self.assertEqual(saved["dim"], DEFAULT_EMBEDDING_DIM)
+            self.assertIn("INC-20261201-001", saved["entries"])
+            entry = saved["entries"]["INC-20261201-001"]
+            self.assertEqual(len(entry["hash"]), 16)
+            self.assertEqual(len(entry["vec"]), DEFAULT_EMBEDDING_DIM)
+
+    def test_offline_none_embeddings_fallback_to_pure_tfidf_without_writing_cache(self):
+        # --- ARRANGE ---
+        existing = [
+            {
+                "incident_id": "INC-20261201-010",
+                "title": "Helios Autonomous Drone Delivery Collision in Munich",
+                "summary": "A Helios delivery drone collided with a warehouse roof in Munich.",
+                "date": "2026-12-01",
+                "affected_parties": ["Helios Logistics"],
+                "source_urls": ["https://example.com/helios-1"],
+            }
+        ]
+        new_inc = [
+            {
+                "title": "Helios Autonomous Drone Delivery Collision Investigation in Munich",
+                "summary": "Aviation officials probe the Helios delivery drone roof collision in Munich.",
+                "date": "2026-12-02",
+                "affected_parties": ["Helios Logistics"],
+                "source_urls": ["https://example.com/helios-2"],
+            }
+        ]
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            cache_path = os.path.join(tmpdir, "incident_embeddings_cache.json")
+            with patch.object(llm_gateway, "is_semantic_embeddings_enabled", return_value=True), \
+                 patch.object(
+                     llm_gateway,
+                     "embed_texts_with_fallback",
+                     side_effect=lambda texts, *a, **kw: [None for _ in texts],
+                 ), \
+                 patch(
+                     "scripts.dedup_engine.verify_candidate_pair_llm",
+                     return_value=(
+                         True,
+                         0.91,
+                         "Decider match=0.91 (phase=investigation)",
+                         {
+                             "evolution_type": "new_milestone",
+                             "milestone_phase": "investigation",
+                             "summary_delta": "Aviation officials probe the collision.",
+                         },
+                     ),
+                 ):
+                # --- ACT ---
+                result = consolidate_new_against_existing(
+                    new_inc,
+                    existing,
+                    api_key="test-key",
+                    time_budget_sec=60.0,
+                    embeddings_cache_path=cache_path,
+                )
+
+            # --- ASSERT ---
+            self.assertEqual(len(result), 1, "Fallback to pure TF-IDF must still catch and merge duplicate.")
+            self.assertFalse(
+                os.path.exists(cache_path),
+                "Cache file must not be written when zero embeddings were computed.",
+            )
+
+    def test_cache_persistence_hash_invalidation_and_obsolete_id_pruning(self):
+        # --- ARRANGE ---
+        existing = [
+            {
+                "incident_id": "INC-20261201-001",
+                "title": "Vanguard Algorithmic Pricing Glitch",
+                "summary": "Pricing engine misquoted thousands of regional orders.",
+                "date": "2026-12-01",
+                "affected_parties": ["Vanguard Retail"],
+                "source_urls": ["https://example.com/vanguard-1"],
+            }
+        ]
+        novel_1 = [
+            {
+                "incident_id": "INC-20261202-002",
+                "title": "Boreal Marine Autonomous Ferry Sensor Blackout",
+                "summary": "Navigation radar lost signal in fjord waters.",
+                "date": "2026-12-02",
+                "affected_parties": ["Boreal Ferries"],
+                "source_urls": ["https://example.com/boreal-1"],
+            }
+        ]
+        novel_2 = [
+            {
+                "incident_id": "INC-20261203-003",
+                "title": "Solstice Smart Grid Demand Forecaster Overload",
+                "summary": "Forecasting error triggered rolling substation alerts.",
+                "date": "2026-12-03",
+                "affected_parties": ["Solstice Power"],
+                "source_urls": ["https://example.com/solstice-1"],
+            }
+        ]
+
+        embed_calls = []
+
+        def fake_embed(texts, api_key, **kwargs):
+            embed_calls.append(list(texts))
+            base = len(embed_calls) * 10
+            return [_make_unit_vec({(base + i) % DEFAULT_EMBEDDING_DIM: 1.0}) for i in range(len(texts))]
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            cache_path = os.path.join(tmpdir, "incident_embeddings_cache.json")
+
+            # Run 1: embeds novel_1 + uncached existing (2 texts)
+            with patch.object(llm_gateway, "is_semantic_embeddings_enabled", return_value=True), \
+                 patch.object(llm_gateway, "embed_texts_with_fallback", side_effect=fake_embed), \
+                 patch("scripts.dedup_engine.verify_candidate_pair_llm", return_value=(False, 0.9, "Distinct", {})):
+                catalog_1 = consolidate_new_against_existing(
+                    novel_1, existing, api_key="test-key", time_budget_sec=60.0, embeddings_cache_path=cache_path
+                )
+            self.assertEqual(len(embed_calls[-1]), 2)
+
+            # Inject an obsolete ID directly into the persisted cache file
+            with open(cache_path, "r", encoding="utf-8") as f:
+                raw_cache = json.load(f)
+            raw_cache["entries"]["INC-OBSOLETE-999"] = {
+                "hash": "deadbeef01234567",
+                "vec": _make_unit_vec({250: 1.0}),
+            }
+            with open(cache_path, "w", encoding="utf-8") as f:
+                json.dump(raw_cache, f)
+
+            # Run 2: catalog_1 items are cached -> ONLY novel_2 (1 text) is embedded, and obsolete ID is pruned!
+            with patch.object(llm_gateway, "is_semantic_embeddings_enabled", return_value=True), \
+                 patch.object(llm_gateway, "embed_texts_with_fallback", side_effect=fake_embed), \
+                 patch("scripts.dedup_engine.verify_candidate_pair_llm", return_value=(False, 0.9, "Distinct", {})):
+                catalog_2 = consolidate_new_against_existing(
+                    novel_2, catalog_1, api_key="test-key", time_budget_sec=60.0, embeddings_cache_path=cache_path
+                )
+            self.assertEqual(len(embed_calls[-1]), 1, "Cached existing incidents must not be re-embedded.")
+
+            with open(cache_path, "r", encoding="utf-8") as f:
+                pruned_saved = json.load(f)
+            self.assertNotIn("INC-OBSOLETE-999", pruned_saved["entries"])
+            self.assertIn("INC-20261201-001", pruned_saved["entries"])
+            self.assertIn("INC-20261202-002", pruned_saved["entries"])
+            self.assertIn("INC-20261203-003", pruned_saved["entries"])
+            old_hash = pruned_saved["entries"]["INC-20261201-001"]["hash"]
+
+            # Run 3: Mutate existing record's summary -> hash invalidation forces re-embedding of that record
+            catalog_2[0]["summary"] = "Updated forensic report reveals pricing engine overflow bug."
+            novel_3 = [
+                {
+                    "incident_id": "INC-20261204-004",
+                    "title": "Meridian Agricultural Drone Spray Drift Incident",
+                    "summary": "Vision classifier misidentified wind boundary markers.",
+                    "date": "2026-12-04",
+                    "affected_parties": ["Meridian Farms"],
+                    "source_urls": ["https://example.com/meridian-1"],
+                }
+            ]
+            with patch.object(llm_gateway, "is_semantic_embeddings_enabled", return_value=True), \
+                 patch.object(llm_gateway, "embed_texts_with_fallback", side_effect=fake_embed), \
+                 patch("scripts.dedup_engine.verify_candidate_pair_llm", return_value=(False, 0.9, "Distinct", {})):
+                consolidate_new_against_existing(
+                    novel_3, catalog_2, api_key="test-key", time_budget_sec=60.0, embeddings_cache_path=cache_path
+                )
+            self.assertEqual(len(embed_calls[-1]), 2, "Hash-invalidated existing record must be re-embedded alongside novel_3.")
+            with open(cache_path, "r", encoding="utf-8") as f:
+                refreshed = json.load(f)
+            self.assertNotEqual(refreshed["entries"]["INC-20261201-001"]["hash"], old_hash)
+
+    def test_corrupt_or_missing_embeddings_cache_recovers_cleanly(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            missing_path = os.path.join(tmpdir, "does_not_exist.json")
+            self.assertEqual(load_embeddings_cache(missing_path), {})
+
+            corrupt_path = os.path.join(tmpdir, "corrupt.json")
+            with open(corrupt_path, "w", encoding="utf-8") as f:
+                f.write("{broken json!!")
+            self.assertEqual(load_embeddings_cache(corrupt_path), {})
+
+            wrong_model_path = os.path.join(tmpdir, "wrong_model.json")
+            with open(wrong_model_path, "w", encoding="utf-8") as f:
+                json.dump({"model": "other-model", "dim": DEFAULT_EMBEDDING_DIM, "entries": {}}, f)
+            self.assertEqual(load_embeddings_cache(wrong_model_path), {})
+
+            bad_dim_entry_path = os.path.join(tmpdir, "bad_dim.json")
+            with open(bad_dim_entry_path, "w", encoding="utf-8") as f:
+                json.dump(
+                    {
+                        "model": DEFAULT_EMBEDDING_MODEL,
+                        "dim": DEFAULT_EMBEDDING_DIM,
+                        "entries": {"INC-1": {"hash": "1234567890abcdef", "vec": [1.0, 0.0]}},
+                    },
+                    f,
+                )
+            self.assertEqual(load_embeddings_cache(bad_dim_entry_path), {})
+
+    def test_backfill_cap_embeds_at_most_max_existing_newest_first(self):
+        # --- ARRANGE ---
+        total_existing = MAX_EXISTING_EMBED_BACKFILL_PER_RUN + 5
+        existing = [
+            {
+                "incident_id": f"INC-BACKFILL-{i:03d}",
+                "title": f"Distinct Historical Incident Number {i:03d}",
+                "summary": f"Unique event summary marker_{i:03d}.",
+                "date": f"2026-{(i // 28) + 1:02d}-{(i % 28) + 1:02d}",
+                "affected_parties": [f"Org_{i:03d}"],
+                "source_urls": [f"https://example.com/hist-{i:03d}"],
+            }
+            for i in range(total_existing)
+        ]
+        new_inc = [
+            {
+                "title": "Brand New Unrelated Event Alpha",
+                "summary": "Unique novel summary marker_novel.",
+                "date": "2026-12-07",
+                "affected_parties": ["NovelOrg"],
+                "source_urls": ["https://example.com/novel-alpha"],
+            }
+        ]
+
+        captured_texts = []
+
+        def fake_embed(texts, api_key, **kwargs):
+            captured_texts.extend(texts)
+            return [_make_unit_vec({i % DEFAULT_EMBEDDING_DIM: 1.0}) for i in range(len(texts))]
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            cache_path = os.path.join(tmpdir, "backfill_cache.json")
+            with patch.object(llm_gateway, "is_semantic_embeddings_enabled", return_value=True), \
+                 patch.object(llm_gateway, "embed_texts_with_fallback", side_effect=fake_embed), \
+                 patch("scripts.dedup_engine.verify_candidate_pair_llm", return_value=(False, 0.9, "Distinct", {})):
+                # --- ACT ---
+                consolidate_new_against_existing(
+                    new_inc,
+                    existing,
+                    api_key="test-key",
+                    time_budget_sec=60.0,
+                    embeddings_cache_path=cache_path,
+                )
+
+            # --- ASSERT ---
+            self.assertEqual(
+                len(captured_texts),
+                1 + MAX_EXISTING_EMBED_BACKFILL_PER_RUN,
+                "Must embed all new incidents plus at most MAX_EXISTING_EMBED_BACKFILL_PER_RUN existing records.",
+            )
+            self.assertIn("marker_104", captured_texts[1])
+            all_joined = "\n".join(captured_texts)
+            for oldest_i in range(5):
+                self.assertNotIn(f"marker_{oldest_i:03d}", all_joined)
+
+    def test_embeddings_skipped_on_low_budget_or_disabled_flag(self):
+        existing = [
+            {
+                "incident_id": "INC-20261201-001",
+                "title": "Telemetry Test Incident Alpha",
+                "summary": "Summary alpha.",
+                "date": "2026-12-01",
+                "source_urls": ["https://example.com/a"],
+            }
+        ]
+        new_inc = [
+            {
+                "title": "Telemetry Test Incident Beta",
+                "summary": "Summary beta.",
+                "date": "2026-12-02",
+                "source_urls": ["https://example.com/b"],
+            }
+        ]
+
+        embed_mock = MagicMock(return_value=[])
+        with patch.object(llm_gateway, "is_semantic_embeddings_enabled", return_value=True), \
+             patch.object(llm_gateway, "embed_texts_with_fallback", embed_mock), \
+             patch("scripts.dedup_engine.verify_candidate_pair_llm", return_value=(False, 0.9, "Distinct", {})):
+            consolidate_new_against_existing(new_inc, existing, api_key="test-key", time_budget_sec=2.0)
+        embed_mock.assert_not_called()
+
+        with patch.object(llm_gateway, "is_semantic_embeddings_enabled", return_value=False), \
+             patch.object(llm_gateway, "embed_texts_with_fallback", embed_mock), \
+             patch("scripts.dedup_engine.verify_candidate_pair_llm", return_value=(False, 0.9, "Distinct", {})):
+            consolidate_new_against_existing(new_inc, existing, api_key="test-key", time_budget_sec=60.0)
+        embed_mock.assert_not_called()
+
+    def test_top_4_candidates_verified_in_consolidate(self):
+        # --- ARRANGE ---
+        existing = [
+            {
+                "incident_id": f"INC-2026100{i}-00{i}",
+                "title": f"Polaris Robotics Warehouse Arm Collision Report Variant {i}",
+                "date": f"2026-10-0{i}",
+                "summary": f"Autonomous arm collision at Polaris Robotics warehouse site {i}.",
+                "affected_parties": ["Polaris Robotics"],
+                "source_urls": [f"https://news.example.com/polaris-{i}"],
+            }
+            for i in range(1, 6)
+        ]
+        new_incidents = [
+            {
+                "title": "Polaris Robotics Warehouse Arm Collision Official Update",
+                "date": "2026-10-06",
+                "summary": "Follow-up update on Polaris Robotics warehouse arm collision.",
+                "affected_parties": ["Polaris Robotics"],
+                "source_urls": ["https://news.example.com/polaris-update"],
+            }
+        ]
+
+        seen_ids = []
+
+        def fake_verify(cand_inc, new_inc, api_key="", deadline_monotonic=None):
+            seen_ids.append(cand_inc["incident_id"])
+            if len(seen_ids) == 4:
+                return (
+                    True,
+                    0.92,
+                    "Decider match=0.92 (phase=investigation)",
+                    {
+                        "evolution_type": "new_milestone",
+                        "milestone_phase": "investigation",
+                        "summary_delta": "Update linked to 4th ranked candidate.",
+                    },
+                )
+            return False, 0.20, "Decider match=0.20 (phase=follow_up)", {}
+
+        with patch.object(llm_gateway, "is_semantic_embeddings_enabled", return_value=False), \
+             patch("scripts.dedup_engine.verify_candidate_pair_llm", side_effect=fake_verify):
+            # --- ACT ---
+            result = consolidate_new_against_existing(new_incidents, existing, api_key="test-key")
+
+        # --- ASSERT ---
+        self.assertEqual(len(seen_ids), 4, "Must inspect Top-4 candidates before stopping.")
+        self.assertEqual(len(result), 5)
+        matched_rec = next(r for r in result if r["incident_id"] == seen_ids[3])
+        self.assertIn("https://news.example.com/polaris-update", matched_rec["source_urls"])
+
+
+class TestStage4PairwiseDecider(unittest.TestCase):
+    """
+    Unit Tests for Stage-4 Gemini Decisions API (`gemini-decision-1`) primary path
+    and seamless fallback to Flash-Lite inside `verify_candidate_pair_llm`.
+    """
+
+    def setUp(self):
+        llm_gateway.reset_llm_model_health()
+
+    def tearDown(self):
+        llm_gateway.reset_llm_model_health()
+
+    def test_decider_questions_schema_and_no_hardcoded_examples(self):
+        self.assertEqual(
+            set(DEDUP_DECIDER_QUESTIONS.keys()),
+            {"is_same_incident", "evolution_type", "milestone_phase"},
+        )
+        self.assertEqual(DEDUP_DECIDER_QUESTIONS["is_same_incident"]["type"], "noul")
+        self.assertEqual(DEDUP_DECIDER_QUESTIONS["evolution_type"]["type"], "choice")
+        self.assertEqual(DEDUP_DECIDER_QUESTIONS["milestone_phase"]["type"], "choice")
+        instr = DEDUP_DECIDER_QUESTIONS["is_same_incident"]["instructions"]
+        self.assertIn("Reporting Date vs Event Date", instr)
+        self.assertIn("Evolving Media Attribution", instr)
+        self.assertIn("Coordinated Campaigns", instr)
+        for forbidden_brand in ("OpenAI", "Waymo", "Tesla", "Anthropic", "Doha", "MI6"):
+            self.assertNotIn(forbidden_brand, instr)
+
+    def test_decider_primary_path_threshold_boundary_071_vs_072_and_deterministic_delta(self):
+        inc1 = {
+            "title": "UK Spy Chief Warns of AI Threat at Doha Forum",
+            "summary": "Initial keynote report covering AI-enabled disinformation risks.",
+            "date": "2026-12-05",
+            "affected_parties": ["UK Intelligence"],
+        }
+        inc2 = {
+            "title": "MI6 Chief Warns of AI Disinformation at Doha Forum",
+            "summary": "Follow-up dispatch confirms state-backed deepfake networks targeted elections. Additional commentary followed.",
+            "date": "2026-12-06",
+            "affected_parties": ["MI6"],
+        }
+
+        gen_fallback_mock = MagicMock()
+
+        # Boundary 1: p_same = 0.71 -> False (strictly below 0.72)
+        answers_below = {
+            "is_same_incident": {"type": "noul", "noul": 0.71, "confidence": 0.71},
+            "evolution_type": {"type": "choice", "choice": "new_milestone", "confidence": 0.88},
+            "milestone_phase": {"type": "choice", "choice": "investigation", "confidence": 0.84},
+        }
+        with patch.object(llm_gateway, "is_decision_api_enabled", return_value=True), \
+             patch.object(
+                 llm_gateway,
+                 "call_decision_model",
+                 return_value=(answers_below, "gemini-decision-1", ""),
+             ) as mock_decider, \
+             patch("scripts.dedup_engine.llm_gateway.generate_json_with_fallback", gen_fallback_mock):
+            is_same_low, conf_low, reason_low, milestone_low = verify_candidate_pair_llm(
+                inc1, inc2, api_key="test-key", deadline_monotonic=1234.5
+            )
+
+        self.assertFalse(is_same_low)
+        self.assertAlmostEqual(conf_low, 0.71, places=4)
+        self.assertEqual(reason_low, "Decider match=0.71 (phase=investigation)")
+        self.assertEqual(milestone_low["evolution_type"], "new_milestone")
+        self.assertEqual(milestone_low["milestone_phase"], "investigation")
+        self.assertEqual(
+            milestone_low["summary_delta"],
+            "Follow-up dispatch confirms state-backed deepfake networks targeted elections.",
+        )
+        gen_fallback_mock.assert_not_called()
+        self.assertEqual(mock_decider.call_args.kwargs.get("deadline_monotonic"), 1234.5)
+
+        # Boundary 2: p_same = 0.72 -> True (at threshold >= 0.72)
+        answers_at = {
+            "is_same_incident": {"type": "noul", "noul": 0.72, "confidence": 0.72},
+            "evolution_type": {"type": "choice", "choice": "redundant_copy", "confidence": 0.79},
+            "milestone_phase": {"type": "choice", "choice": "legal_settlement", "confidence": 0.91},
+        }
+        with patch.object(llm_gateway, "is_decision_api_enabled", return_value=True), \
+             patch.object(
+                 llm_gateway,
+                 "call_decision_model",
+                 return_value=(answers_at, "gemini-decision-1", ""),
+             ), \
+             patch("scripts.dedup_engine.llm_gateway.generate_json_with_fallback", gen_fallback_mock):
+            is_same_hi, conf_hi, reason_hi, milestone_hi = verify_candidate_pair_llm(
+                inc1, inc2, api_key="test-key"
+            )
+
+        self.assertTrue(is_same_hi)
+        self.assertAlmostEqual(conf_hi, 0.72, places=4)
+        self.assertEqual(reason_hi, "Decider match=0.72 (phase=legal_settlement)")
+        self.assertEqual(milestone_hi["evolution_type"], "redundant_copy")
+        self.assertEqual(milestone_hi["milestone_phase"], "legal_settlement")
+        gen_fallback_mock.assert_not_called()
+
+    def test_decider_delegates_to_gateway_parsers_when_present(self):
+        inc1 = {"title": "Report A", "summary": "Summary A.", "date": "2026-12-01"}
+        inc2 = {"title": "Report B", "summary": "Summary B details.", "date": "2026-12-02"}
+
+        mock_noul = MagicMock(return_value=(0.89, 0.89))
+        mock_choice = MagicMock(side_effect=[("new_milestone", 0.85), ("regulatory_action", 0.90)])
+
+        with patch.object(llm_gateway, "is_decision_api_enabled", return_value=True), \
+             patch.object(
+                 llm_gateway,
+                 "call_decision_model",
+                 return_value=({"is_same_incident": {}}, "gemini-decision-1", ""),
+             ), \
+             patch.object(llm_gateway, "parse_noul_answer", mock_noul), \
+             patch.object(llm_gateway, "parse_choice_answer", mock_choice):
+            is_same, conf, reason, milestone = verify_candidate_pair_llm(
+                inc1, inc2, api_key="test-key"
+            )
+
+        self.assertTrue(is_same)
+        self.assertAlmostEqual(conf, 0.89, places=4)
+        self.assertEqual(reason, "Decider match=0.89 (phase=regulatory_action)")
+        self.assertEqual(milestone["evolution_type"], "new_milestone")
+        self.assertEqual(milestone["milestone_phase"], "regulatory_action")
+        mock_noul.assert_called_once()
+        self.assertEqual(mock_choice.call_count, 2)
+
+    def test_decider_failure_falls_back_seamlessly_to_flash_lite(self):
+        inc1 = {"title": "Incident Alpha", "summary": "Initial report.", "date": "2026-12-01"}
+        inc2 = {"title": "Incident Alpha Update", "summary": "Root cause disclosed.", "date": "2026-12-03"}
+
+        captured = {}
+
+        def fake_gen_fallback(prompt, candidate_models, api_key, **kwargs):
+            captured["candidate_models"] = list(candidate_models)
+            return (
+                {
+                    "is_same_incident": True,
+                    "confidence": 0.93,
+                    "evolution_type": "new_milestone",
+                    "milestone_phase": "technical_disclosure",
+                    "summary_delta": "Root cause disclosed by engineering team.",
+                    "reasoning": "Same incident verified by Flash-Lite fallback.",
+                },
+                candidate_models[0],
+                "",
+            )
+
+        with patch.object(llm_gateway, "is_decision_api_enabled", return_value=True), \
+             patch.object(
+                 llm_gateway,
+                 "call_decision_model",
+                 return_value=(None, "", "gemini-decision-1: 503 UNAVAILABLE"),
+             ) as mock_decider, \
+             patch("scripts.dedup_engine.llm_gateway.generate_json_with_fallback", side_effect=fake_gen_fallback):
+            is_same, conf, reason, milestone = verify_candidate_pair_llm(
+                inc1, inc2, api_key="test-key"
+            )
+
+        mock_decider.assert_called_once()
+        self.assertEqual(captured["candidate_models"], PREFERRED_MODELS_DEDUP)
+        self.assertTrue(is_same)
+        self.assertAlmostEqual(conf, 0.93, places=4)
+        self.assertIn("Flash-Lite fallback", reason)
+        self.assertEqual(milestone["milestone_phase"], "technical_disclosure")
+
+    def test_decider_disabled_skips_decision_api_and_uses_flash_lite(self):
+        inc1 = {"title": "Incident X", "summary": "Summary X.", "date": "2026-12-01"}
+        inc2 = {"title": "Incident Y", "summary": "Summary Y.", "date": "2026-12-02"}
+
+        mock_decider = MagicMock()
+        with patch.object(llm_gateway, "is_decision_api_enabled", return_value=False), \
+             patch.object(llm_gateway, "call_decision_model", mock_decider), \
+             patch(
+                 "scripts.dedup_engine.llm_gateway.generate_json_with_fallback",
+                 return_value=(
+                     {
+                         "is_same_incident": False,
+                         "confidence": 0.85,
+                         "evolution_type": "redundant_copy",
+                         "milestone_phase": "follow_up",
+                         "summary_delta": "",
+                         "reasoning": "Distinct incidents.",
+                     },
+                     PREFERRED_MODELS_DEDUP[0],
+                     "",
+                 ),
+             ) as mock_gen:
+            is_same, conf, reason, _milestone = verify_candidate_pair_llm(
+                inc1, inc2, api_key="test-key"
+            )
+
+        mock_decider.assert_not_called()
+        mock_gen.assert_called_once()
+        self.assertFalse(is_same)
+        self.assertAlmostEqual(conf, 0.85, places=4)
+        self.assertEqual(reason, "Distinct incidents.")
 
 
 if __name__ == "__main__":

@@ -80,19 +80,45 @@ def calculate_similarity(inc1: Dict[str, Any], inc2: Dict[str, Any]) -> float:
     
     return (title_ratio * 0.5) + (jaccard_summary * 0.35) + party_overlap
 
+VALID_NIST_AI_RMF_FUNCTIONS = {"GOVERN", "MAP", "MEASURE", "MANAGE"}
+VALID_ISO_42001_CATEGORIES = {
+    "Internal_Governance",
+    "Data_&_Resources",
+    "System_Impact",
+    "Operational_Security",
+}
+VALID_IMPACT_SCOPES = {"discrete_incident", "cumulative_macro_trend"}
+
+
 def assign_compliance_frameworks(inc: Dict[str, Any]):
-    """Assigns NIST AI RMF 1.0 Function and ISO/IEC 42001 Category based on incident metadata."""
+    """
+    Assigns NIST AI RMF 1.0 Function and ISO/IEC 42001 Category based on incident metadata.
+    Preserves already-set valid compliance assignments (e.g. from Stage 3A Decider) and only
+    falls back to keyword heuristics when a field is missing or invalid.
+    """
     if not isinstance(inc, dict):
         return
-    title = (inc.get("title") or "").lower()
 
+    taxonomy = inc.get("taxonomy") if isinstance(inc.get("taxonomy"), dict) else None
+
+    existing_nist = inc.get("nist_ai_rmf_function")
+    if existing_nist not in VALID_NIST_AI_RMF_FUNCTIONS and taxonomy is not None:
+        existing_nist = taxonomy.get("nist_ai_rmf_function")
+
+    existing_iso = inc.get("iso_42001_category")
+    if existing_iso not in VALID_ISO_42001_CATEGORIES and taxonomy is not None:
+        existing_iso = taxonomy.get("iso_42001_category")
+
+    title = (inc.get("title") or "").lower()
     summary = (inc.get("summary") or "").lower()
     rc = (inc.get("root_cause_category") or "").lower()
     sys_cls = (inc.get("system_classification") or "").lower()
     harm_type = (inc.get("harm_type") or "").lower()
     purpose = (inc.get("primary_purpose") or "").lower()
-    
-    if "governance" in rc or "policy" in summary or "legal" in summary or "court" in title or bool(re.search(r'\b(fcc|sec)\b', title)):
+
+    if existing_nist in VALID_NIST_AI_RMF_FUNCTIONS:
+        nist = existing_nist
+    elif "governance" in rc or "policy" in summary or "legal" in summary or "court" in title or bool(re.search(r'\b(fcc|sec)\b', title)):
         nist = "GOVERN"
     elif "cyber" in summary or "hack" in summary or "agent" in sys_cls or "autonomous" in sys_cls or "breach" in summary:
         nist = "MANAGE"
@@ -100,8 +126,10 @@ def assign_compliance_frameworks(inc: Dict[str, Any]):
         nist = "MEASURE"
     else:
         nist = "MAP"
-        
-    if "cyber" in summary or "hack" in summary or "breach" in summary or "vulnerability" in summary or "exploit" in summary:
+
+    if existing_iso in VALID_ISO_42001_CATEGORIES:
+        iso = existing_iso
+    elif "cyber" in summary or "hack" in summary or "breach" in summary or "vulnerability" in summary or "exploit" in summary:
         iso = "Operational_Security"
     elif "privacy" in harm_type or "copyright" in harm_type or "data" in rc or "secret" in summary or "trade" in summary:
         iso = "Data_&_Resources"
@@ -112,9 +140,9 @@ def assign_compliance_frameworks(inc: Dict[str, Any]):
 
     inc["nist_ai_rmf_function"] = nist
     inc["iso_42001_category"] = iso
-    if isinstance(inc.get("taxonomy"), dict):
-        inc["taxonomy"]["nist_ai_rmf_function"] = nist
-        inc["taxonomy"]["iso_42001_category"] = iso
+    if taxonomy is not None:
+        taxonomy["nist_ai_rmf_function"] = nist
+        taxonomy["iso_42001_category"] = iso
 
 MACRO_KEYWORDS = [
     "annual report", "chainalysis", "interpol", "global losses", "across industry", "industry report",
@@ -124,21 +152,32 @@ MACRO_KEYWORDS = [
 ]
 
 def assign_impact_scope(inc: Dict[str, Any]):
-    """Assigns impact_scope ('discrete_incident' | 'cumulative_macro_trend')."""
+    """
+    Assigns impact_scope ('discrete_incident' | 'cumulative_macro_trend').
+    Preserves valid explicit assignments while allowing explicit MACRO_KEYWORDS to
+    promote macro aggregate reports to 'cumulative_macro_trend'.
+    """
+    if not isinstance(inc, dict):
+        return
     text_corpus = f"{inc.get('title', '')} {inc.get('summary', '')} {inc.get('full_text', '')}".lower()
-    
-    llm_scope = inc.get("impact_scope") or (inc.get("taxonomy", {}).get("impact_scope") if isinstance(inc.get("taxonomy"), dict) else None)
-    
+    taxonomy = inc.get("taxonomy") if isinstance(inc.get("taxonomy"), dict) else None
+
+    llm_scope = inc.get("impact_scope")
+    if llm_scope not in VALID_IMPACT_SCOPES and taxonomy is not None:
+        llm_scope = taxonomy.get("impact_scope")
+
     if llm_scope == "cumulative_macro_trend":
         scope = "cumulative_macro_trend"
     elif any(k in text_corpus for k in MACRO_KEYWORDS):
         scope = "cumulative_macro_trend"
+    elif llm_scope == "discrete_incident":
+        scope = "discrete_incident"
     else:
         scope = "discrete_incident"
-        
+
     inc["impact_scope"] = scope
-    if isinstance(inc.get("taxonomy"), dict):
-        inc["taxonomy"]["impact_scope"] = scope
+    if taxonomy is not None:
+        taxonomy["impact_scope"] = scope
 
 NON_DAMAGE_PATTERNS = [
     re.compile(r'(?:valued\s+at|valuation\s+of|valuation\s+at|market\s+cap\w*\s+of)\s*(?:\$|usd\s*)?([0-9]+(?:\.[0-9]+)?)\s*(billion|million)?', re.IGNORECASE),

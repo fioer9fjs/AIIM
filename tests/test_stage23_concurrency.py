@@ -5,6 +5,7 @@ Target: scripts/ingest.py (process_candidates_concurrently, stage2_binary_gateke
 """
 
 import io
+import os
 from contextlib import redirect_stdout
 import unittest
 from unittest.mock import patch, MagicMock
@@ -27,6 +28,10 @@ import scripts.ingest as ingest_mod
 class TestStage23ConcurrencyAndBackoff(unittest.TestCase):
 
     def setUp(self):
+        # Isolate generative Flash-Lite hierarchy tests from Decision API when merged
+        env_patcher = patch.dict(os.environ, {"USE_DECISION_API": "false"})
+        env_patcher.start()
+        self.addCleanup(env_patcher.stop)
         # Reset working model and per-model circuit breaker/cooldown state before each test
         with _WORKING_MODEL_LOCK:
             ingest_mod._WORKING_MODEL_STAGE2 = None
@@ -770,6 +775,227 @@ class TestStage23ConcurrencyAndBackoff(unittest.TestCase):
         self.assertIn("[STAGE 2/3 DEADLINE]", output)
         self.assertIn("Deferred (Deadline): 4", output)
         self.assertIn("Passed: 2", output)
+
+
+class TestStage23DeciderConcurrency(unittest.TestCase):
+    """
+    Concurrency, rejection-caching, batch-fallback, and deadline tests for
+    process_candidates_concurrently when gemini-decision-1 Decider API is active.
+    """
+
+    def setUp(self):
+        with _WORKING_MODEL_LOCK:
+            ingest_mod._WORKING_MODEL_STAGE2 = None
+            ingest_mod._WORKING_MODEL_STAGE3 = None
+        ingest_mod._reset_llm_model_health()
+        ingest_mod._LAST_STAGE2_REJECTED_URLS.clear()
+
+    def tearDown(self):
+        with _WORKING_MODEL_LOCK:
+            ingest_mod._WORKING_MODEL_STAGE2 = None
+            ingest_mod._WORKING_MODEL_STAGE3 = None
+        ingest_mod._reset_llm_model_health()
+        ingest_mod._LAST_STAGE2_REJECTED_URLS.clear()
+
+    def test_process_candidates_concurrently_decider_primary_reject_cache_and_batch_fallback(self):
+        """
+        Verifies end-to-end Stage 2 Decider orchestration in process_candidates_concurrently:
+        - Decider pass advances directly to Stage 3 (_stage2_passed=True, no duplicate Stage 2 call).
+        - Decider definitive reject is recorded in _LAST_STAGE2_REJECTED_URLS.
+        - Decider API/gateway errors fall back to stage2_batch_gatekeeper (one recovered, one gateway-failed).
+        - Gateway errors are NEVER recorded in _LAST_STAGE2_REJECTED_URLS.
+        """
+        candidates = [
+            {
+                "title": "Autonomous AI Trading Agent Causes Production Outage",
+                "link": "https://example.com/decider-pass",
+                "scraped_title": "Autonomous AI Trading Agent Causes Production Outage",
+                "scraped_text": "Operational failure in production AI trading engine halted market orders for two hours.",
+                "pub_date_clean": "2026-12-07",
+                "source_type": "google_news_rss",
+            },
+            {
+                "title": "Startup Announces New AI Note Feature and Series B Valuation",
+                "link": "https://example.com/decider-reject",
+                "scraped_title": "Startup Announces New AI Note Feature and Series B Valuation",
+                "scraped_text": "Product launch update introducing new note summarization tools for business subscribers.",
+                "pub_date_clean": "2026-12-07",
+                "source_type": "google_news_rss",
+            },
+            {
+                "title": "Decider Error Recovered By Batch Fallback",
+                "link": "https://example.com/decider-err-recovered",
+                "scraped_title": "Decider Error Recovered By Batch Fallback",
+                "scraped_text": "Enterprise AI assistant exposed internal customer transcripts after a permissions bug.",
+                "pub_date_clean": "2026-12-07",
+                "source_type": "security_rss",
+            },
+            {
+                "title": "Decider Error Also Fails Batch Fallback",
+                "link": "https://example.com/decider-err-dropped",
+                "scraped_title": "Decider Error Also Fails Batch Fallback",
+                "scraped_text": "AI routing system suffered a severe configuration fault across regional nodes.",
+                "pub_date_clean": "2026-12-07",
+                "source_type": "security_rss",
+            },
+        ]
+
+        decider_stage2_calls: List[str] = []
+        stage3_calls: List[str] = []
+        batch_fallback_links: List[str] = []
+
+        def fake_call_decision(input_text, questions, api_key, **kwargs):
+            # Distinguish Stage 2 vs Stage 3A by question keys
+            if "is_ai_incident_or_official_warning" in questions:
+                decider_stage2_calls.append(input_text)
+                if "Production Outage" in input_text:
+                    return (
+                        {
+                            "is_ai_incident_or_official_warning": {"type": "noul", "noul": 0.92, "confidence": 0.92},
+                            "is_raw_cve_or_theoretical_only": {"type": "noul", "noul": 0.05, "confidence": 0.95},
+                            "is_product_launch_or_market_news": {"type": "noul", "noul": 0.04, "confidence": 0.96},
+                            "is_non_ai_incident": {"type": "noul", "noul": 0.03, "confidence": 0.97},
+                        },
+                        "gemini-decision-1",
+                        "",
+                    )
+                if "Series B Valuation" in input_text:
+                    return (
+                        {
+                            "is_ai_incident_or_official_warning": {"type": "noul", "noul": 0.12, "confidence": 0.88},
+                            "is_raw_cve_or_theoretical_only": {"type": "noul", "noul": 0.04, "confidence": 0.96},
+                            "is_product_launch_or_market_news": {"type": "noul", "noul": 0.92, "confidence": 0.92},
+                            "is_non_ai_incident": {"type": "noul", "noul": 0.08, "confidence": 0.92},
+                        },
+                        "gemini-decision-1",
+                        "",
+                    )
+                return None, "", "gemini-decision-1: 503 Service Unavailable"
+
+            # Stage 3A call
+            return (
+                {
+                    "verification_status": {"type": "choice", "choice": "confirmed", "confidence": 0.94},
+                    "lifecycle_phase": {"type": "choice", "choice": "operation_and_monitoring", "confidence": 0.91},
+                    "system_classification": {"type": "choice", "choice": "autonomous_agent", "confidence": 0.88},
+                    "intent": {"type": "choice", "choice": "unintentional_failure", "confidence": 0.90},
+                    "primary_purpose": {"type": "choice", "choice": "financial_fintech", "confidence": 0.85},
+                    "root_cause_category": {"type": "choice", "choice": "model", "confidence": 0.82},
+                    "harm_domain": {"type": "choice", "choice": "systemic_integrity", "confidence": 0.89},
+                    "harm_type": {"type": "choice", "choice": "economic_labor", "confidence": 0.80},
+                    "impact_scope": {"type": "choice", "choice": "discrete_incident", "confidence": 0.93},
+                    "eu_ai_act_tier": {"type": "choice", "choice": "high_risk", "confidence": 0.87},
+                    "nist_ai_rmf_function": {"type": "choice", "choice": "MANAGE", "confidence": 0.90},
+                    "iso_42001_category": {"type": "choice", "choice": "Operational_Security", "confidence": 0.92},
+                    "temporality": {"type": "choice", "choice": "actual", "confidence": 0.96},
+                    "severity": {"type": "choice", "choice": "high", "confidence": 0.89},
+                    "natsec_impact": {"type": "noul", "noul": 0.15, "confidence": 0.85},
+                },
+                "gemini-decision-1",
+                "",
+            )
+
+        def fake_stage2_batch(cands, api_key, batch_size=8, deadline_monotonic=None):
+            batch_fallback_links.extend(c["link"] for c in cands)
+            recovered = dict(cands[0])
+            recovered["_stage2_passed"] = True
+            return [recovered], [], 1, 0
+
+        def fake_generate_json(prompt, models, api_key, **kwargs):
+            stage3_calls.append(prompt)
+            return (
+                {
+                    "title": "Extracted Incident Title",
+                    "summary": "Concise operational incident summary.",
+                    "alleged_incident_date": None,
+                    "root_cause_subtype": "runtime_loop",
+                    "failure_mode": "Agent failed during live execution.",
+                    "financial_damage_usd": 0,
+                    "geographic_scope": ["Global"],
+                    "affected_parties": ["Enterprise Customers"],
+                },
+                "gemini-3.6-flash",
+                "",
+            )
+
+        buf = io.StringIO()
+        with patch.dict(os.environ, {"USE_DECISION_API": "true"}), \
+             patch.object(ingest_mod.llm_gateway, "is_decision_api_enabled", return_value=True), \
+             patch.object(ingest_mod.llm_gateway, "call_decision_model", side_effect=fake_call_decision), \
+             patch("scripts.ingest.stage2_batch_gatekeeper", side_effect=fake_stage2_batch), \
+             patch("scripts.ingest.llm_gateway.generate_json_with_fallback", side_effect=fake_generate_json), \
+             patch("scripts.ingest._pace_llm_request"):
+            with redirect_stdout(buf):
+                results = process_candidates_concurrently(candidates, api_key="test-key", max_workers=2)
+
+        output = buf.getvalue()
+        self.assertEqual(len(decider_stage2_calls), 4)
+        self.assertEqual(
+            batch_fallback_links,
+            [
+                "https://example.com/decider-err-recovered",
+                "https://example.com/decider-err-dropped",
+            ],
+        )
+        self.assertEqual(len(results), 2)
+        self.assertEqual(len(stage3_calls), 2)
+        for prompt_text in stage3_calls:
+            self.assertIn("Closed taxonomy and compliance labels have already been classified separately.", prompt_text)
+        # Only definitive decider rejection is cached; API errors are NEVER cached
+        self.assertEqual(ingest_mod._LAST_STAGE2_REJECTED_URLS, ["https://example.com/decider-reject"])
+        self.assertIn("decider:product_launch(0.92)", output)
+        self.assertIn("[STAGE 2 DECIDER] Evaluated 4/4 (gemini-decision-1): Passed=1, Rejected=1, Fallback=2", output)
+        self.assertIn("Passed: 2 | Stage 2 Rejected: 1 | Stage 2 Errors: 1 | Stage 3 Failed: 0", output)
+
+    def test_process_candidates_concurrently_decider_stage2_respects_wall_clock_deadline(self):
+        candidates = [
+            {
+                "title": f"Incident #{i}",
+                "link": f"https://example.com/decider-dl-{i}",
+                "scraped_title": f"Incident #{i}",
+                "scraped_text": f"Detailed operational report #{i} of AI system failure in production.",
+            }
+            for i in range(4)
+        ]
+
+        call_count = [0]
+        now_clock = [0.0]
+
+        def fake_call_decision(input_text, questions, api_key, **kwargs):
+            if "is_ai_incident_or_official_warning" in questions:
+                call_count[0] += 1
+                # Expire budget right after the 1st candidate
+                now_clock[0] = 20.0
+                return (
+                    {
+                        "is_ai_incident_or_official_warning": {"type": "noul", "noul": 0.90, "confidence": 0.90},
+                        "is_raw_cve_or_theoretical_only": {"type": "noul", "noul": 0.05, "confidence": 0.95},
+                        "is_product_launch_or_market_news": {"type": "noul", "noul": 0.05, "confidence": 0.95},
+                        "is_non_ai_incident": {"type": "noul", "noul": 0.05, "confidence": 0.95},
+                    },
+                    "gemini-decision-1",
+                    "",
+                )
+            return None, "", "deadline"
+
+        buf = io.StringIO()
+        with patch.dict(os.environ, {"USE_DECISION_API": "true"}), \
+             patch.object(ingest_mod.llm_gateway, "is_decision_api_enabled", return_value=True), \
+             patch.object(ingest_mod.llm_gateway, "call_decision_model", side_effect=fake_call_decision), \
+             patch("scripts.ingest.time.monotonic", side_effect=lambda: now_clock[0]):
+            with redirect_stdout(buf):
+                results = process_candidates_concurrently(
+                    candidates,
+                    api_key="test-key",
+                    max_workers=2,
+                    max_wall_clock_sec=10.0,
+                )
+
+        output = buf.getvalue()
+        self.assertEqual(call_count[0], 1, "Must stop Stage 2 Decider evaluations once deadline expires.")
+        self.assertEqual(results, [])
+        self.assertIn("[STAGE 2/3 DEADLINE]", output)
+        self.assertIn("Deferred (Deadline): 4", output)
 
 
 if __name__ == "__main__":

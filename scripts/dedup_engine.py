@@ -11,11 +11,13 @@ import re
 import math
 import time
 import json
+import hashlib
+import tempfile
 import urllib.parse
 from datetime import datetime
 from functools import lru_cache
 from collections import Counter
-from typing import Dict, Any, List, Set, Tuple, Optional
+from typing import Dict, Any, List, Set, Tuple, Optional, Sequence
 
 try:
     from google import genai
@@ -37,6 +39,78 @@ PREFERRED_MODELS_DEDUP = [
 ]
 
 DEFAULT_DEDUP_TIME_BUDGET_SEC = 240.0
+
+DEFAULT_EMBEDDING_MODEL = "gemini-embedding-001"
+DEFAULT_EMBEDDING_DIM = 256
+DEFAULT_EMBEDDINGS_CACHE_PATH = os.path.join(
+    os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+    "config",
+    "incident_embeddings_cache.json",
+)
+MAX_EXISTING_EMBED_BACKFILL_PER_RUN = 100
+HYBRID_EMBED_WEIGHT = 0.55
+HYBRID_TFIDF_WEIGHT = 0.45
+
+DECIDER_SAME_INCIDENT_THRESHOLD = 0.72
+ALLOWED_EVOLUTION_TYPES: Tuple[str, ...] = ("new_milestone", "redundant_copy")
+ALLOWED_MILESTONE_PHASES: Tuple[str, ...] = (
+    "initial_report",
+    "technical_disclosure",
+    "impact_escalation",
+    "investigation",
+    "regulatory_action",
+    "legal_settlement",
+    "remediation",
+    "follow_up",
+)
+
+DEDUP_DECIDER_QUESTIONS: Dict[str, Dict[str, Any]] = {
+    "is_same_incident": {
+        "type": "noul",
+        "instructions": (
+            "Do Report A and Report B describe the EXACT SAME underlying real-world AI incident, "
+            "event, or official risk briefing? "
+            "Reporting Date vs Event Date: publication dates differ for follow-up investigations, "
+            "government audits, court settlements, or retrospectives about the same real-world event; "
+            "treat those as the same incident. "
+            "Evolving Media Attribution: earlier reporting may name a parent agency, contractor, or "
+            "general campaign while later reporting names a specific organization, subsidiary, or "
+            "perpetrator for the same event; treat those as the same incident. "
+            "Coordinated Campaigns: reports covering the same named viral AI hoax trend or coordinated "
+            "attack wave unfolding across locations within days describe the same incident. "
+            "Return false if they describe genuinely distinct lawsuits, separate crimes, or different "
+            "technical vulnerabilities—even when involving the same company or technology."
+        ),
+    },
+    "evolution_type": {
+        "type": "choice",
+        "instructions": "Assuming both reports refer to the same incident, how does Report B relate to Report A?",
+        "criteria": {
+            "new_milestone": (
+                "Report B provides later developments, technical root causes, impact escalation, "
+                "investigation updates, regulatory or legal actions, remediation, or new dates."
+            ),
+            "redundant_copy": (
+                "Report B is contemporaneous or syndicated coverage repeating essentially the same "
+                "facts without a material new development."
+            ),
+        },
+    },
+    "milestone_phase": {
+        "type": "choice",
+        "instructions": "Which incident lifecycle phase best describes Report B relative to Report A?",
+        "criteria": {
+            "initial_report": "First public disclosure or initial sighting of the incident.",
+            "technical_disclosure": "Technical root-cause analysis, vulnerability details, or forensic post-mortem.",
+            "impact_escalation": "Expanded victim count, larger financial losses, or broader operational disruption.",
+            "investigation": "Official inquiry, audit, criminal probe, or institutional review.",
+            "regulatory_action": "Government warning, enforcement order, ban, sanction, or regulatory fine.",
+            "legal_settlement": "Court filing, indictment, ruling, verdict, or legal settlement.",
+            "remediation": "Patch deployment, service restoration, safety rollback, or corrective fix.",
+            "follow_up": "General subsequent coverage or commentary not fitting a more specific phase.",
+        },
+    },
+}
 
 _WORKING_DEDUP_MODEL: Optional[str] = None
 
@@ -373,12 +447,200 @@ def extract_distinct_entity_tokens(parties: Set[str]) -> Set[str]:
                 tokens.add(w)
     return tokens
 
+_DAYS_OF_WEEK = {
+    "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday",
+    "mon", "tue", "wed", "thu", "fri", "sat", "sun",
+}
+
+_MONTHS = {
+    "january", "february", "march", "april", "may", "june",
+    "july", "august", "september", "october", "november", "december",
+    "jan", "feb", "mar", "apr", "jun", "jul", "aug", "sep", "sept", "oct", "nov", "dec",
+}
+
+_EVENT_HEAD_WORDS = {
+    "forum", "summit", "conference", "ridge", "valley", "junction", "harbor", "harbour",
+    "bridge", "tower", "square", "park", "island", "bay", "creek", "hills", "station",
+    "airport", "palace", "plaza", "arena", "stadium", "expo", "congress", "symposium",
+    "festival", "operation", "project",
+}
+
+_EVENT_ANCHOR_NOISE_WORDS = (
+    STOPWORDS
+    | GENERIC_ENTITY_TOKENS
+    | GENERIC_PARTIES
+    | MAJOR_AI_VENDORS
+    | _DAYS_OF_WEEK
+    | _MONTHS
+    | {
+        # Mega-vendor products & generic model labels
+        "claude", "chatgpt", "gpt", "gpt3", "gpt4", "gpt4o", "gpt5", "gemini", "copilot",
+        "llama", "llama2", "llama3", "llama4", "grok", "mistral", "codex", "sora",
+        "midjourney", "dalle", "claude2", "claude3", "claude4", "gemini1", "gemini2",
+        "gemini3", "qwen2", "qwen3", "phi3",
+        # Broad geographies & nationalities
+        "europe", "european", "american", "british", "chinese", "russian", "indian",
+        "german", "french", "japanese", "korean", "australian", "canadian", "brazilian",
+        "asia", "asian", "africa", "african", "uk", "us", "usa", "eu", "un",
+        # Generic technical / business acronyms & alphanumeric noise
+        "api", "sdk", "cli", "url", "rss", "sql", "llm", "llms", "gpu", "cpu", "ml",
+        "it", "hr", "pr", "ip", "id", "tv", "os", "ev", "av", "ar", "vr", "iot", "vpn",
+        "dns", "ssh", "ssl", "tls", "pdf", "csv", "xml", "json", "html", "http", "https",
+        "ddos", "xss", "rce", "cve", "pii", "soc", "iam", "sso", "mfa", "gps", "aws",
+        "gcp", "ibm", "ceo", "cto", "cfo", "coo", "ciso", "icu", "llc", "inc", "ltd",
+        "plc", "gmbh", "5g", "4g", "3g", "2g", "web3", "mp3", "mp4", "3d", "2d", "4k",
+        "8k", "24h", "7d", "30d", "90d", "q1", "q2", "q3", "q4", "h1", "h2", "v1", "v2",
+        "v3", "v4", "o1", "o3", "r1",
+        # Common headline / incident / tech nouns, verbs, and modifiers
+        "autonomous", "shuttle", "crash", "crashes", "collision", "outage", "outages",
+        "breach", "breaches", "attack", "attacks", "attacked", "scam", "scams", "fraud",
+        "lawsuit", "lawsuits", "settlement", "dispute", "disputes", "copyright",
+        "publishing", "publishers", "summarization", "workflow", "workflows",
+        "integration", "integrations", "authentication", "console", "developer",
+        "developers", "warning", "warnings", "warns", "warned", "update", "updates",
+        "updated", "followup", "follow", "reports", "reported", "reporting", "exposes",
+        "exposed", "exposure", "credential", "credentials", "billing", "portal",
+        "misconfiguration", "sensor", "sensors", "fault", "faults", "faulty", "turbine",
+        "turbines", "wind", "predictive", "maintenance", "warehouse", "crane", "drone",
+        "drones", "fleet", "navigation", "navigational", "malfunction", "failure",
+        "failures", "facility", "intersection", "injures", "injured", "injury",
+        "passenger", "passengers", "traffic", "camera", "cameras", "facial",
+        "recognition", "false", "arrest", "arrests", "deepfake", "deepfakes", "voice",
+        "cloning", "chatbot", "chatbots", "agentic", "sandbox", "escape", "rogue",
+        "cloud", "server", "servers", "service", "cyber", "cyberattack", "hack",
+        "hacked", "hacker", "hackers", "malware", "ransomware", "phishing",
+        "vulnerability", "vulnerabilities", "exploit", "exploits", "leak", "leaked",
+        "leaks", "privacy", "bias", "harm", "harms", "risk", "risks", "threat",
+        "threats", "spy", "chief", "head", "boss", "leader", "leaders", "new", "old",
+        "big", "major", "top", "latest", "breaking", "exclusive", "area", "downtown",
+        "quarterly", "filing", "routine", "annual", "daily", "weekly", "monthly",
+        "million", "billion", "thousand", "percent", "world", "worldwide", "disrupts",
+        "disrupted", "causes", "caused", "files", "filed", "announces", "announced",
+        "launches", "launched", "reveals", "revealed", "confirms", "confirmed", "claims",
+        "claimed", "alleges", "alleged", "accuses", "accused", "sues", "sued", "fines",
+        "fined", "bans", "banned", "halts", "halted", "pauses", "paused",
+        "investigating", "investigates", "investigation", "probes", "probed", "probe",
+        "targets", "targeted", "affects", "affected", "affecting", "hits", "hit",
+        "strikes", "struck", "sparks", "sparked", "triggers", "triggered", "prompts",
+        "prompted", "faces", "faced", "seeks", "sought", "wins", "won", "loses", "lost",
+        "drops", "dropped", "cuts", "cut", "adds", "added", "makes", "made", "takes",
+        "took", "gives", "gave", "shows", "showed", "finds", "found", "tells", "told",
+        "calls", "called", "runs", "run", "self", "replication", "replicate",
+        "replicating", "digital", "virtual", "smart", "tech", "online", "media", "press",
+        "story", "video", "audio", "image", "images", "photo", "photos", "text", "code",
+        "file", "files", "app", "apps", "site", "sites", "web", "chat", "bot", "bots",
+        "search", "query", "prompt", "prompts", "token", "tokens", "access", "login",
+        "account", "accounts", "profile", "record", "records", "device", "devices",
+        "phone", "phones", "car", "cars", "auto", "vehicle", "vehicles", "truck", "bus",
+        "train", "plane", "flight", "robot", "robots", "robotics", "human", "humans",
+        "people", "person", "study", "audit", "case", "trial", "suit", "fine", "ban",
+        "alert", "alerts", "issue", "issues", "error", "errors", "bug", "bugs", "flaw",
+        "flaws", "glitch", "death", "deaths", "abuse", "crime", "theft", "scandal",
+        "crisis", "campaign", "trend", "hoax", "meme", "disinformation",
+        "misinformation", "synthetic", "generative", "algorithmic", "algorithm",
+        "algorithms", "automated", "automation", "content", "moderation", "tragedy",
+        "shooting", "suspect", "flagged", "flags", "over", "under", "amid", "before",
+        "during", "against", "between", "through", "onto", "upon", "without", "near",
+        "around", "across", "beyond", "within", "above", "below", "until", "while",
+        "why", "might", "could", "would", "should", "must", "can", "has", "had", "are",
+        "was", "being", "does", "did", "not", "but", "nor", "yet", "its", "our", "your",
+        "his", "her", "who", "whom", "whose", "all", "any", "both", "each", "few",
+        "most", "only", "own", "same", "too", "very", "just", "one", "two", "three",
+        "four", "five", "six", "seven", "eight", "nine", "ten", "zero", "second",
+        "third", "last", "next", "final", "early", "late", "high", "low", "full", "open",
+        "free", "real", "fake", "true", "live", "fast", "slow", "hard", "soft", "deep",
+        "wide", "long", "short", "small", "large", "great", "good", "bad", "best",
+        "worst", "alpha", "beta", "gamma", "delta", "prime", "core", "edge", "base",
+        "hub", "lab", "labs", "sector", "region", "regional", "local", "foreign",
+        "domestic", "private", "official", "benchmark", "inference", "degradation",
+        "independent", "auditors", "detected", "novel", "escalating", "growing",
+        "rising", "emerging", "looming", "mounting", "ongoing", "widespread",
+        "massive", "critical", "severe", "serious", "urgent", "sudden", "briefing",
+        "assistant", "analysts", "logs", "spurs", "investigate", "investigated",
+        "market", "disruption", "losses",
+    }
+)
+
+_CLAUSE_SPLIT_RE = re.compile(r"[,;:\.\!\?\(\)\[\]\"“”‘’/—–|\-]+")
+_POSSESSIVE_RE = re.compile(r"(?:'s|’s)$")
+
+
+def extract_event_and_entity_anchors(title: str, summary: str = "") -> Tuple[Set[str], Set[str], Set[str]]:
+    """
+    Extracts distinctive capitalized event phrases (2-word phrases such as 'doha forum',
+    'tumbler ridge'), proper-name text entities (such as 'pipedream', 'artex', 'cairn'),
+    and alphanumeric acronyms (such as 'mi6', 'apt29') from raw title and summary text.
+    Filters stopwords, days of week, months, mega-vendors (GENERIC_PARTIES), and generic
+    headline/incident vocabulary to preserve high precision.
+    """
+    event_phrases: Set[str] = set()
+    text_entities: Set[str] = set()
+    alnum_acronyms: Set[str] = set()
+
+    for block in (str(title or ""), str(summary or "")):
+        if not block.strip():
+            continue
+        for segment in _CLAUSE_SPLIT_RE.split(block):
+            raw_tokens = segment.split()
+            prev_cap = False
+            prev_low = ""
+            for raw_tok in raw_tokens:
+                tok = _POSSESSIVE_RE.sub("", raw_tok.strip())
+                if not tok:
+                    prev_cap = False
+                    prev_low = ""
+                    continue
+
+                is_cap = tok[0].isupper()
+                low = re.sub(r"[^a-z0-9]", "", tok.lower())
+                if not is_cap or not low or low.isdigit():
+                    prev_cap = False
+                    prev_low = ""
+                    continue
+
+                has_alpha = any(c.isalpha() for c in low)
+                has_digit = any(c.isdigit() for c in low)
+                if (
+                    has_alpha
+                    and has_digit
+                    and low[0].isalpha()
+                    and len(low) >= 3
+                    and low not in _EVENT_ANCHOR_NOISE_WORDS
+                ):
+                    alnum_acronyms.add(low)
+                    text_entities.add(low)
+                elif (
+                    len(low) >= 4
+                    and low not in _EVENT_ANCHOR_NOISE_WORDS
+                    and low not in _EVENT_HEAD_WORDS
+                ):
+                    text_entities.add(low)
+
+                if (
+                    prev_cap
+                    and len(prev_low) >= 3
+                    and len(low) >= 3
+                    and prev_low not in _EVENT_ANCHOR_NOISE_WORDS
+                    and low not in _EVENT_ANCHOR_NOISE_WORDS
+                    and not (prev_low in _EVENT_HEAD_WORDS and low in _EVENT_HEAD_WORDS)
+                ):
+                    event_phrases.add(f"{prev_low} {low}")
+
+                prev_cap = True
+                prev_low = low
+
+    return event_phrases, text_entities, alnum_acronyms
+
+
 def extract_incident_entity_metadata(inc: Dict[str, Any]) -> Dict[str, Any]:
-    """Pre-computes normalized entity tokens, words, date, and scope sets for fast candidate matching."""
+    """Pre-computes normalized entity tokens, event anchors, words, date, and scope sets for fast candidate matching."""
     p = {p.lower().strip() for p in (inc.get("affected_parties") or [])} - GENERIC_PARTIES
     t = extract_distinct_entity_tokens(p)
     long_t = {tok for tok in t if len(tok) >= 5}
-    text_words = set(normalize_text(f"{inc.get('title', '')} {inc.get('summary', '')}").split())
+    raw_title = inc.get("title", "") or ""
+    raw_summary = inc.get("summary", "") or ""
+    text_words = set(normalize_text(f"{raw_title} {raw_summary}").split())
+    event_phrases, text_entities, alnum_acronyms = extract_event_and_entity_anchors(raw_title, raw_summary)
     date_str = str(inc.get("date", ""))[:10]
     dt = None
     if date_str:
@@ -386,13 +648,16 @@ def extract_incident_entity_metadata(inc: Dict[str, Any]) -> Dict[str, Any]:
             dt = datetime.strptime(date_str, "%Y-%m-%d")
         except Exception:
             dt = None
-    all_p = {p.lower().strip() for p in (inc.get("affected_parties") or [])} | set(normalize_text(inc.get("title", "")).split())
+    all_p = {p.lower().strip() for p in (inc.get("affected_parties") or [])} | set(normalize_text(raw_title).split())
     g = {g.lower().strip() for g in (inc.get("geographic_scope") or [])} - {"global", "united states", "unknown"}
     return {
         "parties": p,
         "tokens": t,
         "long_tokens": long_t,
         "words": text_words,
+        "event_phrases": event_phrases,
+        "text_entities": text_entities,
+        "alnum_acronyms": alnum_acronyms,
         "dt": dt,
         "all_p": all_p,
         "g": g,
@@ -412,10 +677,29 @@ def compute_boost_from_metadata(meta1: Dict[str, Any], meta2: Dict[str, Any]) ->
         | (meta2["long_tokens"] & text1_words)
     )
 
-    all_shared_entities = exact_shared | shared_subtokens | cross_shared
-    if exact_shared or len(shared_subtokens) >= 1 or len(cross_shared) >= 2:
+    shared_event_phrases = meta1.get("event_phrases", set()) & meta2.get("event_phrases", set())
+    shared_alnum = meta1.get("alnum_acronyms", set()) & meta2.get("alnum_acronyms", set())
+    shared_text_entities = meta1.get("text_entities", set()) & meta2.get("text_entities", set())
+
+    # Deduplicate single-token text/cross matches so the same proper name is not double-counted
+    combined_single_text = cross_shared | shared_text_entities
+
+    all_shared_entities = (
+        exact_shared
+        | shared_subtokens
+        | combined_single_text
+        | shared_event_phrases
+        | shared_alnum
+    )
+    if (
+        exact_shared
+        or len(shared_subtokens) >= 1
+        or len(shared_event_phrases) >= 1
+        or len(shared_alnum) >= 1
+        or len(combined_single_text) >= 2
+    ):
         entity_boost = 0.20
-    elif len(cross_shared) == 1:
+    elif len(combined_single_text) == 1:
         entity_boost = 0.12
     else:
         entity_boost = 0.0
@@ -619,6 +903,250 @@ def compute_candidate_pairs_tfidf(
     return candidate_pairs, tfidf_vectors
 
 # ==============================================================================
+# STEP 2B: SEMANTIC EMBEDDING CACHE & HYBRID SIMILARITY HELPERS
+# ==============================================================================
+
+def build_embedding_text(inc: Dict[str, Any]) -> str:
+    """Constructs concise natural-language text for semantic embedding."""
+    title = str(inc.get("title") or "").strip()
+    summary = str(inc.get("summary") or "").strip()
+    parties = ", ".join(
+        str(p).strip() for p in (inc.get("affected_parties") or []) if str(p).strip()
+    )
+    scope = ", ".join(
+        str(g).strip() for g in (inc.get("geographic_scope") or []) if str(g).strip()
+    )
+    parts = [p for p in (title, summary) if p]
+    if parties:
+        parts.append(f"Parties: {parties}")
+    if scope:
+        parts.append(f"Scope: {scope}")
+    return "\n".join(parts)[:1800]
+
+
+def _embedding_content_hash(text: str) -> str:
+    """Returns a 16-character SHA-256 prefix hash for cache invalidation."""
+    return hashlib.sha256((text or "").encode("utf-8")).hexdigest()[:16]
+
+
+def _resolve_embeddings_cache_path(embeddings_cache_path: Optional[str] = None) -> str:
+    """Resolves the persistent embeddings cache path (explicit param > env var > default config path)."""
+    if embeddings_cache_path is not None:
+        return str(embeddings_cache_path)
+    env_path = os.environ.get("EMBEDDINGS_CACHE_PATH", "").strip()
+    if env_path:
+        return env_path
+    return DEFAULT_EMBEDDINGS_CACHE_PATH
+
+
+def _normalize_dense_vector(vec: Any) -> Optional[List[float]]:
+    """Validates, L2-normalizes, and rounds a dense embedding vector to 4 decimal places."""
+    if not isinstance(vec, (list, tuple)) or not vec:
+        return None
+    floats: List[float] = []
+    norm_sq = 0.0
+    for val in vec:
+        try:
+            f = float(val)
+        except (TypeError, ValueError):
+            return None
+        if not math.isfinite(f):
+            return None
+        floats.append(f)
+        norm_sq += f * f
+    norm = math.sqrt(norm_sq)
+    if norm <= 1e-12:
+        return None
+    return [round(f / norm, 4) for f in floats]
+
+
+def _dense_dot_product(vec1: Sequence[float], vec2: Sequence[float]) -> float:
+    """Computes dot product between two equal-length normalized dense vectors."""
+    return sum(a * b for a, b in zip(vec1, vec2))
+
+
+def load_embeddings_cache(
+    cache_path: str,
+    expected_model: str = DEFAULT_EMBEDDING_MODEL,
+    expected_dim: int = DEFAULT_EMBEDDING_DIM,
+) -> Dict[str, Dict[str, Any]]:
+    """
+    Loads persistent incident embeddings cache from disk.
+    Recovers cleanly to an empty dict on missing, unreadable, corrupt, or schema-mismatched files.
+    """
+    if not cache_path or not os.path.exists(cache_path):
+        return {}
+    try:
+        with open(cache_path, "r", encoding="utf-8") as f:
+            payload = json.load(f)
+    except Exception:
+        return {}
+
+    if not isinstance(payload, dict):
+        return {}
+    if payload.get("model") != expected_model:
+        return {}
+    try:
+        cached_dim = int(payload.get("dim", 0))
+    except (TypeError, ValueError):
+        return {}
+    if cached_dim != expected_dim:
+        return {}
+
+    raw_entries = payload.get("entries")
+    if not isinstance(raw_entries, dict):
+        return {}
+
+    clean_entries: Dict[str, Dict[str, Any]] = {}
+    for inc_id, entry in raw_entries.items():
+        if not isinstance(inc_id, str) or not inc_id.strip() or not isinstance(entry, dict):
+            continue
+        h = entry.get("hash")
+        vec = entry.get("vec")
+        if not isinstance(h, str) or not h or not isinstance(vec, list) or len(vec) != expected_dim:
+            continue
+        norm_vec = _normalize_dense_vector(vec)
+        if norm_vec is not None and len(norm_vec) == expected_dim:
+            clean_entries[inc_id] = {"hash": h, "vec": norm_vec}
+    return clean_entries
+
+
+def save_embeddings_cache(
+    cache_path: str,
+    entries: Dict[str, Dict[str, Any]],
+    model: str = DEFAULT_EMBEDDING_MODEL,
+    dim: int = DEFAULT_EMBEDDING_DIM,
+) -> bool:
+    """
+    Atomically persists incident embeddings cache via temp file + os.replace.
+    Returns True on success, False if the destination path is unwritable.
+    """
+    if not cache_path:
+        return False
+
+    clean_entries: Dict[str, Dict[str, Any]] = {}
+    for inc_id, entry in entries.items():
+        if not isinstance(inc_id, str) or not inc_id.strip() or not isinstance(entry, dict):
+            continue
+        h = entry.get("hash")
+        vec = entry.get("vec")
+        if not isinstance(h, str) or not h or not isinstance(vec, list) or len(vec) != dim:
+            continue
+        clean_entries[inc_id] = {
+            "hash": h,
+            "vec": [round(float(x), 4) for x in vec],
+        }
+
+    payload = {
+        "model": model,
+        "dim": dim,
+        "entries": clean_entries,
+    }
+
+    parent_dir = os.path.dirname(os.path.abspath(cache_path))
+    tmp_path: Optional[str] = None
+    try:
+        if parent_dir:
+            os.makedirs(parent_dir, exist_ok=True)
+        with tempfile.NamedTemporaryFile(
+            mode="w",
+            encoding="utf-8",
+            dir=parent_dir or None,
+            prefix=".emb_cache_",
+            suffix=".tmp",
+            delete=False,
+        ) as tmp:
+            tmp_path = tmp.name
+            json.dump(payload, tmp, separators=(",", ":"))
+            tmp.flush()
+        os.replace(tmp_path, cache_path)
+        return True
+    except Exception:
+        if tmp_path and os.path.exists(tmp_path):
+            try:
+                os.unlink(tmp_path)
+            except OSError:
+                pass
+        return False
+
+
+def _extract_concise_first_sentence(
+    summary: str, fallback_title: str = "", max_len: int = 240
+) -> str:
+    """Deterministically builds a concise single-sentence summary_delta from Report B."""
+    raw = re.sub(r"\s+", " ", str(summary or "")).strip()
+    if not raw:
+        raw = re.sub(r"\s+", " ", str(fallback_title or "")).strip()
+    if not raw:
+        return ""
+    match = re.match(r"^(.+?[.!?])(?:\s+|$)", raw)
+    sentence = match.group(1).strip() if match else raw
+    if len(sentence) > max_len:
+        sentence = sentence[: max_len - 3].rstrip(" ,;:") + "..."
+    elif sentence[-1] not in ".!?":
+        sentence += "."
+    return sentence
+
+
+def _local_parse_noul_answer(
+    answers: Optional[Dict[str, Any]], key: str, default: float = 0.0
+) -> Tuple[float, float]:
+    """Local fallback parser when llm_gateway.parse_noul_answer is absent in isolated mocks."""
+    if not isinstance(answers, dict):
+        return default, 0.0
+    entry = answers.get(key)
+    if not isinstance(entry, dict):
+        return default, 0.0
+    try:
+        prob = max(0.0, min(1.0, float(entry.get("noul", default))))
+    except (TypeError, ValueError):
+        return default, 0.0
+    try:
+        conf = max(0.0, min(1.0, float(entry.get("confidence", prob))))
+    except (TypeError, ValueError):
+        conf = prob
+    return prob, conf
+
+
+def _local_parse_choice_answer(
+    answers: Optional[Dict[str, Any]],
+    key: str,
+    allowed_values: Sequence[str],
+    default: str = "",
+) -> Tuple[str, float]:
+    """Local fallback parser when llm_gateway.parse_choice_answer is absent in isolated mocks."""
+    if not isinstance(answers, dict):
+        return default, 0.0
+    entry = answers.get(key)
+    if not isinstance(entry, dict):
+        return default, 0.0
+    allowed_set = set(allowed_values)
+    choice = entry.get("choice")
+    if isinstance(choice, str) and choice in allowed_set:
+        try:
+            conf = max(0.0, min(1.0, float(entry.get("confidence", 0.0))))
+        except (TypeError, ValueError):
+            conf = 0.0
+        return choice, conf
+    probs = entry.get("probabilities")
+    if isinstance(probs, dict):
+        best_key = ""
+        best_val = -1.0
+        for k, v in probs.items():
+            if k in allowed_set:
+                try:
+                    fv = float(v)
+                except (TypeError, ValueError):
+                    continue
+                if fv > best_val:
+                    best_val = fv
+                    best_key = k
+        if best_key:
+            return best_key, max(0.0, min(1.0, best_val))
+    return default, 0.0
+
+
+# ==============================================================================
 # STEP 3: TOP-K RERANKING & TARGETED LLM VERIFICATION
 # ==============================================================================
 
@@ -630,6 +1158,9 @@ def verify_candidate_pair_llm(
 ) -> Tuple[bool, float, str, Dict[str, Any]]:
     """
     Targeted LLM verification for high-probability candidate pairs.
+    Primary path: Gemini Decisions API (`gemini-decision-1`) evaluating `is_same_incident`,
+    `evolution_type`, and `milestone_phase` in 1 call.
+    Fallback path: Generative Flash-Lite/Flash JSON verification via `PREFERRED_MODELS_DEDUP`.
     Returns (is_same_incident: bool, confidence: float, reasoning: str, milestone_info: Dict[str, Any]).
     """
     default_milestone = {"evolution_type": "redundant_copy", "milestone_phase": "follow_up", "summary_delta": ""}
@@ -638,6 +1169,71 @@ def verify_candidate_pair_llm(
 
     alleged_date_1 = inc1.get('alleged_incident_date') or 'Not specified (use publication date)'
     alleged_date_2 = inc2.get('alleged_incident_date') or 'Not specified (use publication date)'
+
+    decision_enabled_fn = getattr(llm_gateway, "is_decision_api_enabled", None)
+    call_decision_fn = getattr(llm_gateway, "call_decision_model", None)
+    parse_noul_fn = getattr(llm_gateway, "parse_noul_answer", None)
+    parse_choice_fn = getattr(llm_gateway, "parse_choice_answer", None)
+
+    if callable(call_decision_fn) and (
+        decision_enabled_fn() if callable(decision_enabled_fn) else True
+    ):
+        decision_input = (
+            f"REPORT A:\n"
+            f"Title: {str(inc1.get('title', '') or '')[:300]}\n"
+            f"Summary: {str(inc1.get('summary', '') or '')[:1200]}\n"
+            f"Article Publication Date: {inc1.get('date', '')}\n"
+            f"Alleged Incident Event Date: {alleged_date_1}\n"
+            f"Affected Parties: {inc1.get('affected_parties', [])}\n\n"
+            f"REPORT B:\n"
+            f"Title: {str(inc2.get('title', '') or '')[:300]}\n"
+            f"Summary: {str(inc2.get('summary', '') or '')[:1200]}\n"
+            f"Article Publication Date: {inc2.get('date', '')}\n"
+            f"Alleged Incident Event Date: {alleged_date_2}\n"
+            f"Affected Parties: {inc2.get('affected_parties', [])}"
+        )
+        dec_model = str(getattr(llm_gateway, "DEFAULT_DECISION_MODEL", "gemini-decision-1"))
+        try:
+            answers, _dec_used_model, _dec_err = call_decision_fn(
+                decision_input,
+                DEDUP_DECIDER_QUESTIONS,
+                api_key or "",
+                model=dec_model,
+                timeout_sec=10.0,
+                deadline_monotonic=deadline_monotonic,
+                allow_all_open_wait=True,
+            )
+        except Exception:
+            answers = None
+        if isinstance(answers, dict) and answers:
+            noul_parser = parse_noul_fn if callable(parse_noul_fn) else _local_parse_noul_answer
+            choice_parser = parse_choice_fn if callable(parse_choice_fn) else _local_parse_choice_answer
+
+            p_same, _conf_same = noul_parser(answers, "is_same_incident", default=0.0)
+            default_evo = (
+                "new_milestone"
+                if inc1.get("date") != inc2.get("date")
+                else "redundant_copy"
+            )
+            evo_type, _evo_conf = choice_parser(
+                answers, "evolution_type", ALLOWED_EVOLUTION_TYPES, default=default_evo
+            )
+            phase, _phase_conf = choice_parser(
+                answers, "milestone_phase", ALLOWED_MILESTONE_PHASES, default="follow_up"
+            )
+
+            is_same = p_same >= DECIDER_SAME_INCIDENT_THRESHOLD
+            confidence = round(float(p_same), 4)
+            summary_delta = _extract_concise_first_sentence(
+                inc2.get("summary", ""), fallback_title=inc2.get("title", "")
+            )
+            reasoning = f"Decider match={p_same:.2f} (phase={phase})"
+            m_info = {
+                "evolution_type": evo_type,
+                "milestone_phase": phase,
+                "summary_delta": summary_delta,
+            }
+            return is_same, confidence, reasoning, m_info
 
     prompt = f"""Compare Report A and Report B below and determine if they describe the EXACT SAME underlying real-world AI incident or event.
 
@@ -904,12 +1500,16 @@ def consolidate_new_against_existing(
     new_incidents: List[Dict[str, Any]],
     existing_incidents: List[Dict[str, Any]],
     api_key: Optional[str] = "",
-    time_budget_sec: float = DEFAULT_DEDUP_TIME_BUDGET_SEC
+    time_budget_sec: float = DEFAULT_DEDUP_TIME_BUDGET_SEC,
+    embeddings_cache_path: Optional[str] = None,
 ) -> List[Dict[str, Any]]:
     """
     Ultra-Fast O(K) Incremental Deduplication Engine:
     - Pre-computes and caches TF-IDF vocabulary, IDF dictionary, and sparse vectors across
       all existing canonical records ONCE upfront in O(N).
+    - Optionally computes/loads 256-dim semantic embeddings (`gemini-embedding-001`) with a
+      persistent atomic cache and hybrid similarity (0.55 * embed_dot + 0.45 * tfidf),
+      falling back 100% transparently to TF-IDF when unavailable or budget-constrained.
     - Incrementally projects each newly ingested candidate incident in O(L) time.
     - Enforces a cumulative time budget (default 240s, overridable via DEDUP_TIME_BUDGET_SEC)
       with deadline guardrails and bounded LLM gateway recovery waits.
@@ -968,12 +1568,108 @@ def consolidate_new_against_existing(
     canonical_meta = [extract_incident_entity_metadata(inc) for inc in canonical_catalog]
     canonical_terms = [set(v.keys()) for v in canonical_vectors]
 
+    # Step 2A: Optional Semantic Embeddings with persistent atomic cache + gentle catalog backfill
+    embed_fn = getattr(llm_gateway, "embed_texts_with_fallback", None)
+    embed_enabled_fn = getattr(llm_gateway, "is_semantic_embeddings_enabled", None)
+    embeddings_enabled = bool(
+        effective_api_key
+        and callable(embed_fn)
+        and (embed_enabled_fn() if callable(embed_enabled_fn) else True)
+        and effective_time_budget_sec > 5.0
+    )
+
+    embed_model = str(getattr(llm_gateway, "DEFAULT_EMBEDDING_MODEL", DEFAULT_EMBEDDING_MODEL))
+    embed_dim = int(getattr(llm_gateway, "DEFAULT_EMBEDDING_DIM", DEFAULT_EMBEDDING_DIM))
+    resolved_cache_path = _resolve_embeddings_cache_path(embeddings_cache_path)
+
+    canonical_embeddings: List[Optional[List[float]]] = [None] * len(canonical_catalog)
+    new_embeddings: List[Optional[List[float]]] = [None] * len(new_incidents)
+    new_embed_hashes: List[str] = [""] * len(new_incidents)
+    embeddings_cache: Dict[str, Dict[str, Any]] = {}
+    embeddings_cache_dirty = False
+
+    if embeddings_enabled:
+        embeddings_cache = load_embeddings_cache(
+            resolved_cache_path,
+            expected_model=embed_model,
+            expected_dim=embed_dim,
+        )
+        cached_hits = 0
+        uncached_existing: List[Tuple[str, int, str, str, str]] = []
+        for idx, inc in enumerate(canonical_catalog):
+            inc_id = str(inc.get("incident_id") or "").strip()
+            emb_text = build_embedding_text(inc)
+            content_hash = _embedding_content_hash(emb_text)
+            cached_entry = embeddings_cache.get(inc_id) if inc_id else None
+            if cached_entry and cached_entry.get("hash") == content_hash:
+                canonical_embeddings[idx] = cached_entry["vec"]
+                cached_hits += 1
+            elif emb_text:
+                date_key = str(inc.get("date") or "")
+                uncached_existing.append((date_key, idx, inc_id, emb_text, content_hash))
+
+        # Backfill newest uncached existing incidents first, capped per run to prevent quota spikes
+        uncached_existing.sort(key=lambda item: item[0], reverse=True)
+        to_backfill = uncached_existing[:MAX_EXISTING_EMBED_BACKFILL_PER_RUN]
+
+        batch_texts: List[str] = []
+        new_batch_positions: List[Tuple[int, str]] = []
+        for i, new_inc in enumerate(new_incidents):
+            emb_text = build_embedding_text(new_inc)
+            content_hash = _embedding_content_hash(emb_text)
+            new_embed_hashes[i] = content_hash
+            if emb_text:
+                batch_texts.append(emb_text)
+                new_batch_positions.append((i, content_hash))
+
+        backfill_start = len(batch_texts)
+        for _date_key, _idx, _inc_id, emb_text, _content_hash in to_backfill:
+            batch_texts.append(emb_text)
+
+        newly_embedded = 0
+        remaining_for_embed = deadline - time.time()
+        if batch_texts and remaining_for_embed > 3.0:
+            embed_budget = min(remaining_for_embed * 0.45, 45.0)
+            embed_deadline = time.monotonic() + max(embed_budget, 2.0)
+            try:
+                raw_vecs = embed_fn(
+                    batch_texts,
+                    effective_api_key,
+                    model=embed_model,
+                    output_dimensionality=embed_dim,
+                    task_type="SEMANTIC_SIMILARITY",
+                    deadline_monotonic=embed_deadline,
+                )
+            except Exception:
+                raw_vecs = []
+
+            if isinstance(raw_vecs, list) and len(raw_vecs) == len(batch_texts):
+                for pos_idx, (new_i, _h) in enumerate(new_batch_positions):
+                    norm_vec = _normalize_dense_vector(raw_vecs[pos_idx])
+                    if norm_vec is not None and len(norm_vec) == embed_dim:
+                        new_embeddings[new_i] = norm_vec
+                        newly_embedded += 1
+
+                for bf_offset, (_date_key, idx, inc_id, _emb_text, content_hash) in enumerate(to_backfill):
+                    norm_vec = _normalize_dense_vector(raw_vecs[backfill_start + bf_offset])
+                    if norm_vec is not None and len(norm_vec) == embed_dim:
+                        canonical_embeddings[idx] = norm_vec
+                        newly_embedded += 1
+                        if inc_id:
+                            embeddings_cache[inc_id] = {"hash": content_hash, "vec": norm_vec}
+                            embeddings_cache_dirty = True
+
+        print(
+            f"  [DEDUP EMBEDDINGS] Cached: {cached_hits}/{len(canonical_catalog)} | "
+            f"Computed: {newly_embedded}/{len(batch_texts)} (backfill cap={MAX_EXISTING_EMBED_BACKFILL_PER_RUN})"
+        )
+
     llm_call_count = 0
     exact_match_count = 0
     merged_into_existing_count = 0
     newly_added_count = 0
 
-    for new_inc in new_incidents:
+    for new_batch_idx, new_inc in enumerate(new_incidents):
         new_urls = get_normalized_url_set(new_inc)
         exact_target_idx = None
         for u in new_urls:
@@ -1009,25 +1705,36 @@ def consolidate_new_against_existing(
         new_vec = vectorize_single_document(new_corpus, idf_dict, total_canonical_docs)
         new_meta = extract_incident_entity_metadata(new_inc)
         new_terms = set(new_vec.keys())
+        new_emb = new_embeddings[new_batch_idx]
 
         # Collect candidate matches with effective_score >= 0.28, or shared entities with effective_score >= 0.20
         candidates = []
         for idx, inc in enumerate(canonical_catalog):
             target_terms = canonical_terms[idx]
             if new_terms.isdisjoint(target_terms):
-                sim = 0.0
+                tfidf_sim = 0.0
             else:
-                sim = cosine_similarity_vectors(new_vec, canonical_vectors[idx])
+                tfidf_sim = cosine_similarity_vectors(new_vec, canonical_vectors[idx])
+
+            target_emb = canonical_embeddings[idx]
+            if new_emb is not None and target_emb is not None and len(new_emb) == len(target_emb):
+                emb_sim = _dense_dot_product(new_emb, target_emb)
+                sim = max(0.0, (HYBRID_EMBED_WEIGHT * emb_sim) + (HYBRID_TFIDF_WEIGHT * tfidf_sim))
+            else:
+                sim = tfidf_sim
 
             target_meta = canonical_meta[idx]
 
-            # Fast gating: skip full boost computation if similarity is negligible and no entity overlap
+            # Fast gating: skip full boost computation if similarity is negligible and no entity/event anchor overlap
             if (
                 sim < 0.08
-                and not (new_meta["parties"] & target_meta["parties"])
-                and not (new_meta["tokens"] & target_meta["tokens"])
-                and not (new_meta["long_tokens"] & target_meta["words"])
-                and not (target_meta["long_tokens"] & new_meta["words"])
+                and new_meta["parties"].isdisjoint(target_meta["parties"])
+                and new_meta["tokens"].isdisjoint(target_meta["tokens"])
+                and new_meta["long_tokens"].isdisjoint(target_meta["words"])
+                and target_meta["long_tokens"].isdisjoint(new_meta["words"])
+                and new_meta["event_phrases"].isdisjoint(target_meta["event_phrases"])
+                and new_meta["text_entities"].isdisjoint(target_meta["text_entities"])
+                and new_meta["alnum_acronyms"].isdisjoint(target_meta["alnum_acronyms"])
             ):
                 boost, shared_entities = 0.0, set()
             else:
@@ -1043,9 +1750,9 @@ def consolidate_new_against_existing(
 
         merged = False
         top_llm_failed = False
-        # Step 3: Targeted LLM verification on Top-3 candidate matches within time budget
+        # Step 3: Targeted LLM verification on Top-4 candidate matches within time budget
         if effective_api_key:
-            for cand_rank, (eff_score, idx, candidate_inc, _shared_entities) in enumerate(candidates[:3]):
+            for cand_rank, (eff_score, idx, candidate_inc, _shared_entities) in enumerate(candidates[:4]):
                 # Strict deadline check before every LLM call (treat unverified candidates safely as novel records)
                 remaining_time = deadline - time.time()
                 if remaining_time <= 0.0 or (effective_time_budget_sec > 5.0 and remaining_time < 3.0):
@@ -1123,6 +1830,13 @@ def consolidate_new_against_existing(
         canonical_vectors.append(new_vec)
         canonical_meta.append(new_meta)
         canonical_terms.append(new_terms)
+        canonical_embeddings.append(new_emb)
+        if embeddings_enabled and new_emb is not None and new_inc.get("incident_id"):
+            embeddings_cache[str(new_inc["incident_id"])] = {
+                "hash": new_embed_hashes[new_batch_idx],
+                "vec": new_emb,
+            }
+            embeddings_cache_dirty = True
         total_canonical_docs += 1
         for u in new_urls:
             url_to_index[u] = new_idx
@@ -1131,6 +1845,25 @@ def consolidate_new_against_existing(
             title_to_index[norm_t] = new_idx
         newly_added_count += 1
         print(f"  [DEDUP NEW CANONICAL] Added novel incident '{new_inc.get('incident_id')}' ({new_inc.get('title')[:45]}...)")
+
+    # Persist updated embeddings cache (pruning obsolete IDs) only when new embeddings were computed
+    if embeddings_enabled and embeddings_cache_dirty:
+        valid_ids = {
+            str(inc.get("incident_id") or "").strip()
+            for inc in canonical_catalog
+            if inc.get("incident_id")
+        }
+        pruned_cache = {
+            inc_id: entry
+            for inc_id, entry in embeddings_cache.items()
+            if inc_id in valid_ids
+        }
+        save_embeddings_cache(
+            resolved_cache_path,
+            pruned_cache,
+            model=embed_model,
+            dim=embed_dim,
+        )
 
     print(f"\n[INCREMENTAL DEDUP TELEMETRY] Evaluated: {len(new_incidents)} | Merged: {merged_into_existing_count} (Exact: {exact_match_count}) | New: {newly_added_count} | LLM Calls: {llm_call_count}")
     return canonical_catalog
