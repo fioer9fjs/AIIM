@@ -6,6 +6,7 @@ Step 3: Top-K Reranking & Targeted LLM Semantic Verification.
 Step 4: Union-Find Transitive Clustering & Single-Pass Dataset Consolidation.
 """
 
+import argparse
 import os
 import re
 import math
@@ -1393,67 +1394,304 @@ class UnionFind:
         if root_i != root_j:
             self.parent[root_j] = root_i
 
+def _prepare_catalog_embeddings_for_consolidation(
+    catalog: Sequence[Dict[str, Any]],
+    api_key: str,
+    *,
+    embeddings_cache_path: Optional[str],
+    backfill_embeddings: bool,
+    backfill_cap: int,
+    deadline_monotonic: Optional[float],
+) -> Tuple[List[Optional[List[float]]], Dict[str, Dict[str, Any]], bool, str, str, int, str]:
+    """
+    Loads cached dense embeddings for an existing incident catalog, optionally backfills missing
+    vectors within deadline, and applies corpus mean-centering when n >= MIN_CENTERING_CORPUS_SIZE.
+    """
+    embed_fn = getattr(llm_gateway, "embed_texts_with_fallback", None)
+    embed_enabled_fn = getattr(llm_gateway, "is_semantic_embeddings_enabled", None)
+    embed_model = str(getattr(llm_gateway, "DEFAULT_EMBEDDING_MODEL", DEFAULT_EMBEDDING_MODEL))
+    embed_dim = int(getattr(llm_gateway, "DEFAULT_EMBEDDING_DIM", DEFAULT_EMBEDDING_DIM))
+    resolved_cache_path = _resolve_embeddings_cache_path(embeddings_cache_path)
+
+    effective_api_key = (api_key or "").strip()
+    cache_requested = bool(effective_api_key or embeddings_cache_path is not None)
+    embeddings_enabled = bool(
+        cache_requested
+        and callable(embed_fn)
+        and (embed_enabled_fn() if callable(embed_enabled_fn) else True)
+    )
+    n_items = len(catalog)
+    if not embeddings_enabled:
+        return [None] * n_items, {}, False, resolved_cache_path, embed_model, embed_dim, "off (disabled)"
+
+    embeddings_cache = load_embeddings_cache(
+        resolved_cache_path,
+        expected_model=embed_model,
+        expected_dim=embed_dim,
+    )
+    raw_embeddings: List[Optional[List[float]]] = [None] * n_items
+    cached_hits = 0
+    uncached: List[Tuple[str, int, str, str, str]] = []
+
+    for idx, inc in enumerate(catalog):
+        inc_id = str(inc.get("incident_id") or "").strip()
+        emb_text = build_embedding_text(inc)
+        content_hash = _embedding_content_hash(emb_text)
+        cached_entry = embeddings_cache.get(inc_id) if inc_id else None
+        if cached_entry and cached_entry.get("hash") == content_hash:
+            raw_embeddings[idx] = cached_entry["vec"]
+            cached_hits += 1
+        elif emb_text:
+            uncached.append((str(inc.get("date") or ""), idx, inc_id, emb_text, content_hash))
+
+    cache_dirty = False
+    newly_embedded = 0
+    to_backfill: List[Tuple[str, int, str, str, str]] = []
+    if backfill_embeddings and effective_api_key and uncached:
+        uncached.sort(key=lambda item: item[0], reverse=True)
+        to_backfill = uncached[: max(0, int(backfill_cap))]
+        remaining = (deadline_monotonic - time.monotonic()) if deadline_monotonic is not None else 90.0
+        if to_backfill and remaining > 3.0:
+            embed_budget = min(remaining * 0.45, 90.0)
+            embed_deadline = time.monotonic() + max(embed_budget, 2.0)
+            try:
+                raw_vecs = embed_fn(
+                    [item[3] for item in to_backfill],
+                    effective_api_key,
+                    model=embed_model,
+                    output_dimensionality=embed_dim,
+                    task_type="SEMANTIC_SIMILARITY",
+                    deadline_monotonic=embed_deadline,
+                )
+            except Exception:
+                raw_vecs = []
+            if isinstance(raw_vecs, list) and len(raw_vecs) == len(to_backfill):
+                for offset, (_dt, idx, inc_id, _txt, c_hash) in enumerate(to_backfill):
+                    norm_vec = _normalize_dense_vector(raw_vecs[offset])
+                    if norm_vec is not None and len(norm_vec) == embed_dim:
+                        raw_embeddings[idx] = norm_vec
+                        newly_embedded += 1
+                        if inc_id:
+                            embeddings_cache[inc_id] = {"hash": c_hash, "vec": norm_vec}
+                            cache_dirty = True
+
+    corpus_mean, mean_count, mean_norm = compute_embedding_mean(raw_embeddings, embed_dim)
+    if corpus_mean is not None and mean_count >= MIN_CENTERING_CORPUS_SIZE:
+        scoring_embeddings = [
+            center_and_normalize_vector(v, corpus_mean) if v is not None else None
+            for v in raw_embeddings
+        ]
+        centering_status = f"on (n={mean_count}, ||mu||={mean_norm:.2f})"
+    else:
+        scoring_embeddings = list(raw_embeddings)
+        centering_status = f"off (n={mean_count}<{MIN_CENTERING_CORPUS_SIZE})"
+
+    print(
+        f"  [CATALOG SWEEP EMBEDDINGS] Cached: {cached_hits}/{n_items} | "
+        f"Computed: {newly_embedded}/{len(to_backfill)} | Centering: {centering_status}"
+    )
+    return scoring_embeddings, embeddings_cache, cache_dirty, resolved_cache_path, embed_model, embed_dim, centering_status
+
+
 def consolidate_dataset_hybrid(
     incidents: List[Dict[str, Any]],
     api_key: str = "",
-    max_k_candidates: int = 3
+    max_k_candidates: int = 3,
+    *,
+    min_candidate_score: float = 0.28,
+    embeddings_cache_path: Optional[str] = None,
+    backfill_embeddings: bool = False,
+    backfill_cap: int = 300,
+    save_cache: bool = False,
+    time_budget_sec: Optional[float] = None,
+    dry_run: bool = False,
 ) -> List[Dict[str, Any]]:
     """
-    100% Scalable 4-Step Hybrid Deduplication Pipeline:
-    Step 1: Exact Fingerprinting & URL Match (0 LLM Calls)
-    Step 2: TF-IDF Vector Cosine Similarity & Metadata Pre-filtering (90%+ Reduction)
-    Step 3: Top-K Targeted LLM Semantic Verification (Gemini >= 3.1)
-    Step 4: Union-Find Transitive Clustering & Single Synthesis Merge Pass
+    4-Step Hybrid Catalog Consolidation Pipeline:
+    Step 1: Exact Fingerprinting & URL/Title Match (0 LLM Calls)
+    Step 2: Mean-Centered Semantic Embeddings + TF-IDF Hybrid Pairwise Scoring via `_score_candidate_against_pool`
+    Step 3: Global Score-Ranked Top-K Targeted LLM Verification (`gemini-decision-1` + fallback)
+    Step 4: Deterministic Union-Find Transitive Clustering, Single Synthesis Merge & Cache Pruning
     """
     if not incidents:
         return []
-        
-    N = len(incidents)
-    uf = UnionFind(N)
-    
-    # Step 2: Compute candidate pairs via TF-IDF vector pre-filtering
-    candidate_pairs, _ = compute_candidate_pairs_tfidf(incidents, min_similarity=0.20)
-    
-    # Step 3: Top-K Reranking and targeted evaluation
-    llm_call_count = 0
-    exact_match_count = 0
-    
-    for pair in candidate_pairs:
-        i, j = pair["idx1"], pair["idx2"]
-        
-        # Step 1: Instant Exact Match
-        if pair["is_exact"]:
-            uf.union(i, j)
-            exact_match_count += 1
-            continue
-            
-        # Step 3: Targeted LLM Evaluation
-        is_same, confidence, reasoning, _ = verify_candidate_pair_llm(
-            incidents[i], incidents[j], api_key=api_key
-        )
-        llm_call_count += 1
-        print(f"    [STEP 3 LLM VERIFY] Pair ({pair['id1']}, {pair['id2']}) | Match: {is_same} ({confidence:.2f}) | {reasoning}")
-        
-        if is_same and confidence >= MIN_MERGE_CONFIDENCE:
-            uf.union(i, j)
 
-    # Step 4: Union-Find Grouping into Clusters
-    clusters: Dict[int, List[Dict[str, Any]]] = {}
-    for idx, inc in enumerate(incidents):
+    catalog = [dict(inc) for inc in incidents if isinstance(inc, dict)]
+    N = len(catalog)
+    if N == 0:
+        return []
+
+    # Respect explicit api_key="" as strictly offline even when GEMINI_API_KEY is in os.environ
+    effective_api_key = (api_key or "").strip()
+    start_mono = time.monotonic()
+    has_budget = time_budget_sec is not None and time_budget_sec > 0
+    deadline_monotonic = (start_mono + float(time_budget_sec)) if has_budget else None
+
+    uf = UnionFind(N)
+    exact_match_count = 0
+    url_to_first_idx: Dict[str, int] = {}
+    title_to_first_idx: Dict[str, int] = {}
+
+    for idx, inc in enumerate(catalog):
+        for u in get_normalized_url_set(inc):
+            if u in url_to_first_idx:
+                uf.union(url_to_first_idx[u], idx)
+                exact_match_count += 1
+            else:
+                url_to_first_idx[u] = idx
+        norm_t = normalize_text(inc.get("title", ""))
+        if norm_t:
+            if norm_t in title_to_first_idx:
+                uf.union(title_to_first_idx[norm_t], idx)
+                exact_match_count += 1
+            else:
+                title_to_first_idx[norm_t] = idx
+
+    (
+        scoring_embeddings,
+        embeddings_cache,
+        cache_dirty,
+        resolved_cache_path,
+        embed_model,
+        embed_dim,
+        _centering_status,
+    ) = _prepare_catalog_embeddings_for_consolidation(
+        catalog,
+        effective_api_key,
+        embeddings_cache_path=embeddings_cache_path,
+        backfill_embeddings=bool(backfill_embeddings and not dry_run),
+        backfill_cap=backfill_cap,
+        deadline_monotonic=deadline_monotonic,
+    )
+
+    corpus_list = [build_incident_corpus(inc) for inc in catalog]
+    canonical_vectors, _idf, _total_docs = build_tfidf_index(corpus_list)
+    canonical_terms = [set(v.keys()) for v in canonical_vectors]
+    canonical_meta = [extract_incident_entity_metadata(inc) for inc in catalog]
+
+    top_k = max(1, int(max_k_candidates))
+    ranked_pairs_map: Dict[Tuple[int, int], Tuple[float, Set[str]]] = {}
+    for i in range(N):
+        root_i = uf.find(i)
+        matches = _score_candidate_against_pool(
+            canonical_vectors[i],
+            canonical_terms[i],
+            canonical_meta[i],
+            scoring_embeddings[i],
+            catalog,
+            canonical_vectors,
+            canonical_terms,
+            canonical_meta,
+            scoring_embeddings,
+        )
+        added_for_i = 0
+        for eff_score, j, _target_inc, shared_entities in matches:
+            if j == i or uf.find(j) == root_i:
+                continue
+            if eff_score < min_candidate_score and not (
+                shared_entities and eff_score >= 0.20 and min_candidate_score <= 0.28
+            ):
+                continue
+            pair_key = (min(i, j), max(i, j))
+            prev = ranked_pairs_map.get(pair_key)
+            if prev is None or eff_score > prev[0]:
+                ranked_pairs_map[pair_key] = (eff_score, shared_entities)
+            added_for_i += 1
+            if added_for_i >= top_k:
+                break
+
+    ranked_pairs = sorted(
+        ((score, a, b, shared) for (a, b), (score, shared) in ranked_pairs_map.items()),
+        key=lambda item: item[0],
+        reverse=True,
+    )
+
+    llm_call_count = 0
+    verified_merges = 0
+    pair_milestones: Dict[Tuple[int, int], Dict[str, Any]] = {}
+    node_milestones: Dict[int, Dict[str, Any]] = {}
+
+    if effective_api_key:
+        for eff_score, i, j, _shared in ranked_pairs:
+            if uf.find(i) == uf.find(j):
+                continue
+            if deadline_monotonic is not None and (deadline_monotonic - time.monotonic()) < 3.0:
+                print("  [CATALOG SWEEP TIMEOUT] Approaching time budget; stopping LLM verification cleanly.")
+                break
+
+            # Present chronologically earlier incident as Report A so follow-up delta aligns with Report B
+            if (str(catalog[i].get("date") or "9999-99-99"), i) <= (
+                str(catalog[j].get("date") or "9999-99-99"),
+                j,
+            ):
+                early_idx, late_idx = i, j
+            else:
+                early_idx, late_idx = j, i
+
+            is_same, confidence, reasoning, milestone_info = verify_candidate_pair_llm(
+                catalog[early_idx],
+                catalog[late_idx],
+                api_key=effective_api_key,
+                deadline_monotonic=deadline_monotonic,
+            )
+            llm_call_count += 1
+            print(
+                f"    [STEP 3 LLM VERIFY] Pair ({catalog[early_idx].get('incident_id')}, {catalog[late_idx].get('incident_id')}) "
+                f"| Score: {eff_score:.3f} | Match: {is_same} ({confidence:.2f}) | {reasoning}"
+            )
+            if is_same and confidence >= MIN_MERGE_CONFIDENCE:
+                uf.union(early_idx, late_idx)
+                pair_milestones[(early_idx, late_idx)] = milestone_info
+                node_milestones[late_idx] = milestone_info
+                verified_merges += 1
+    elif dry_run and ranked_pairs:
+        print(f"  [CATALOG SWEEP DRY-RUN] Offline preview of top {min(len(ranked_pairs), 20)} candidate pair(s) (no API key):")
+        for eff_score, i, j, _shared in ranked_pairs[:20]:
+            title_i = str(catalog[i].get("title") or "")[:45]
+            title_j = str(catalog[j].get("title") or "")[:45]
+            print(
+                f"    - score={eff_score:.3f}: {catalog[i].get('incident_id')} [{catalog[i].get('date')}] "
+                f"vs {catalog[j].get('incident_id')} [{catalog[j].get('date')}] | "
+                f"{title_i} <-> {title_j}"
+            )
+
+    # Step 4: Union-Find Grouping ordered by earliest catalog appearance & chronological date inside cluster
+    clusters: Dict[int, List[int]] = {}
+    for idx in range(N):
         root = uf.find(idx)
-        if root not in clusters:
-            clusters[root] = []
-        clusters[root].append(inc)
-        
-    # Merge each cluster into a single canonical record
+        clusters.setdefault(root, []).append(idx)
+
     consolidated_records: List[Dict[str, Any]] = []
-    for root, cluster_members in clusters.items():
-        canonical = cluster_members[0]
-        for member in cluster_members[1:]:
-            canonical = merge_duplicate_records(canonical, member)
+    for member_indices in clusters.values():
+        ordered_members = sorted(
+            member_indices,
+            key=lambda idx: (str(catalog[idx].get("date") or "9999-99-99"), idx),
+        )
+        anchor_idx = ordered_members[0]
+        canonical = catalog[anchor_idx]
+        for m_idx in ordered_members[1:]:
+            milestone_info = pair_milestones.get((anchor_idx, m_idx)) or node_milestones.get(m_idx)
+            canonical = merge_duplicate_records(canonical, catalog[m_idx], milestone_info=milestone_info)
         consolidated_records.append(canonical)
-        
-    print(f"\n[DEDUP ENGINE TELEMETRY] Initial: {N} -> Final: {len(consolidated_records)} canonical incidents.")
+
+    if save_cache and not dry_run and embeddings_cache and (cache_dirty or len(consolidated_records) < N):
+        valid_ids = {
+            str(inc.get("incident_id") or "").strip()
+            for inc in consolidated_records
+            if inc.get("incident_id")
+        }
+        pruned_cache = {k: v for k, v in embeddings_cache.items() if k in valid_ids}
+        save_embeddings_cache(
+            resolved_cache_path,
+            pruned_cache,
+            model=embed_model,
+            dim=embed_dim,
+        )
+
+    print(
+        f"\n[DEDUP ENGINE TELEMETRY] Initial: {N} -> Final: {len(consolidated_records)} canonical incidents "
+        f"(Candidate Pairs: {len(ranked_pairs)} | Verified Merges: {verified_merges})."
+    )
     print(f"[DEDUP ENGINE TELEMETRY] Exact Matches: {exact_match_count} | LLM Calls: {llm_call_count}")
     return consolidated_records
 
@@ -2426,4 +2664,152 @@ def consolidate_new_against_existing(
 
     print(f"\n[INCREMENTAL DEDUP TELEMETRY] Evaluated: {len(new_incidents)} | Merged: {merged_into_existing_count} (Exact: {exact_match_count}) | New: {newly_added_count} | LLM Calls: {llm_call_count}")
     return canonical_catalog
+
+
+def sweep_catalog_file(
+    incidents_path: str,
+    *,
+    api_key: Optional[str] = None,
+    embeddings_cache_path: Optional[str] = None,
+    min_score: float = 0.45,
+    max_k_candidates: int = 4,
+    backfill_cap: int = 300,
+    time_budget_sec: float = 300.0,
+    apply: bool = False,
+) -> Tuple[int, int]:
+    """
+    Runs a full hybrid Mean-Centered + Decider deduplication sweep over a canonical incidents JSON file.
+    Defaults to dry-run (`apply=False`) and refuses `--apply` without an active API key.
+    Explicit `api_key=""` remains strictly offline even if GEMINI_API_KEY is present in `os.environ`.
+    Returns `(initial_count, final_count)`.
+    """
+    if not os.path.exists(incidents_path):
+        raise FileNotFoundError(f"Incidents file not found: {incidents_path}")
+
+    with open(incidents_path, "r", encoding="utf-8") as f:
+        incidents = json.load(f)
+    if not isinstance(incidents, list):
+        raise ValueError(f"Expected a JSON list in {incidents_path}")
+
+    initial_count = len(incidents)
+    if api_key is None:
+        effective_api_key = os.environ.get("GEMINI_API_KEY", "").strip()
+    else:
+        effective_api_key = str(api_key).strip()
+    if apply and not effective_api_key:
+        raise RuntimeError(
+            "GEMINI_API_KEY is required for --apply so non-exact merges are Decider-verified."
+        )
+
+    cache_target = _resolve_embeddings_cache_path(embeddings_cache_path)
+    consolidated = consolidate_dataset_hybrid(
+        incidents,
+        api_key=effective_api_key,
+        max_k_candidates=max_k_candidates,
+        min_candidate_score=min_score,
+        embeddings_cache_path=cache_target,
+        backfill_embeddings=bool(apply and effective_api_key),
+        backfill_cap=backfill_cap,
+        save_cache=bool(apply),
+        time_budget_sec=time_budget_sec,
+        dry_run=(not apply),
+    )
+    final_count = len(consolidated)
+
+    if apply:
+        abs_path = os.path.abspath(incidents_path)
+        parent_dir = os.path.dirname(abs_path) or "."
+        os.makedirs(parent_dir, exist_ok=True)
+        fd, tmp_path = tempfile.mkstemp(prefix="incidents_sweep_", suffix=".tmp", dir=parent_dir)
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as tmp_f:
+                json.dump(consolidated, tmp_f, indent=2, ensure_ascii=False)
+                tmp_f.write("\n")
+            os.replace(tmp_path, abs_path)
+        except Exception:
+            if os.path.exists(tmp_path):
+                try:
+                    os.remove(tmp_path)
+                except OSError:
+                    pass
+            raise
+        print(f"[CATALOG SWEEP APPLIED] Wrote {final_count} consolidated incidents to {abs_path}.")
+    else:
+        print(f"[CATALOG SWEEP DRY-RUN] Complete ({initial_count} -> {final_count}); no files modified.")
+
+    return initial_count, final_count
+
+
+def main(argv: Optional[Sequence[str]] = None) -> int:
+    """CLI entrypoint for offline inspection or Decider-verified catalog sweeps."""
+    parser = argparse.ArgumentParser(
+        description="AIIM Hybrid Deduplication Engine & Historical Catalog Sweep CLI"
+    )
+    parser.add_argument(
+        "--sweep-catalog",
+        action="store_true",
+        help="Run a hybrid catalog-wide deduplication sweep across incidents.json.",
+    )
+    parser.add_argument(
+        "--apply",
+        action="store_true",
+        help="Persist merged incidents and updated embeddings cache (requires GEMINI_API_KEY).",
+    )
+    parser.add_argument(
+        "--incidents-path",
+        default=os.path.join(os.path.dirname(__file__), "..", "src", "data", "incidents.json"),
+        help="Path to canonical incidents JSON catalog.",
+    )
+    parser.add_argument(
+        "--embeddings-cache",
+        default=None,
+        help="Optional override path for incident_embeddings_cache.json.",
+    )
+    parser.add_argument(
+        "--min-score",
+        type=float,
+        default=0.45,
+        help="Minimum hybrid similarity + boost threshold for candidate verification (default: 0.45).",
+    )
+    parser.add_argument(
+        "--max-k",
+        type=int,
+        default=4,
+        help="Top-K unmerged neighbors evaluated per incident (default: 4).",
+    )
+    parser.add_argument(
+        "--backfill-cap",
+        type=int,
+        default=300,
+        help="Maximum uncached historical embeddings to backfill during --apply (default: 300).",
+    )
+    parser.add_argument(
+        "--time-budget-sec",
+        type=float,
+        default=300.0,
+        help="Cumulative LLM verification time budget in seconds (default: 300.0).",
+    )
+    args = parser.parse_args(argv)
+    if not args.sweep_catalog:
+        parser.print_help()
+        return 0
+
+    try:
+        sweep_catalog_file(
+            args.incidents_path,
+            embeddings_cache_path=args.embeddings_cache,
+            min_score=args.min_score,
+            max_k_candidates=args.max_k,
+            backfill_cap=args.backfill_cap,
+            time_budget_sec=args.time_budget_sec,
+            apply=bool(args.apply),
+        )
+        return 0
+    except Exception as exc:
+        print(f"[CATALOG SWEEP ERROR] {exc}")
+        return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
 

@@ -35,6 +35,10 @@ from scripts.dedup_engine import (
     center_and_normalize_vector,
     prefilter_redundant_copies_before_stage3,
     apply_pre_stage3_quick_merges,
+    sweep_catalog_file,
+    build_embedding_text,
+    _embedding_content_hash,
+    main as dedup_cli_main,
     DEFAULT_EMBEDDING_DIM,
     DEFAULT_EMBEDDING_MODEL,
     MAX_EXISTING_EMBED_BACKFILL_PER_RUN,
@@ -775,7 +779,17 @@ class TestHybridConsolidationAndCollisionShield(unittest.TestCase):
         ]
 
         # --- ACT ---
-        consolidated = consolidate_dataset_hybrid(incidents, api_key="")
+        with patch.dict(os.environ, {"GEMINI_API_KEY": "env-secret-should-stay-unused"}, clear=False), patch(
+            "scripts.dedup_engine.verify_candidate_pair_llm",
+            side_effect=AssertionError("Explicit api_key='' must stay strictly offline"),
+        ), patch(
+            "scripts.dedup_engine.llm_gateway.embed_texts_with_fallback",
+            side_effect=AssertionError("Explicit api_key='' must not call embeddings"),
+        ), patch(
+            "scripts.dedup_engine.save_embeddings_cache",
+            side_effect=AssertionError("Default save_cache=False must not clobber default cache"),
+        ):
+            consolidated = consolidate_dataset_hybrid(incidents, api_key="")
 
         # --- ASSERT ---
         self.assertEqual(len(consolidated), 1, "All 3 reports must be consolidated into a single canonical incident.")
@@ -2524,6 +2538,277 @@ class TestPreStage3RedundantCopyGate(unittest.TestCase):
         self.assertEqual(len(kept), 2)
         self.assertEqual(quick_merges, [])
         self.assertEqual(stats["catalog_redundant"], 0)
+
+
+class TestCatalogSweepAndHybridConsolidation(unittest.TestCase):
+    def test_consolidate_dataset_hybrid_uses_centered_embeddings_and_prunes_cache(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            cache_path = os.path.join(tmpdir, "embeddings_cache.json")
+            common_vec = [1.0] + [0.0] * (DEFAULT_EMBEDDING_DIM - 1)
+            twin_signal = [0.95, 0.3122499] + [0.0] * (DEFAULT_EMBEDDING_DIM - 2)
+
+            incidents = []
+            for idx in range(MIN_CENTERING_CORPUS_SIZE):
+                incidents.append(
+                    {
+                        "incident_id": f"INC-20261101-{idx + 1:03d}",
+                        "title": f"Unrelated Baseline Entry {idx}",
+                        "summary": f"Baseline summary record number {idx}.",
+                        "date": "2026-11-01",
+                        "source_urls": [f"https://baseline.example/{idx}"],
+                    }
+                )
+
+            twin_a = {
+                "incident_id": "INC-20261106-901",
+                "title": "Alpha Maritime Autonomy Investigation",
+                "summary": "Regulators examined vessel guidance anomaly.",
+                "date": "2026-11-06",
+                "source_urls": ["https://maritime.example/report-a"],
+            }
+            twin_b = {
+                "incident_id": "INC-20261107-902",
+                "title": "Completely Reworded Harbor Incident",
+                "summary": "Authorities sanctioned fleet operators following docking collision.",
+                "date": "2026-11-07",
+                "source_urls": ["https://port.example/report-b"],
+            }
+            incidents.extend([twin_a, twin_b])
+
+            cache_entries = {}
+            for idx, inc in enumerate(incidents):
+                vec = twin_signal if idx >= MIN_CENTERING_CORPUS_SIZE else common_vec
+                cache_entries[inc["incident_id"]] = {
+                    "hash": _embedding_content_hash(build_embedding_text(inc)),
+                    "vec": vec,
+                }
+            save_embeddings_cache(cache_path, cache_entries)
+
+            def fake_verify(inc1, inc2, api_key="", **kwargs):
+                ids = {inc1.get("incident_id"), inc2.get("incident_id")}
+                if ids == {"INC-20261106-901", "INC-20261107-902"}:
+                    return (
+                        True,
+                        0.93,
+                        "Same harbor collision across reports",
+                        {
+                            "evolution_type": "new_milestone",
+                            "milestone_phase": "regulatory_action",
+                            "summary_delta": "Fleet operators sanctioned after docking collision.",
+                        },
+                    )
+                return False, 0.90, "Unrelated", {"evolution_type": "new_incident", "milestone_phase": "initial_report", "summary_delta": ""}
+
+            with patch("scripts.dedup_engine.llm_gateway.is_semantic_embeddings_enabled", return_value=True), patch(
+                "scripts.dedup_engine.verify_candidate_pair_llm", side_effect=fake_verify
+            ):
+                consolidated = consolidate_dataset_hybrid(
+                    incidents,
+                    api_key="test-key",
+                    max_k_candidates=2,
+                    min_candidate_score=0.50,
+                    embeddings_cache_path=cache_path,
+                    backfill_embeddings=False,
+                    save_cache=True,
+                )
+
+            self.assertEqual(len(consolidated), MIN_CENTERING_CORPUS_SIZE + 1)
+            merged_twin = next(x for x in consolidated if x["incident_id"] == "INC-20261106-901")
+            self.assertEqual(merged_twin["date"], "2026-11-06")
+            self.assertIn("https://maritime.example/report-a", merged_twin["source_urls"])
+            self.assertIn("https://port.example/report-b", merged_twin["source_urls"])
+            self.assertEqual(len(merged_twin.get("timeline") or []), 2)
+
+            reloaded_cache = load_embeddings_cache(cache_path)
+            self.assertIn("INC-20261106-901", reloaded_cache)
+            self.assertNotIn("INC-20261107-902", reloaded_cache)
+
+    def test_consolidate_dataset_hybrid_skips_transitive_pairs_and_honors_budget(self):
+        incidents = [
+            {
+                "incident_id": "INC-20261110-001",
+                "title": "OrionRail Signal System Halt",
+                "summary": "OrionRail AI signal controller halted regional trains.",
+                "date": "2026-11-10",
+                "affected_parties": ["OrionRail"],
+                "source_urls": ["https://orion.example/1"],
+            },
+            {
+                "incident_id": "INC-20261110-002",
+                "title": "OrionRail AI Signal Controller Halted Trains",
+                "summary": "OrionRail signal controller halted regional trains on Tuesday.",
+                "date": "2026-11-10",
+                "affected_parties": ["OrionRail"],
+                "source_urls": ["https://orion.example/2"],
+            },
+            {
+                "incident_id": "INC-20261111-003",
+                "title": "OrionRail Regional Train Signal Controller Investigation",
+                "summary": "Inspectors investigate OrionRail AI signal controller halt.",
+                "date": "2026-11-11",
+                "affected_parties": ["OrionRail"],
+                "source_urls": ["https://orion.example/3"],
+            },
+        ]
+
+        call_pairs = []
+
+        def fake_verify(inc1, inc2, api_key="", **kwargs):
+            call_pairs.append((inc1["incident_id"], inc2["incident_id"]))
+            return (
+                True,
+                0.92,
+                "Same OrionRail signal halt",
+                {
+                    "evolution_type": "new_milestone",
+                    "milestone_phase": "investigation",
+                    "summary_delta": f"Update from {inc2['incident_id']}.",
+                },
+            )
+
+        with patch("scripts.dedup_engine.llm_gateway.is_semantic_embeddings_enabled", return_value=False), patch(
+            "scripts.dedup_engine.verify_candidate_pair_llm", side_effect=fake_verify
+        ):
+            consolidated = consolidate_dataset_hybrid(
+                incidents,
+                api_key="test-key",
+                max_k_candidates=3,
+                min_candidate_score=0.35,
+            )
+
+        self.assertEqual(len(consolidated), 1)
+        # Union-Find connects 3 items with only 2 LLM calls; the redundant 3rd triangle edge is skipped
+        self.assertEqual(len(call_pairs), 2)
+        # Even when merged transitively via intermediate nodes, node 003 preserves its verified milestone delta
+        timeline_deltas = [m.get("summary_delta") for m in (consolidated[0].get("timeline") or [])]
+        self.assertIn("Update from INC-20261111-003.", timeline_deltas)
+
+        # Very tight deadline stops verification safely without losing any record
+        with patch("scripts.dedup_engine.llm_gateway.is_semantic_embeddings_enabled", return_value=False), patch(
+            "scripts.dedup_engine.verify_candidate_pair_llm",
+            side_effect=AssertionError("Tight budget must skip LLM verification"),
+        ):
+            untouched = consolidate_dataset_hybrid(
+                incidents,
+                api_key="test-key",
+                time_budget_sec=0.5,
+            )
+        self.assertEqual(len(untouched), 3)
+
+    def test_sweep_catalog_file_dry_run_fail_closed_and_cli_apply(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            incidents_path = os.path.join(tmpdir, "incidents.json")
+            cache_path = os.path.join(tmpdir, "embeddings_cache.json")
+            seed = [
+                {
+                    "incident_id": "INC-20261107-416",
+                    "title": "Three Charged in $129M Deepfake CEO Scheme",
+                    "summary": "DOJ charged three nationals over $129M AI voice cloning fraud.",
+                    "date": "2026-11-07",
+                    "affected_parties": ["US DOJ", "Missouri hospital"],
+                    "financial_damage_usd": 129000000,
+                    "source_urls": ["https://guardian.example/ceo-129m"],
+                },
+                {
+                    "incident_id": "INC-20261106-419",
+                    "title": "Three Indicted in $129M AI Executive Impersonation Fraud",
+                    "summary": "Trio indicted over $129M deepfake executive voice fraud scheme.",
+                    "date": "2026-11-06",
+                    "affected_parties": ["US DOJ"],
+                    "financial_damage_usd": 129000000,
+                    "source_urls": ["https://fox.example/ceo-indict"],
+                },
+            ]
+            with open(incidents_path, "w", encoding="utf-8") as f:
+                json.dump(seed, f)
+
+            # 1) Offline dry-run must stay strictly offline even when GEMINI_API_KEY is in os.environ and handle None title
+            dry_run_seed = [
+                dict(seed[0]),
+                {**seed[1], "title": None},
+            ]
+            with open(incidents_path, "w", encoding="utf-8") as f:
+                json.dump(dry_run_seed, f)
+            with patch.dict(os.environ, {"GEMINI_API_KEY": "env-secret-should-stay-unused"}, clear=False), patch(
+                "scripts.dedup_engine.verify_candidate_pair_llm",
+                side_effect=AssertionError("Explicit api_key='' must not verify online"),
+            ):
+                init_cnt, final_cnt = sweep_catalog_file(
+                    incidents_path,
+                    api_key="",
+                    embeddings_cache_path=cache_path,
+                    min_score=0.20,
+                    apply=False,
+                )
+            self.assertEqual((init_cnt, final_cnt), (2, 2))
+            self.assertFalse(os.path.exists(cache_path))
+
+            with open(incidents_path, "w", encoding="utf-8") as f:
+                json.dump(seed, f)
+
+            # 2) --apply without GEMINI_API_KEY fails closed cleanly
+            with patch.dict(os.environ, {"GEMINI_API_KEY": ""}, clear=False):
+                with self.assertRaises(RuntimeError):
+                    sweep_catalog_file(incidents_path, api_key="", apply=True)
+                rc_err = dedup_cli_main(
+                    ["--sweep-catalog", "--apply", "--incidents-path", incidents_path, "--embeddings-cache", cache_path]
+                )
+            self.assertEqual(rc_err, 1)
+
+            # 3) --apply with GEMINI_API_KEY orders Report A chronologically earlier, merges cluster, prunes cache, writes atomically
+            vec_match = [1.0] + [0.0] * (DEFAULT_EMBEDDING_DIM - 1)
+            verify_seen_orders = []
+
+            def fake_verify_apply(rep_a, rep_b, api_key="", **kwargs):
+                verify_seen_orders.append((rep_a.get("incident_id"), rep_b.get("incident_id")))
+                return (
+                    True,
+                    0.96,
+                    "Identical $129M DOJ deepfake CEO indictment",
+                    {
+                        "evolution_type": "new_milestone",
+                        "milestone_phase": "regulatory_action",
+                        "summary_delta": "2026-11-07 DOJ Guardian report follow-up.",
+                    },
+                )
+
+            with patch.dict(os.environ, {"GEMINI_API_KEY": "test-key"}, clear=False), patch(
+                "scripts.dedup_engine.llm_gateway.is_semantic_embeddings_enabled", return_value=True
+            ), patch(
+                "scripts.dedup_engine.llm_gateway.embed_texts_with_fallback",
+                return_value=[vec_match, vec_match],
+            ), patch(
+                "scripts.dedup_engine.verify_candidate_pair_llm",
+                side_effect=fake_verify_apply,
+            ):
+                rc_ok = dedup_cli_main(
+                    [
+                        "--sweep-catalog",
+                        "--apply",
+                        "--incidents-path",
+                        incidents_path,
+                        "--embeddings-cache",
+                        cache_path,
+                        "--min-score",
+                        "0.35",
+                    ]
+                )
+
+            self.assertEqual(rc_ok, 0)
+            self.assertEqual(verify_seen_orders, [("INC-20261106-419", "INC-20261107-416")])
+            with open(incidents_path, "r", encoding="utf-8") as f:
+                saved = json.load(f)
+            self.assertEqual(len(saved), 1)
+            self.assertEqual(saved[0]["incident_id"], "INC-20261106-419")
+            self.assertEqual(saved[0]["financial_damage_usd"], 129000000)
+            self.assertEqual(len(saved[0]["source_urls"]), 2)
+            timeline = saved[0].get("timeline") or []
+            self.assertEqual(len(timeline), 2)
+            self.assertEqual(timeline[1]["date"], "2026-11-07")
+            self.assertEqual(timeline[1]["summary_delta"], "2026-11-07 DOJ Guardian report follow-up.")
+            pruned_cache = load_embeddings_cache(cache_path)
+            self.assertIn("INC-20261106-419", pruned_cache)
+            self.assertNotIn("INC-20261107-416", pruned_cache)
 
 
 if __name__ == "__main__":
