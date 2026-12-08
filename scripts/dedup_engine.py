@@ -184,6 +184,81 @@ def normalize_text(text: str) -> str:
     text = re.sub(r"\s+", " ", text).strip()
     return text
 
+
+_NON_LATIN_SCRIPT_RE = re.compile(
+    r"[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uac00-\ud7af\u0400-\u04ff\u0600-\u06ff\u0900-\u097f\u0e00-\u0e7f]"
+)
+_VIETNAMESE_DIACRITIC_RE = re.compile(
+    r"[\u0102-\u0103\u0110-\u0111\u0128-\u0129\u0168-\u0169\u01a0-\u01b0\u1ea0-\u1ef9]"
+)
+_LATIN_TOKEN_RE = re.compile(r"[A-Za-zÀ-ÖØ-öø-ÿĀ-ſ]+")
+_ACCENTED_LATIN_CHAR_RE = re.compile(r"[À-ÖØ-öø-ÿĀ-ſ]")
+_FOREIGN_STOPWORDS: Set[str] = {
+    # German
+    "und", "mit", "für", "von", "bei", "einer", "einem", "eines", "sich", "durch", "über",
+    "nach", "vor", "werden", "wurde", "worden", "nicht", "auch", "eine", "der", "das",
+    "ist", "sind", "auf", "aus", "zum", "zur", "ein", "einen",
+    # French
+    "les", "des", "dans", "pour", "avec", "une", "sur", "pas", "sont", "mais", "qui",
+    "aux", "cette", "ces", "entre", "après", "contre", "leur", "leurs",
+    # Spanish
+    "del", "por", "para", "una", "uno", "como", "más", "pero", "sus", "un",
+    "sobre", "tras", "según", "contra", "está", "están", "fue", "también", "además",
+    # Portuguese
+    "das", "pelo", "pela", "não", "foi", "são", "uma", "nos", "nas", "após",
+    # Italian / Dutch
+    "della", "delle", "degli", "gli", "sono", "che", "een", "het", "voor", "door", "zijn",
+    "naar",
+    # Turkish / Indonesian / Malay / Estonian / Vietnamese
+    "bir", "ile", "için", "daha", "gibi", "ve", "kadar", "olan", "etti", "yapay", "zeka",
+    "yang", "untuk", "dengan", "dari", "pada", "dalam", "của", "và", "việc", "phát",
+    "triển", "giảm", "người", "những", "bởi", "từ", "kuna", "eest", "kohtule", "tehisaru",
+}
+_STRICT_ENGLISH_FUNCTION_WORDS: Set[str] = {
+    "the", "and", "for", "with", "from", "that", "this", "was", "were", "are", "after",
+    "over", "into", "using", "via", "during", "under", "between", "against", "about",
+    "have", "has", "had", "their", "they", "which", "been", "being", "whose", "while",
+    "when", "where", "because", "would", "could", "should",
+    "in", "on", "at", "of", "to", "by", "is", "not", "it", "its", "or", "an",
+}
+
+
+def is_likely_non_english_text(text: Any) -> bool:
+    """
+    Detects non-English text across non-Latin scripts, Vietnamese diacritics, and
+    Latin-alphabet European/Asian languages while avoiding false positives on
+    English sentences that cite foreign proper nouns (e.g., São Paulo, Finistère).
+    """
+    if not text:
+        return False
+    s = str(text).strip()
+    if len(s) < 2:
+        return False
+    if _NON_LATIN_SCRIPT_RE.search(s):
+        return True
+    if len(_VIETNAMESE_DIACRITIC_RE.findall(s)) >= 2:
+        return True
+
+    tokens = _LATIN_TOKEN_RE.findall(s)
+    if not tokens:
+        return False
+    lower_tokens = [t.lower() for t in tokens]
+    all_caps_text = s.isupper()
+    foreign_hits = sum(
+        1
+        for tok in tokens
+        if not (tok.isupper() and not all_caps_text)
+        and tok.lower() in _FOREIGN_STOPWORDS
+    )
+    english_hits = sum(1 for tok in lower_tokens if tok in _STRICT_ENGLISH_FUNCTION_WORDS)
+    accent_count = len(_ACCENTED_LATIN_CHAR_RE.findall(s))
+
+    if foreign_hits >= 2 and foreign_hits > english_hits:
+        return True
+    if len(lower_tokens) >= 6 and english_hits == 0 and (accent_count >= 2 or (accent_count >= 1 and foreign_hits >= 1)):
+        return True
+    return False
+
 def get_normalized_url_set(inc: Dict[str, Any]) -> Set[str]:
     """Returns a set of normalized URLs from an incident dict."""
     urls = inc.get("source_urls") or []
@@ -246,7 +321,11 @@ def merge_duplicate_records(
     
     s1 = inc1.get("summary") or ""
     s2 = inc2.get("summary") or ""
-    if len(s2) > len(s1):
+    s1_is_english = bool(s1.strip()) and not is_likely_non_english_text(s1)
+    inc1_is_english_title = bool(str(inc1.get("title") or "").strip()) and not is_likely_non_english_text(
+        inc1.get("title") or ""
+    )
+    if len(s2) > len(s1) and not ((s1_is_english or inc1_is_english_title) and is_likely_non_english_text(s2)):
         merged["summary"] = s2
         
     f1 = inc1.get("full_text") or ""
@@ -292,11 +371,20 @@ def merge_duplicate_records(
             "source_type": inc1.get("source_type") or "google_news_rss"
         })
 
-    # Collect milestones from inc2
+    # Collect milestones from inc2 (never emit raw untranslated non-English milestones into an English timeline)
+    inc1_is_english = bool(timeline) and not is_likely_non_english_text(inc1.get("title") or "")
     incoming_milestones: List[Dict[str, Any]] = []
     existing_t2 = inc2.get("timeline") or []
     if existing_t2 and isinstance(existing_t2, list):
-        incoming_milestones.extend(existing_t2)
+        for m in existing_t2:
+            if not isinstance(m, dict):
+                continue
+            if inc1_is_english and (
+                is_likely_non_english_text(m.get("title") or "")
+                or is_likely_non_english_text(m.get("summary_delta") or "")
+            ):
+                continue
+            incoming_milestones.append(m)
     elif inc2.get("title"):
         m_phase = "follow_up"
         s_delta = ""
@@ -307,14 +395,20 @@ def merge_duplicate_records(
             s_delta = (inc2.get("summary") or "").strip().split(". ")[0]
             if s_delta and not s_delta.endswith("."):
                 s_delta += "."
-        incoming_milestones.append({
-            "date": inc2.get("date") or "",
-            "title": inc2.get("title") or "",
-            "summary_delta": s_delta or (inc2.get("title") or ""),
-            "phase": m_phase,
-            "source_url": (urls2 or [""])[0],
-            "source_type": inc2.get("source_type") or "google_news_rss"
-        })
+        m_title = inc2.get("title") or ""
+        m_delta = s_delta or m_title
+        if not (
+            inc1_is_english
+            and (is_likely_non_english_text(m_title) or is_likely_non_english_text(m_delta))
+        ):
+            incoming_milestones.append({
+                "date": inc2.get("date") or "",
+                "title": m_title,
+                "summary_delta": m_delta,
+                "phase": m_phase,
+                "source_url": (urls2 or [""])[0],
+                "source_type": inc2.get("source_type") or "google_news_rss"
+            })
 
     # Deduplicate milestones by normalized source_url and (date + normalized title)
     seen_timeline_urls = set()
@@ -1328,7 +1422,7 @@ Instructions:
 6. If is_same_incident is true, classify the evolution between the reports:
    - "evolution_type": "new_milestone" if Report B brings later developments, technical details, root causes, investigation updates, legal actions, or new dates. Use "redundant_copy" if Report B is virtually identical syndicate copy from the same time.
    - "milestone_phase": One of: "initial_report", "technical_disclosure", "impact_escalation", "investigation", "regulatory_action", "legal_settlement", "remediation", "follow_up".
-   - "summary_delta": 1-2 concise sentences summarizing the NEW insight or development that Report B provides beyond Report A.
+   - "summary_delta": 1-2 concise sentences IN ENGLISH summarizing the NEW insight or development that Report B provides beyond Report A (translate into English if Report B is in another language).
 
 Respond strictly in valid JSON format:
 {{
@@ -1337,7 +1431,7 @@ Respond strictly in valid JSON format:
   "evolution_type": "new_milestone" or "redundant_copy",
   "milestone_phase": "technical_disclosure",
   "summary_delta": "<1-2 concise sentences describing new developments>",
-  "reasoning": "Short explanation focusing on whether the real-world event is identical."
+  "reasoning": "Short English explanation focusing on whether the real-world event is identical."
 }}"""
 
     global _WORKING_DEDUP_MODEL
@@ -1372,6 +1466,274 @@ Respond strictly in valid JSON format:
         return is_same, confidence, reasoning, m_info
 
     return False, 0.0, "LLM call failed", default_milestone
+
+
+def _resolve_effective_api_key(api_key: Optional[str]) -> str:
+    """Resolves effective Gemini API key while treating explicit `api_key=''` as strictly offline."""
+    if api_key is None:
+        return os.environ.get("GEMINI_API_KEY", "").strip()
+    return str(api_key).strip()
+
+
+def _atomic_write_json(target_path: str, payload: Any) -> str:
+    """Atomically serializes JSON to `target_path` via a sibling temp file and `os.replace`."""
+    abs_path = os.path.abspath(target_path)
+    parent_dir = os.path.dirname(abs_path) or "."
+    os.makedirs(parent_dir, exist_ok=True)
+    fd, tmp_path = tempfile.mkstemp(prefix="aiim_json_", suffix=".tmp", dir=parent_dir)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as tmp_f:
+            json.dump(payload, tmp_f, indent=2, ensure_ascii=False)
+            tmp_f.write("\n")
+        os.replace(tmp_path, abs_path)
+    except Exception:
+        if os.path.exists(tmp_path):
+            try:
+                os.remove(tmp_path)
+            except OSError:
+                pass
+        raise
+    return abs_path
+
+
+def _extract_failure_mode_text(record: Dict[str, Any]) -> str:
+    """Returns whichever non-empty failure_mode / causal_failure_mode field exists on `record`."""
+    tax = record.get("taxonomy")
+    tax_fm = tax.get("failure_mode") if isinstance(tax, dict) else ""
+    tax_causal = tax.get("causal_failure_mode") if isinstance(tax, dict) else ""
+    return str(
+        record.get("failure_mode")
+        or record.get("causal_failure_mode")
+        or tax_fm
+        or tax_causal
+        or ""
+    ).strip()
+
+
+def _top_level_translation_candidates(record: Dict[str, Any]) -> List[Any]:
+    """Collects every top-level user-facing string (scalars, taxonomy subfields, scope/party lists)."""
+    tax = record.get("taxonomy") if isinstance(record.get("taxonomy"), dict) else {}
+    candidates: List[Any] = [
+        record.get("title"),
+        record.get("summary"),
+        record.get("failure_mode"),
+        record.get("causal_failure_mode"),
+        record.get("root_cause_subtype"),
+        tax.get("failure_mode"),
+        tax.get("causal_failure_mode"),
+        tax.get("root_cause_subtype"),
+    ]
+    for list_field in ("geographic_scope", "affected_parties"):
+        vals = record.get(list_field)
+        if isinstance(vals, list):
+            candidates.extend(vals)
+    return candidates
+
+
+def record_needs_english_translation(record: Dict[str, Any]) -> bool:
+    """Returns True when any user-facing text field or timeline milestone contains non-English text."""
+    if not isinstance(record, dict):
+        return False
+    if any(is_likely_non_english_text(val) for val in _top_level_translation_candidates(record) if val):
+        return True
+    for milestone in record.get("timeline") or []:
+        if not isinstance(milestone, dict):
+            continue
+        if is_likely_non_english_text(milestone.get("title") or "") or is_likely_non_english_text(
+            milestone.get("summary_delta") or ""
+        ):
+            return True
+    return False
+
+
+def ensure_english_incident_fields(
+    record: Dict[str, Any],
+    api_key: Optional[str] = "",
+    *,
+    deadline_monotonic: Optional[float] = None,
+) -> Tuple[Dict[str, Any], bool]:
+    """
+    Translates any non-English user-facing fields (`title`, `summary`, `failure_mode`,
+    `root_cause_subtype`, `geographic_scope`, `affected_parties`, and `timeline` items)
+    strictly into fluent English while leaving `source_urls`, IDs, dates, and enums intact.
+    Returns `(updated_record, did_translate)`.
+    """
+    if not isinstance(record, dict) or not record_needs_english_translation(record):
+        return record, False
+
+    effective_key = _resolve_effective_api_key(api_key)
+    if not effective_key:
+        return record, False
+    if deadline_monotonic is not None and (deadline_monotonic - time.monotonic()) < 2.0:
+        return record, False
+
+    tax = record.get("taxonomy") if isinstance(record.get("taxonomy"), dict) else {}
+    top_needs_translation = any(
+        is_likely_non_english_text(v) for v in _top_level_translation_candidates(record) if v
+    )
+
+    payload_to_translate: Dict[str, Any] = {}
+    if top_needs_translation:
+        payload_to_translate["title"] = str(record.get("title") or "")
+        payload_to_translate["summary"] = str(record.get("summary") or "")
+        fm_val = _extract_failure_mode_text(record)
+        if fm_val:
+            payload_to_translate["failure_mode"] = fm_val
+        rc_val = str(record.get("root_cause_subtype") or tax.get("root_cause_subtype") or "").strip()
+        if rc_val:
+            payload_to_translate["root_cause_subtype"] = rc_val
+        if isinstance(record.get("geographic_scope"), list) and record.get("geographic_scope"):
+            payload_to_translate["geographic_scope"] = list(record.get("geographic_scope") or [])
+        if isinstance(record.get("affected_parties"), list) and record.get("affected_parties"):
+            payload_to_translate["affected_parties"] = list(record.get("affected_parties") or [])
+
+    timeline_indices: List[int] = []
+    timeline_payload: List[Dict[str, str]] = []
+    raw_timeline = record.get("timeline") or []
+    if isinstance(raw_timeline, list):
+        for idx, item in enumerate(raw_timeline):
+            if not isinstance(item, dict):
+                continue
+            m_title = str(item.get("title") or "")
+            m_delta = str(item.get("summary_delta") or "")
+            if is_likely_non_english_text(m_title) or is_likely_non_english_text(m_delta):
+                timeline_indices.append(idx)
+                timeline_payload.append({"index": idx, "title": m_title, "summary_delta": m_delta})
+    if timeline_payload:
+        payload_to_translate["timeline_items"] = timeline_payload
+
+    if not payload_to_translate:
+        return record, False
+
+    prompt = (
+        "You are an expert technical translator for an English-language AI safety incident database.\n"
+        "Translate ALL text values in the JSON payload below into accurate, fluent, neutral English. "
+        "Keep proper organization/person names recognizable (fix obvious encoding/token glitches like 'Sc姆' -> 'Scam'), "
+        "normalize country/location names to standard English (e.g., Estonia, Brazil, Taiwan, France), "
+        "and preserve the exact JSON structure and any `timeline_items[*].index` values.\n\n"
+        f"INPUT JSON:\n{json.dumps(payload_to_translate, ensure_ascii=False, indent=2)}\n\n"
+        "Return ONLY valid JSON with the exact same keys."
+    )
+
+    translated, _used_model, _err = llm_gateway.generate_json_with_fallback(
+        prompt,
+        list(PREFERRED_MODELS_DEDUP),
+        effective_key,
+        timeout_ms=15000,
+        client_factory=lambda key: llm_gateway.get_thread_genai_client(
+            key, genai_module=genai if HAS_GENAI else None
+        ),
+        has_genai=HAS_GENAI,
+        deadline_monotonic=deadline_monotonic,
+        allow_all_open_wait=True,
+        expect_list=False,
+    )
+    if not isinstance(translated, dict) or not translated:
+        return record, False
+
+    updated = dict(record)
+    changed = False
+    if top_needs_translation:
+        for field in ("title", "summary", "failure_mode", "root_cause_subtype"):
+            new_val = str(translated.get(field) or "").strip()
+            if new_val and (field in record or field in payload_to_translate):
+                updated[field] = new_val
+                changed = True
+        if "causal_failure_mode" in record and str(translated.get("failure_mode") or "").strip():
+            updated["causal_failure_mode"] = str(translated.get("failure_mode") or "").strip()
+        if isinstance(tax, dict) and tax:
+            updated_tax = dict(tax)
+            new_fm = str(translated.get("failure_mode") or "").strip()
+            if "failure_mode" in tax and new_fm:
+                updated_tax["failure_mode"] = new_fm
+            if "causal_failure_mode" in tax and new_fm:
+                updated_tax["causal_failure_mode"] = new_fm
+                changed = True
+            if "root_cause_subtype" in tax and str(translated.get("root_cause_subtype") or "").strip():
+                updated_tax["root_cause_subtype"] = str(translated.get("root_cause_subtype") or "").strip()
+            updated["taxonomy"] = updated_tax
+        for list_field in ("geographic_scope", "affected_parties"):
+            t_list = translated.get(list_field)
+            if isinstance(t_list, list) and t_list and all(isinstance(x, str) and x.strip() for x in t_list):
+                updated[list_field] = [x.strip() for x in t_list]
+                changed = True
+
+    if timeline_indices and isinstance(raw_timeline, list):
+        t_items = translated.get("timeline_items")
+        by_idx: Dict[int, Dict[str, Any]] = {}
+        if isinstance(t_items, list):
+            for entry in t_items:
+                if isinstance(entry, dict) and isinstance(entry.get("index"), int):
+                    by_idx[entry["index"]] = entry
+        new_timeline = [dict(m) if isinstance(m, dict) else m for m in raw_timeline]
+        for idx in timeline_indices:
+            tr_entry = by_idx.get(idx)
+            if not tr_entry or not isinstance(new_timeline[idx], dict):
+                continue
+            new_t = str(tr_entry.get("title") or "").strip()
+            new_sd = str(tr_entry.get("summary_delta") or "").strip()
+            if new_t:
+                new_timeline[idx]["title"] = new_t
+                changed = True
+            if new_sd:
+                new_timeline[idx]["summary_delta"] = new_sd
+                changed = True
+        if changed:
+            updated["timeline"] = new_timeline
+
+    return (updated, True) if changed else (record, False)
+
+
+def _translate_quick_merge_milestone_to_english(
+    incoming: Dict[str, Any],
+    milestone_info: Dict[str, Any],
+    *,
+    api_key: str,
+    deadline_monotonic: Optional[float] = None,
+) -> Tuple[Dict[str, Any], Dict[str, Any]]:
+    """
+    Translates a pre-Stage-3 quick-merge `incoming` title and `summary_delta` to English
+    when foreign-language text is detected so timeline cards stay strictly English while
+    preserving the original foreign `source_urls`.
+    """
+    cand_rec = dict(incoming)
+    m_info = dict(milestone_info)
+    title_val = str(cand_rec.get("title") or "")
+    delta_val = str(m_info.get("summary_delta") or "")
+    if not (is_likely_non_english_text(title_val) or is_likely_non_english_text(delta_val)):
+        return cand_rec, m_info
+
+    effective_key = _resolve_effective_api_key(api_key)
+    if not effective_key or (deadline_monotonic is not None and (deadline_monotonic - time.monotonic()) < 2.0):
+        return cand_rec, m_info
+
+    prompt = (
+        "Translate the following news headline and 1-sentence incident summary into concise, fluent English. "
+        "Keep proper names accurate.\n\n"
+        f"{json.dumps({'title': title_val, 'summary_delta': delta_val}, ensure_ascii=False)}\n\n"
+        'Return ONLY valid JSON: {"title": "<English title>", "summary_delta": "<English summary>"}'
+    )
+    translated, _used_model, _err = llm_gateway.generate_json_with_fallback(
+        prompt,
+        list(PREFERRED_MODELS_DEDUP),
+        effective_key,
+        timeout_ms=12000,
+        client_factory=lambda key: llm_gateway.get_thread_genai_client(
+            key, genai_module=genai if HAS_GENAI else None
+        ),
+        has_genai=HAS_GENAI,
+        deadline_monotonic=deadline_monotonic,
+        allow_all_open_wait=True,
+        expect_list=False,
+    )
+    if isinstance(translated, dict):
+        new_title = str(translated.get("title") or "").strip()
+        new_delta = str(translated.get("summary_delta") or "").strip()
+        if new_title:
+            cand_rec["title"] = new_title
+        if new_delta:
+            m_info["summary_delta"] = new_delta
+    return cand_rec, m_info
 
 # ==============================================================================
 # STEP 4: UNION-FIND CLUSTERING & SINGLE-PASS DATASET CONSOLIDATION
@@ -2138,11 +2500,18 @@ def prefilter_redundant_copies_before_stage3(
             target_inc = canonical_catalog[exact_cat_idx]
             target_id = str(target_inc.get("incident_id") or "").strip()
             if target_id:
+                qm_milestone = _build_exact_milestone(str(target_inc.get("date") or ""), cand_rec)
+                qm_inc, qm_milestone = _translate_quick_merge_milestone_to_english(
+                    cand_rec,
+                    qm_milestone,
+                    api_key=effective_api_key,
+                    deadline_monotonic=deadline_monotonic,
+                )
                 catalog_quick_merges.append(
                     {
                         "target_incident_id": target_id,
-                        "incoming": cand_rec,
-                        "milestone_info": _build_exact_milestone(str(target_inc.get("date") or ""), cand_rec),
+                        "incoming": qm_inc,
+                        "milestone_info": qm_milestone,
                     }
                 )
                 stats["catalog_redundant"] += 1
@@ -2182,11 +2551,21 @@ def prefilter_redundant_copies_before_stage3(
                     target_id = str(target_inc.get("incident_id") or "").strip()
                     evo_type = str(milestone_info.get("evolution_type") or "")
                     if evo_type == "redundant_copy" and target_id:
+                        if not str(milestone_info.get("summary_delta") or "").strip():
+                            milestone_info["summary_delta"] = _extract_concise_first_sentence(
+                                cand_rec.get("summary", ""), fallback_title=cand_rec.get("title", "")
+                            )
+                        qm_inc, qm_milestone = _translate_quick_merge_milestone_to_english(
+                            cand_rec,
+                            milestone_info,
+                            api_key=effective_api_key,
+                            deadline_monotonic=deadline_monotonic,
+                        )
                         catalog_quick_merges.append(
                             {
                                 "target_incident_id": target_id,
-                                "incoming": cand_rec,
-                                "milestone_info": milestone_info,
+                                "incoming": qm_inc,
+                                "milestone_info": qm_milestone,
                             }
                         )
                         stats["catalog_redundant"] += 1
@@ -2692,10 +3071,7 @@ def sweep_catalog_file(
         raise ValueError(f"Expected a JSON list in {incidents_path}")
 
     initial_count = len(incidents)
-    if api_key is None:
-        effective_api_key = os.environ.get("GEMINI_API_KEY", "").strip()
-    else:
-        effective_api_key = str(api_key).strip()
+    effective_api_key = _resolve_effective_api_key(api_key)
     if apply and not effective_api_key:
         raise RuntimeError(
             "GEMINI_API_KEY is required for --apply so non-exact merges are Decider-verified."
@@ -2717,22 +3093,7 @@ def sweep_catalog_file(
     final_count = len(consolidated)
 
     if apply:
-        abs_path = os.path.abspath(incidents_path)
-        parent_dir = os.path.dirname(abs_path) or "."
-        os.makedirs(parent_dir, exist_ok=True)
-        fd, tmp_path = tempfile.mkstemp(prefix="incidents_sweep_", suffix=".tmp", dir=parent_dir)
-        try:
-            with os.fdopen(fd, "w", encoding="utf-8") as tmp_f:
-                json.dump(consolidated, tmp_f, indent=2, ensure_ascii=False)
-                tmp_f.write("\n")
-            os.replace(tmp_path, abs_path)
-        except Exception:
-            if os.path.exists(tmp_path):
-                try:
-                    os.remove(tmp_path)
-                except OSError:
-                    pass
-            raise
+        abs_path = _atomic_write_json(incidents_path, consolidated)
         print(f"[CATALOG SWEEP APPLIED] Wrote {final_count} consolidated incidents to {abs_path}.")
     else:
         print(f"[CATALOG SWEEP DRY-RUN] Complete ({initial_count} -> {final_count}); no files modified.")
@@ -2740,8 +3101,76 @@ def sweep_catalog_file(
     return initial_count, final_count
 
 
+def translate_catalog_file(
+    incidents_path: str,
+    *,
+    api_key: Optional[str] = None,
+    time_budget_sec: float = 300.0,
+    apply: bool = False,
+) -> Tuple[int, int]:
+    """
+    Scans `incidents_path` for non-English incidents or timeline milestones and translates
+    all user-facing fields into English while preserving `source_urls`, IDs, dates, and enums.
+    Defaults to dry-run (`apply=False`) and fails closed on `--apply` without `GEMINI_API_KEY`.
+    Returns `(flagged_count, translated_count)`.
+    """
+    if not os.path.exists(incidents_path):
+        raise FileNotFoundError(f"Incidents file not found: {incidents_path}")
+
+    with open(incidents_path, "r", encoding="utf-8") as f:
+        incidents = json.load(f)
+    if not isinstance(incidents, list):
+        raise ValueError(f"Expected a JSON list in {incidents_path}")
+
+    flagged_indices = [
+        idx for idx, rec in enumerate(incidents)
+        if isinstance(rec, dict) and record_needs_english_translation(rec)
+    ]
+    flagged_count = len(flagged_indices)
+
+    effective_api_key = _resolve_effective_api_key(api_key)
+    if apply and not effective_api_key:
+        raise RuntimeError(
+            "GEMINI_API_KEY is required for --translate-catalog --apply."
+        )
+
+    if not apply:
+        print(f"[CATALOG TRANSLATE DRY-RUN] Flagged {flagged_count}/{len(incidents)} incident(s) with non-English text:")
+        for idx in flagged_indices[:25]:
+            rec = incidents[idx]
+            print(f"  - {rec.get('incident_id')}: {str(rec.get('title') or '')[:70]}")
+        return flagged_count, 0
+
+    deadline_monotonic = time.monotonic() + max(5.0, float(time_budget_sec or 300.0))
+    translated_count = 0
+    for idx in flagged_indices:
+        if (deadline_monotonic - time.monotonic()) < 2.0:
+            print("[CATALOG TRANSLATE TIMEOUT] Approaching time budget; stopping translation loop cleanly.")
+            break
+        updated, did_translate = ensure_english_incident_fields(
+            incidents[idx],
+            api_key=effective_api_key,
+            deadline_monotonic=deadline_monotonic,
+        )
+        if did_translate:
+            incidents[idx] = updated
+            translated_count += 1
+            print(
+                f"  [CATALOG TRANSLATED] {updated.get('incident_id')}: "
+                f"'{str(updated.get('title') or '')[:60]}'"
+            )
+
+    if translated_count > 0:
+        abs_path = _atomic_write_json(incidents_path, incidents)
+        print(f"[CATALOG TRANSLATE APPLIED] Translated {translated_count}/{flagged_count} incident(s) in {abs_path}.")
+    else:
+        print(f"[CATALOG TRANSLATE] No changes written (flagged={flagged_count}, translated=0).")
+
+    return flagged_count, translated_count
+
+
 def main(argv: Optional[Sequence[str]] = None) -> int:
-    """CLI entrypoint for offline inspection or Decider-verified catalog sweeps."""
+    """CLI entrypoint for offline inspection, English normalization, or Decider-verified catalog sweeps."""
     parser = argparse.ArgumentParser(
         description="AIIM Hybrid Deduplication Engine & Historical Catalog Sweep CLI"
     )
@@ -2751,9 +3180,14 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         help="Run a hybrid catalog-wide deduplication sweep across incidents.json.",
     )
     parser.add_argument(
+        "--translate-catalog",
+        action="store_true",
+        help="Detect and translate non-English titles, summaries, or timeline items into English.",
+    )
+    parser.add_argument(
         "--apply",
         action="store_true",
-        help="Persist merged incidents and updated embeddings cache (requires GEMINI_API_KEY).",
+        help="Persist consolidated/translated incidents and updated cache (requires GEMINI_API_KEY).",
     )
     parser.add_argument(
         "--incidents-path",
@@ -2790,23 +3224,31 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         help="Cumulative LLM verification time budget in seconds (default: 300.0).",
     )
     args = parser.parse_args(argv)
-    if not args.sweep_catalog:
+    if not args.sweep_catalog and not args.translate_catalog:
         parser.print_help()
         return 0
 
     try:
-        sweep_catalog_file(
-            args.incidents_path,
-            embeddings_cache_path=args.embeddings_cache,
-            min_score=args.min_score,
-            max_k_candidates=args.max_k,
-            backfill_cap=args.backfill_cap,
-            time_budget_sec=args.time_budget_sec,
-            apply=bool(args.apply),
-        )
+        if args.translate_catalog:
+            translate_catalog_file(
+                args.incidents_path,
+                time_budget_sec=args.time_budget_sec,
+                apply=bool(args.apply),
+            )
+        if args.sweep_catalog:
+            sweep_catalog_file(
+                args.incidents_path,
+                embeddings_cache_path=args.embeddings_cache,
+                min_score=args.min_score,
+                max_k_candidates=args.max_k,
+                backfill_cap=args.backfill_cap,
+                time_budget_sec=args.time_budget_sec,
+                apply=bool(args.apply),
+            )
         return 0
     except Exception as exc:
-        print(f"[CATALOG SWEEP ERROR] {exc}")
+        prefix = "[CATALOG TRANSLATE ERROR]" if args.translate_catalog and not args.sweep_catalog else "[CATALOG SWEEP ERROR]"
+        print(f"{prefix} {exc}")
         return 1
 
 

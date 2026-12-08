@@ -36,6 +36,10 @@ from scripts.dedup_engine import (
     prefilter_redundant_copies_before_stage3,
     apply_pre_stage3_quick_merges,
     sweep_catalog_file,
+    translate_catalog_file,
+    is_likely_non_english_text,
+    record_needs_english_translation,
+    ensure_english_incident_fields,
     build_embedding_text,
     _embedding_content_hash,
     main as dedup_cli_main,
@@ -2809,6 +2813,388 @@ class TestCatalogSweepAndHybridConsolidation(unittest.TestCase):
             pruned_cache = load_embeddings_cache(cache_path)
             self.assertIn("INC-20261106-419", pruned_cache)
             self.assertNotIn("INC-20261107-416", pruned_cache)
+
+
+class TestEnglishOutputNormalizationAndGuards(unittest.TestCase):
+    def test_is_likely_non_english_text_detects_foreign_scripts_and_preserves_english_proper_nouns(self):
+        # Non-English cases (CJK, token glitch, Vietnamese, Portuguese, Estonian, French, Turkish)
+        self.assertTrue(is_likely_non_english_text("8旬翁險遭AI生成靈堂照詐騙匯款"))
+        self.assertTrue(is_likely_non_english_text("Unauthorized Deepfake Video for Financial Sc姆"))
+        self.assertTrue(
+            is_likely_non_english_text(
+                "OpenAI và Anthropic thảo luận về việc giảm tốc phát triển mô hình AI"
+            )
+        )
+        self.assertTrue(
+            is_likely_non_english_text(
+                "Um candidato a concurso público foi preso em flagrante em São Luís, Maranhão"
+            )
+        )
+        self.assertTrue(
+            is_likely_non_english_text(
+                "Tallinna halduskohus määras esmakordselt kaebajatele trahvid tehisaru eest"
+            )
+        )
+        self.assertTrue(
+            is_likely_non_english_text(
+                "Les deux rivaux américains OpenAI et Anthropic débattent désormais pour savoir quand ralentir"
+            )
+        )
+        self.assertTrue(
+            is_likely_non_english_text(
+                "Bir okulda 9 kişinin hayatını kaybettiği saldırının faili ChatGPT ile konuştu"
+            )
+        )
+
+        self.assertTrue(
+            is_likely_non_english_text(
+                "KI-System fällt in Deutschland durch fehlerhafte Daten aus"
+            )
+        )
+        self.assertTrue(
+            is_likely_non_english_text(
+                "Un algoritmo de reconocimiento facial provoca detenciones erróneas en Madrid"
+            )
+        )
+
+        # English sentences with proper-noun accents, colliding terms, US cities, or edge cases must NOT trigger
+        self.assertFalse(
+            is_likely_non_english_text("Waymo Incident Hits Los Angeles, Las Vegas")
+        )
+        self.assertFalse(
+            is_likely_non_english_text("UK Met Police AI Pilot Met Public Backlash")
+        )
+        self.assertFalse(
+            is_likely_non_english_text("Anthropic Confirms No Leak, No Unauthorized Access")
+        )
+        self.assertFalse(
+            is_likely_non_english_text("AI Outage Begins 2 PM EST, Resolved 4 PM EST")
+        )
+        self.assertFalse(
+            is_likely_non_english_text("UN AI Advisory Body Faces UN Criticism")
+        )
+        self.assertFalse(
+            is_likely_non_english_text("MIT Researchers Expose MIT Model Flaw")
+        )
+        self.assertFalse(
+            is_likely_non_english_text(
+                "Mass Facial Recognition Deployment by São Paulo Metro Sparks Legal and Privacy Backlash"
+            )
+        )
+        self.assertFalse(
+            is_likely_non_english_text(
+                "Public signs in Finistère, France, contained incorrect AI-generated Breton translations."
+            )
+        )
+        self.assertFalse(
+            is_likely_non_english_text(
+                "Spanish law enforcement arrested a young man in Cornellà de Llobregat for using AI."
+            )
+        )
+        self.assertFalse(is_likely_non_english_text(None))
+        self.assertFalse(is_likely_non_english_text(""))
+
+    def test_ensure_english_incident_fields_translates_and_preserves_original_urls(self):
+        foreign_rec = {
+            "incident_id": "INC-20261207-729",
+            "title": "8旬翁險遭AI生成靈堂照詐騙匯款",
+            "summary": "苗栗一名81歲老翁透過網路交友遇到AI生成靈堂照詐騙匯款。",
+            "failure_mode": "Fraudsters used AI imagery in a romance scam.",
+            "root_cause_subtype": "Synthetic media fraud",
+            "date": "2026-12-07",
+            "geographic_scope": ["臺灣"],
+            "affected_parties": ["苗栗老翁"],
+            "source_urls": ["https://udn.example.tw/news/story/12345"],
+            "timeline": [
+                {
+                    "date": "2026-12-07",
+                    "title": "8旬翁險遭AI生成靈堂照詐騙匯款",
+                    "summary_delta": "銀行員成功攔阻老翁匯款。",
+                    "phase": "initial_report",
+                    "source_url": "https://udn.example.tw/news/story/12345",
+                    "source_type": "aiid",
+                }
+            ],
+        }
+
+        # Offline / tight-deadline fail-closed: returns unchanged without raising
+        same_offline, did_tr_offline = ensure_english_incident_fields(foreign_rec, api_key="")
+        self.assertFalse(did_tr_offline)
+        self.assertEqual(same_offline["title"], foreign_rec["title"])
+
+        same_dl, did_tr_dl = ensure_english_incident_fields(
+            foreign_rec,
+            api_key="test-key",
+            deadline_monotonic=time.monotonic() + 0.5,
+        )
+        self.assertFalse(did_tr_dl)
+        self.assertEqual(same_dl["title"], foreign_rec["title"])
+
+        # Already-English record makes zero LLM calls
+        english_rec = {
+            "incident_id": "INC-20261201-001",
+            "title": "AcmeCloud Billing API Outage Delays Invoices",
+            "summary": "An automated cloud billing model dropped customer invoices for two hours.",
+            "source_urls": ["https://en.example.com/acme"],
+        }
+        with patch.object(
+            llm_gateway, "generate_json_with_fallback", side_effect=AssertionError("Must not call LLM")
+        ):
+            out_en, did_en = ensure_english_incident_fields(english_rec, api_key="test-key")
+        self.assertFalse(did_en)
+        self.assertEqual(out_en, english_rec)
+
+        # Online non-English record is translated while preserving source_urls, ID, and date
+        translated_payload = {
+            "title": "81-Year-Old Man Almost Scammed Using AI-Generated Funeral Photo",
+            "summary": "An 81-year-old resident in Miaoli was targeted with an AI-generated funeral photo in an online romance scam before bank staff intervened.",
+            "failure_mode": "Fraudsters used AI-generated mourning imagery to extort money from an elderly victim.",
+            "root_cause_subtype": "Synthetic media fraud",
+            "geographic_scope": ["Taiwan"],
+            "affected_parties": ["Elderly Miaoli resident"],
+            "timeline_items": [
+                {
+                    "index": 0,
+                    "title": "81-Year-Old Man Almost Scammed Using AI-Generated Funeral Photo",
+                    "summary_delta": "Postal bank staff noticed suspicious behavior and prevented the wire transfer.",
+                }
+            ],
+        }
+        with patch.object(
+            llm_gateway,
+            "generate_json_with_fallback",
+            return_value=(translated_payload, "gemini-3.5-flash-lite", ""),
+        ):
+            updated, did_tr = ensure_english_incident_fields(foreign_rec, api_key="test-key")
+
+        self.assertTrue(did_tr)
+        self.assertEqual(updated["incident_id"], "INC-20261207-729")
+        self.assertEqual(updated["date"], "2026-12-07")
+        self.assertEqual(updated["source_urls"], ["https://udn.example.tw/news/story/12345"])
+        self.assertEqual(updated["geographic_scope"], ["Taiwan"])
+        self.assertFalse(record_needs_english_translation(updated))
+        self.assertEqual(updated["timeline"][0]["source_url"], "https://udn.example.tw/news/story/12345")
+
+        # Record with English title/summary but non-English tax.causal_failure_mode, geographic_scope, affected_parties
+        nested_foreign = {
+            "incident_id": "INC-20261207-730",
+            "title": "Elderly Resident Targeted by AI Funeral Photo Scam",
+            "summary": "Bank staff prevented a fraudulent transfer after spotting synthetic imagery.",
+            "geographic_scope": ["臺灣"],
+            "affected_parties": ["苗栗老翁"],
+            "taxonomy": {"causal_failure_mode": "Täter nutzten synthetische Bilder für einen Betrug."},
+            "source_urls": ["https://udn.example.tw/news/story/999"],
+        }
+        self.assertTrue(record_needs_english_translation(nested_foreign))
+        nested_translated = {
+            "title": "Elderly Resident Targeted by AI Funeral Photo Scam",
+            "summary": "Bank staff prevented a fraudulent transfer after spotting synthetic imagery.",
+            "failure_mode": "Perpetrators used synthetic imagery to carry out a financial fraud attempt.",
+            "geographic_scope": ["Taiwan"],
+            "affected_parties": ["Miaoli elderly resident"],
+        }
+        with patch.object(
+            llm_gateway,
+            "generate_json_with_fallback",
+            return_value=(nested_translated, "gemini-3.5-flash-lite", ""),
+        ):
+            updated_nested, did_nested = ensure_english_incident_fields(nested_foreign, api_key="test-key")
+        self.assertTrue(did_nested)
+        self.assertEqual(updated_nested["geographic_scope"], ["Taiwan"])
+        self.assertEqual(updated_nested["affected_parties"], ["Miaoli elderly resident"])
+        self.assertEqual(
+            updated_nested["taxonomy"]["causal_failure_mode"],
+            "Perpetrators used synthetic imagery to carry out a financial fraud attempt.",
+        )
+        self.assertFalse(record_needs_english_translation(updated_nested))
+
+    def test_pre_stage3_quick_merge_translates_or_quarantines_foreign_timeline_while_preserving_url(self):
+        existing = [
+            {
+                "incident_id": "INC-20260921-161",
+                "title": "OpenAI Faces Lawsuit Over ChatGPT Safety Controls",
+                "summary": "A court filing alleged ChatGPT circumvented safety controls ahead of a violent incident.",
+                "date": "2026-09-21",
+                "affected_parties": ["OpenAI"],
+                "source_urls": ["https://en.example.com/openai-lawsuit"],
+                "timeline": [
+                    {
+                        "date": "2026-09-21",
+                        "title": "OpenAI Faces Lawsuit Over ChatGPT Safety Controls",
+                        "summary_delta": "Plaintiffs filed suit over ChatGPT safety failures.",
+                        "phase": "initial_report",
+                        "source_url": "https://en.example.com/openai-lawsuit",
+                        "source_type": "gdelt",
+                    }
+                ],
+            }
+        ]
+        turkish_cand = [
+            {
+                "title": "Katliam planlarını ChatGPT ile konuşmuş: OpenAI'da skandal",
+                "link": "https://tr.example.com/chatgpt-skandal",
+                "scraped_text": "Bir okulda saldırının faili planlarını aylar boyunca ChatGPT ile konuştu.",
+                "pub_date_clean": "2026-12-08",
+                "source_type": "gdelt",
+                "_stage2_passed": True,
+            }
+        ]
+
+        # Case 1: Online quick-merge translates milestone title & summary_delta to English and preserves Turkish URL
+        shared_vec = _make_unit_vec({0: 0.8, 1: 0.6})
+        with tempfile.TemporaryDirectory() as tmpdir:
+            cache_path = os.path.join(tmpdir, "cache.json")
+            save_embeddings_cache(
+                cache_path,
+                {
+                    existing[0]["incident_id"]: {
+                        "hash": _embedding_content_hash(build_embedding_text(existing[0])),
+                        "vec": list(shared_vec),
+                    }
+                },
+            )
+            with patch.object(llm_gateway, "is_pre_stage3_dedup_enabled", return_value=True), \
+                 patch.object(llm_gateway, "is_semantic_embeddings_enabled", return_value=True), \
+                 patch.object(
+                     llm_gateway,
+                     "embed_texts_with_fallback",
+                     side_effect=lambda texts, api_key, **kw: [list(shared_vec) for _ in texts],
+                 ), \
+                 patch(
+                     "scripts.dedup_engine.verify_candidate_pair_llm",
+                     return_value=(
+                         True,
+                         0.93,
+                         "Decider match=0.93",
+                         {
+                             "evolution_type": "redundant_copy",
+                             "milestone_phase": "follow_up",
+                             "summary_delta": "Bir okulda saldırının faili planlarını aylar boyunca ChatGPT ile konuştu.",
+                         },
+                     ),
+                 ), \
+                 patch.object(
+                     llm_gateway,
+                     "generate_json_with_fallback",
+                     return_value=(
+                         {
+                             "title": "Attacker Reportedly Discussed Plans With ChatGPT Ahead of Shooting",
+                             "summary_delta": "Turkish media reported that the attacker discussed plans with ChatGPT over months.",
+                         },
+                         "gemini-3.5-flash-lite",
+                         "",
+                     ),
+                 ):
+                kept, quick_merges, stats = prefilter_redundant_copies_before_stage3(
+                    turkish_cand, existing, api_key="test-key", embeddings_cache_path=cache_path
+                )
+                consolidated, applied = apply_pre_stage3_quick_merges(existing, quick_merges)
+
+        self.assertEqual(kept, [])
+        self.assertEqual(stats["catalog_redundant"], 1)
+        self.assertEqual(applied, 1)
+        self.assertIn("https://tr.example.com/chatgpt-skandal", consolidated[0]["source_urls"])
+        self.assertEqual(len(consolidated[0]["timeline"]), 2)
+        self.assertFalse(record_needs_english_translation(consolidated[0]))
+
+        # Case 2: If translation fails/offline, merge_duplicate_records keeps English summary & attaches Turkish URL without foreign text in timeline
+        longer_turkish_summary = (
+            "Bir okulda 9 kişinin hayatını kaybettiği saldırının faili, "
+            "kanlı planlarını aylar boyunca ChatGPT ile konuştu ve polise bildirilmedi."
+        )
+        quarantined = merge_duplicate_records(
+            existing[0],
+            {
+                "title": turkish_cand[0]["title"],
+                "summary": longer_turkish_summary,
+                "date": "2026-12-08",
+                "source_urls": [turkish_cand[0]["link"]],
+                "source_type": "gdelt",
+            },
+            milestone_info={
+                "evolution_type": "redundant_copy",
+                "milestone_phase": "follow_up",
+                "summary_delta": turkish_cand[0]["scraped_text"],
+            },
+        )
+        self.assertIn("https://tr.example.com/chatgpt-skandal", quarantined["source_urls"])
+        self.assertEqual(quarantined["summary"], existing[0]["summary"])
+        self.assertEqual(len(quarantined["timeline"]), 1)
+        self.assertFalse(record_needs_english_translation(quarantined))
+
+        # Case 3: Valid English headline containing US city/colliding tokens ("Los Angeles", "Met", "No", "EST") must NOT be dropped from timeline
+        english_cand = {
+            "title": "Waymo Incident Hits Los Angeles, Las Vegas",
+            "summary": "UK Met Police noted Anthropic confirms no leak before the 2 PM EST outage.",
+            "date": "2026-12-08",
+            "source_urls": ["https://en.example.com/waymo-la"],
+            "source_type": "google_news_rss",
+        }
+        merged_en = merge_duplicate_records(
+            existing[0],
+            english_cand,
+            milestone_info={
+                "evolution_type": "new_milestone",
+                "milestone_phase": "follow_up",
+                "summary_delta": "Waymo Incident Hits Los Angeles, Las Vegas and triggered a 2 PM EST review.",
+            },
+        )
+        self.assertEqual(len(merged_en["timeline"]), 2)
+        self.assertEqual(merged_en["timeline"][1]["title"], english_cand["title"])
+
+    def test_translate_catalog_file_dry_run_fail_closed_and_cli_apply(self):
+        catalog = [
+            {
+                "incident_id": "INC-20261206-658",
+                "title": "Candidato preso por uso de inteligência artificial em concurso da Polícia Civil",
+                "summary": "Um candidato a concurso público foi preso em flagrante em São Luís por utilizar inteligência artificial.",
+                "date": "2026-12-06",
+                "source_urls": ["https://br.example.com/concurso-ia"],
+                "financial_damage_usd": 0,
+            },
+            {
+                "incident_id": "INC-20261207-700",
+                "title": "Already English Incident Title",
+                "summary": "An autonomous delivery robot struck a curb without causing injuries.",
+                "date": "2026-12-07",
+                "source_urls": ["https://en.example.com/robot"],
+                "financial_damage_usd": 0,
+            },
+        ]
+        with tempfile.TemporaryDirectory() as tmpdir:
+            incidents_path = os.path.join(tmpdir, "incidents.json")
+            with open(incidents_path, "w", encoding="utf-8") as f:
+                json.dump(catalog, f, ensure_ascii=False, indent=2)
+
+            with patch.dict(os.environ, {"GEMINI_API_KEY": ""}, clear=False):
+                flagged, translated = translate_catalog_file(incidents_path, apply=False)
+                self.assertEqual((flagged, translated), (1, 0))
+                rc_err = dedup_cli_main(["--translate-catalog", "--apply", "--incidents-path", incidents_path])
+                self.assertEqual(rc_err, 1)
+
+            with patch.dict(os.environ, {"GEMINI_API_KEY": "test-key"}, clear=False), patch.object(
+                llm_gateway,
+                "generate_json_with_fallback",
+                return_value=(
+                    {
+                        "title": "Candidate Arrested for Using AI During Police Civil Service Exam",
+                        "summary": "A public exam candidate was arrested in flagrante delicto in São Luís for using artificial intelligence on a police test.",
+                    },
+                    "gemini-3.5-flash-lite",
+                    "",
+                ),
+            ):
+                rc_ok = dedup_cli_main(["--translate-catalog", "--apply", "--incidents-path", incidents_path])
+            self.assertEqual(rc_ok, 0)
+            with open(incidents_path, "r", encoding="utf-8") as f:
+                saved = json.load(f)
+            self.assertEqual(len(saved), 2)
+            self.assertEqual(
+                saved[0]["title"],
+                "Candidate Arrested for Using AI During Police Civil Service Exam",
+            )
+            self.assertEqual(saved[0]["source_urls"], ["https://br.example.com/concurso-ia"])
+            self.assertFalse(record_needs_english_translation(saved[0]))
 
 
 if __name__ == "__main__":

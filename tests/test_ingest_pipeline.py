@@ -3101,6 +3101,90 @@ class TestPreStage3PipelineIntegration(unittest.TestCase):
             self.assertIn("https://press.example/zetabank-run-copy", saved[0]["source_urls"])
 
 
+class TestEnglishOnlyPipelineGuarantee(unittest.TestCase):
+    def test_stage3_prompts_mandate_english_output_without_blocking_foreign_articles(self):
+        import scripts.ingest as ingest_mod
+
+        for prompt_name, prompt_text in (
+            ("TAXONOMY_PROMPT", ingest_mod.TAXONOMY_PROMPT),
+            ("EXTRACTION_PROMPT_OPEN_FIELDS", ingest_mod.EXTRACTION_PROMPT_OPEN_FIELDS),
+        ):
+            self.assertIn("ENGLISH OUTPUT MANDATE", prompt_text, prompt_name)
+            self.assertIn("ANY language", prompt_text, prompt_name)
+            self.assertIn("ENGLISH", prompt_text, prompt_name)
+
+    def test_process_article_3stage_translates_foreign_stage3_output_and_keeps_original_url(self):
+        import scripts.ingest as ingest_mod
+        import scripts.dedup_engine as dedup_mod
+
+        foreign_article = {
+            "title": "Candidato preso por uso de inteligência artificial em concurso",
+            "link": "https://noticias.example.com.br/concurso-ia",
+            "source_type": "gdelt",
+            "pub_date_clean": "2026-12-06",
+            "scraped_title": "Candidato preso por uso de inteligência artificial em concurso da Polícia Civil",
+            "scraped_text": (
+                "Um candidato a concurso público foi preso em flagrante em São Luís "
+                "por utilizar inteligência artificial durante a prova de investigador."
+            ),
+        }
+        stage3_raw_portuguese = {
+            "title": "Candidato preso por uso de inteligência artificial em concurso da Polícia Civil",
+            "summary": (
+                "Um candidato a concurso público foi preso em flagrante em São Luís, Maranhão, "
+                "por utilizar um celular e inteligência artificial para responder às questões da prova."
+            ),
+            "failure_mode": "Individual used an AI system to cheat during a public police exam.",
+            "root_cause_subtype": "Exam cheating with unauthorized AI",
+            "root_cause_category": "human",
+            "verification_status": "confirmed",
+            "severity": "low",
+            "eu_ai_act_tier": "minimal_risk",
+            "harm_domain": "systemic_integrity",
+            "harm_type": "misinformation",
+            "primary_purpose": "other",
+            "system_classification": "general_purpose_model",
+            "intent": "intentional_misuse",
+            "impact_scope": "discrete_incident",
+            "temporality": "actual",
+            "lifecycle_phase": "operation_and_monitoring",
+            "financial_damage_usd": 0,
+            "geographic_scope": ["Brasil"],
+            "affected_parties": ["Polícia Civil do Maranhão"],
+            "confidence_scores": {"verification_status": 0.95, "severity": 0.90},
+        }
+        translated_payload = {
+            "title": "Candidate Arrested for Using AI During Maranhão Civil Police Exam",
+            "summary": (
+                "A civil service exam candidate was arrested in flagrante delicto in São Luís, Maranhão, "
+                "for using a mobile phone and artificial intelligence to answer police exam questions."
+            ),
+            "failure_mode": "Individual used an AI system to cheat during a public police exam.",
+            "root_cause_subtype": "Exam cheating with unauthorized AI",
+            "geographic_scope": ["Brazil"],
+            "affected_parties": ["Maranhão Civil Police"],
+        }
+
+        with patch.object(ingest_mod, "_pace_llm_request"), \
+             patch.object(ingest_mod, "stage2_binary_gatekeeper", return_value={"is_ai_incident": True}), \
+             patch.object(ingest_mod, "stage3_extract_taxonomy", return_value=stage3_raw_portuguese), \
+             patch.object(
+                 dedup_mod.llm_gateway,
+                 "generate_json_with_fallback",
+                 return_value=(translated_payload, "gemini-3.5-flash-lite", ""),
+             ):
+            result = ingest_mod.process_article_3stage_pipeline(foreign_article, api_key="test-key")
+
+        self.assertIsNotNone(result)
+        self.assertEqual(result["source_urls"], ["https://noticias.example.com.br/concurso-ia"])
+        self.assertEqual(
+            result["title"],
+            "Candidate Arrested for Using AI During Maranhão Civil Police Exam",
+        )
+        self.assertEqual(result["geographic_scope"], ["Brazil"])
+        self.assertFalse(dedup_mod.record_needs_english_translation(result))
+
+
 if __name__ == "__main__":
     unittest.main()
 

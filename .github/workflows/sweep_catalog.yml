@@ -28,6 +28,11 @@ on:
         type: string
         required: false
         default: '600'
+      translate_catalog:
+        description: 'Translate non-English titles, summaries, and timeline items into English before sweep'
+        type: boolean
+        required: false
+        default: true
 
 concurrency:
   group: sweep-catalog-${{ github.ref }}
@@ -59,6 +64,20 @@ jobs:
       - name: Run Automated Test Suite (Pre-Sweep)
         run: |
           python -m unittest discover -s tests -p "test_*.py" -v
+
+      - name: Translate Non-English Catalog Entries to English
+        if: inputs.translate_catalog == true || inputs.translate_catalog == 'true'
+        env:
+          PYTHONUNBUFFERED: "1"
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          INPUT_DRY_RUN: ${{ inputs.dry_run }}
+          INPUT_TIME_BUDGET_SEC: ${{ inputs.time_budget_sec }}
+        run: |
+          if [ "$INPUT_DRY_RUN" = "true" ]; then
+            python -m scripts.dedup_engine --translate-catalog --time-budget-sec "$INPUT_TIME_BUDGET_SEC"
+          else
+            python -m scripts.dedup_engine --translate-catalog --apply --time-budget-sec "$INPUT_TIME_BUDGET_SEC"
+          fi
 
       - name: Run Historical Catalog Deduplication Sweep
         env:

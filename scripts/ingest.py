@@ -269,6 +269,11 @@ The provided article HAS BEEN CONFIRMED as a real-world AI incident. Extract str
 CLASSIFICATION & ATTRIBUTION RULE:
 - If an attribute (system classification, harm domain, etc.) cannot be conclusively determined from the article text, do NOT assign fake default categories. Use "unclassified" or "undetermined".
 
+ENGLISH OUTPUT MANDATE (CRITICAL):
+- Source articles may be written in ANY language. Accept non-English articles normally, NEVER drop them for language.
+- However, ALL text fields you output ("title", "summary", "root_cause_subtype", "failure_mode", "geographic_scope", "affected_parties") MUST be written strictly in fluent, neutral ENGLISH.
+- If the article title or body is in another language (e.g., Chinese, Portuguese, Spanish, French, German, Turkish, Estonian, Vietnamese, etc.), accurately translate and summarize it into English. Keep proper names recognizable and normalize country/location names to standard English.
+
 FINANCIAL DAMAGE EVALUATION GUARDRAILS:
 - ONLY extract financial_damage_usd if the text explicitly states a quantified monetary loss, theft/fraud sum, regulatory fine/penalty, court settlement, or explicit damages lawsuit demand directly resulting from the incident.
 - DO NOT extract company valuations (such as IPO valuation or market capitalization), venture funding amounts, corporate revenue, or procurement contract bid values, as none of those represent incident damage. If only such non-damage figures appear, set financial_damage_usd to 0.
@@ -280,8 +285,8 @@ DATE RULE:
 
 Return ONLY a valid JSON object matching this exact schema:
 {
-  "title": "<concise_factual_incident_title>",
-  "summary": "<2-3_sentence_executive_summary_of_what_happened_root_causes_and_impact>",
+  "title": "<concise_factual_incident_title_in_english>",
+  "summary": "<2-3_sentence_executive_summary_in_english_of_what_happened_root_causes_and_impact>",
   "alleged_incident_date": "<YYYY-MM-DD|null>",
   "verification_status": "alleged" | "confirmed" | "disputed",
   "lifecycle_phase": "design_and_training" | "testing_and_validation" | "deployment_and_integration" | "operation_and_monitoring" | "decommissioning",
@@ -289,8 +294,8 @@ Return ONLY a valid JSON object matching this exact schema:
   "intent": "intentional_misuse" | "unintentional_failure",
   "primary_purpose": "generative_content" | "autonomous_mobility" | "biometric_surveillance" | "financial_fintech" | "healthcare_medical" | "recruitment_hr" | "defense_national_security" | "content_recommendation" | "other",
   "root_cause_category": "data" | "model" | "human" | "governance" | "external" | "undetermined",
-  "root_cause_subtype": "<concise_technical_or_operational_subtype>",
-  "failure_mode": "<brief_narrative_connecting_cause_to_consequence>",
+  "root_cause_subtype": "<concise_english_technical_or_operational_subtype>",
+  "failure_mode": "<brief_english_narrative_connecting_cause_to_consequence>",
   "harm_domain": "persons_physical" | "persons_mental" | "persons_rights" | "property" | "environment" | "systemic_integrity" | "societal",
   "harm_type": "discrimination_bias" | "privacy_breach" | "physical_safety" | "misinformation" | "economic_labor" | "copyright_ip" | "psychological_harm" | "national_security",
   "impact_scope": "discrete_incident" | "cumulative_macro_trend",
@@ -645,6 +650,10 @@ You are an expert AI Safety & Regulatory Incident Analyst.
 Closed taxonomy and compliance labels have already been classified separately.
 Your ONLY task is to extract the 8 open-ended factual fields below from the article.
 
+ENGLISH OUTPUT MANDATE (CRITICAL):
+- Source articles may be in ANY language. NEVER reject non-English articles.
+- However, ALL text fields ("title", "summary", "root_cause_subtype", "failure_mode", "geographic_scope", "affected_parties") MUST be written strictly in fluent, neutral ENGLISH (translate accurately if the source article is in another language).
+
 FINANCIAL DAMAGE EVALUATION GUARDRAILS:
 - ONLY extract financial_damage_usd if the text explicitly states a quantified monetary loss, theft/fraud sum, regulatory fine/penalty, court settlement, explicit damages lawsuit demand, or stated macro aggregate loss directly resulting from the incident or trend.
 - DO NOT extract company valuations, venture funding amounts, corporate revenue, or procurement contract bid values. If only such non-damage figures appear, set financial_damage_usd to 0.
@@ -655,11 +664,11 @@ DATE RULE:
 
 Return ONLY a valid JSON object matching this exact schema:
 {
-  "title": "<concise_factual_incident_title>",
-  "summary": "<2-3_sentence_executive_summary_of_what_happened_root_causes_and_impact>",
+  "title": "<concise_factual_incident_title_in_english>",
+  "summary": "<2-3_sentence_executive_summary_in_english_of_what_happened_root_causes_and_impact>",
   "alleged_incident_date": "<YYYY-MM-DD|null>",
-  "root_cause_subtype": "<concise_technical_or_operational_subtype>",
-  "failure_mode": "<brief_narrative_connecting_cause_to_consequence>",
+  "root_cause_subtype": "<concise_english_technical_or_operational_subtype>",
+  "failure_mode": "<brief_english_narrative_connecting_cause_to_consequence>",
   "financial_damage_usd": <number_or_0>,
   "geographic_scope": ["<country_or_region>"],
   "affected_parties": ["<affected_entity>"]
@@ -1786,6 +1795,17 @@ def process_article_3stage_pipeline(article: Dict[str, Any], api_key: str) -> Op
     data["source_type"] = article.get("source_type", "google_news_rss")
     if real_text:
         data["full_text"] = real_text[:4000]
+
+    # Enforce strict English-only output across all user-facing fields while preserving original URLs
+    try:
+        from scripts.dedup_engine import ensure_english_incident_fields
+    except ImportError:
+        from dedup_engine import ensure_english_incident_fields
+    data, _did_translate = ensure_english_incident_fields(
+        data,
+        api_key=api_key,
+        deadline_monotonic=getattr(_THREAD_LOCAL_RATE_LIMIT, "stage23_deadline", None),
+    )
 
     # AUTOMATIC FINANCIAL ENRICHMENT & IMPACT SCOPE VALIDATOR
     assign_compliance_frameworks(data)
