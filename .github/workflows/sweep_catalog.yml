@@ -1,0 +1,101 @@
+name: Historical Catalog Deduplication Sweep
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Preview candidate pairs without modifying files or syncing Supabase'
+        type: boolean
+        required: false
+        default: false
+      min_score:
+        description: 'Minimum hybrid similarity + boost threshold (default: 0.45)'
+        type: string
+        required: false
+        default: '0.45'
+      max_k:
+        description: 'Top-K unmerged neighbors evaluated per incident (default: 4)'
+        type: string
+        required: false
+        default: '4'
+      backfill_cap:
+        description: 'Maximum uncached historical embeddings to backfill during apply (default: 300)'
+        type: string
+        required: false
+        default: '300'
+      time_budget_sec:
+        description: 'Cumulative LLM verification time budget in seconds (default: 600)'
+        type: string
+        required: false
+        default: '600'
+
+concurrency:
+  group: sweep-catalog-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  sweep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 10
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+          cache-dependency-path: 'requirements.txt'
+
+      - name: Install Dependencies
+        run: |
+          pip install -r requirements.txt
+
+      - name: Run Automated Test Suite (Pre-Sweep)
+        run: |
+          python -m unittest discover -s tests -p "test_*.py" -v
+
+      - name: Run Historical Catalog Deduplication Sweep
+        env:
+          PYTHONUNBUFFERED: "1"
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          INPUT_DRY_RUN: ${{ inputs.dry_run }}
+          INPUT_MIN_SCORE: ${{ inputs.min_score }}
+          INPUT_MAX_K: ${{ inputs.max_k }}
+          INPUT_BACKFILL_CAP: ${{ inputs.backfill_cap }}
+          INPUT_TIME_BUDGET_SEC: ${{ inputs.time_budget_sec }}
+        run: |
+          if [ "$INPUT_DRY_RUN" = "true" ]; then
+            python -m scripts.dedup_engine --sweep-catalog --min-score "$INPUT_MIN_SCORE" --max-k "$INPUT_MAX_K" --time-budget-sec "$INPUT_TIME_BUDGET_SEC"
+          else
+            python -m scripts.dedup_engine --sweep-catalog --apply --min-score "$INPUT_MIN_SCORE" --max-k "$INPUT_MAX_K" --backfill-cap "$INPUT_BACKFILL_CAP" --time-budget-sec "$INPUT_TIME_BUDGET_SEC"
+          fi
+
+      - name: Run Automated Test Suite (Post-Sweep)
+        if: inputs.dry_run != true && inputs.dry_run != 'true'
+        run: |
+          python -m unittest discover -s tests -p "test_*.py" -v
+
+      - name: Sync Consolidated Dataset & Prune Obsolete IDs in Supabase
+        if: inputs.dry_run != true && inputs.dry_run != 'true'
+        env:
+          PYTHONUNBUFFERED: "1"
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+        run: |
+          python scripts/migrate_json_to_supabase.py
+
+      - name: Commit & Push Consolidated Catalog
+        if: inputs.dry_run != true && inputs.dry_run != 'true'
+        run: |
+          git config --local user.email "action@github.com"
+          git config --local user.name "GitHub Action Bot"
+          git add src/data/incidents.json
+          if [ -f config/incident_embeddings_cache.json ]; then git add config/incident_embeddings_cache.json; fi
+          git status
+          git diff --staged --quiet || (git commit -m "data: apply hybrid catalog deduplication sweep" && git pull --rebase origin main && git push)
