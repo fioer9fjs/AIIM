@@ -1563,6 +1563,497 @@ def _is_high_confidence_fallback_match(
     return False
 
 
+def _score_candidate_against_pool(
+    cand_vec: Dict[str, float],
+    cand_terms: Set[str],
+    cand_meta: Dict[str, Any],
+    cand_emb: Optional[List[float]],
+    pool_catalog: Sequence[Dict[str, Any]],
+    pool_vectors: Sequence[Dict[str, float]],
+    pool_terms: Sequence[Set[str]],
+    pool_meta: Sequence[Dict[str, Any]],
+    pool_embeddings: Sequence[Optional[List[float]]],
+) -> List[Tuple[float, int, Dict[str, Any], Set[str]]]:
+    """
+    Scores a candidate record against a pool using hybrid cosine similarity (centered dense
+    embeddings + TF-IDF) plus entity/temporal boosts, returning matches sorted descending.
+    """
+    candidates: List[Tuple[float, int, Dict[str, Any], Set[str]]] = []
+    for idx, inc in enumerate(pool_catalog):
+        target_terms = pool_terms[idx]
+        if cand_terms.isdisjoint(target_terms):
+            tfidf_sim = 0.0
+        else:
+            tfidf_sim = cosine_similarity_vectors(cand_vec, pool_vectors[idx])
+
+        target_emb = pool_embeddings[idx]
+        if cand_emb is not None and target_emb is not None and len(cand_emb) == len(target_emb):
+            emb_sim = max(0.0, _dense_dot_product(cand_emb, target_emb))
+            sim = max(0.0, (HYBRID_EMBED_WEIGHT * emb_sim) + (HYBRID_TFIDF_WEIGHT * tfidf_sim))
+        else:
+            sim = tfidf_sim
+
+        target_meta = pool_meta[idx]
+        if (
+            sim < 0.08
+            and cand_meta["parties"].isdisjoint(target_meta["parties"])
+            and cand_meta["tokens"].isdisjoint(target_meta["tokens"])
+            and cand_meta["long_tokens"].isdisjoint(target_meta["words"])
+            and target_meta["long_tokens"].isdisjoint(cand_meta["words"])
+            and cand_meta["event_phrases"].isdisjoint(target_meta["event_phrases"])
+            and cand_meta["text_entities"].isdisjoint(target_meta["text_entities"])
+            and cand_meta["alnum_acronyms"].isdisjoint(target_meta["alnum_acronyms"])
+        ):
+            boost, shared_entities = 0.0, set()
+        else:
+            boost, shared_entities = compute_boost_from_metadata(cand_meta, target_meta)
+
+        effective_score = sim + boost
+        if effective_score >= 0.28 or (len(shared_entities) > 0 and effective_score >= 0.20):
+            candidates.append((effective_score, idx, inc, shared_entities))
+
+    candidates.sort(key=lambda c: c[0], reverse=True)
+    return candidates
+
+
+def _collect_candidate_source_urls(cand: Dict[str, Any]) -> List[str]:
+    """Collects and deduplicates a candidate's primary link and Stage-1.5 _extra_source_urls in order."""
+    seen: Set[str] = set()
+    urls: List[str] = []
+    for raw_u in [cand.get("link")] + list(cand.get("_extra_source_urls") or []):
+        u_str = str(raw_u or "").strip()
+        if not u_str:
+            continue
+        norm_u = normalize_url(u_str) or u_str
+        if norm_u in seen:
+            continue
+        seen.add(norm_u)
+        urls.append(u_str)
+    return urls
+
+
+def _append_extra_source_urls(anchor_cand: Dict[str, Any], incoming_cand: Dict[str, Any]) -> None:
+    """Merges primary + _extra_source_urls from incoming_cand onto anchor_cand['_extra_source_urls'] without duplicates."""
+    seen: Set[str] = set()
+    combined: List[str] = []
+    for raw_u in list(anchor_cand.get("_extra_source_urls") or []) + _collect_candidate_source_urls(incoming_cand):
+        u_str = str(raw_u or "").strip()
+        if not u_str:
+            continue
+        norm_u = normalize_url(u_str) or u_str
+        if norm_u in seen:
+            continue
+        seen.add(norm_u)
+        combined.append(u_str)
+    if combined:
+        anchor_cand["_extra_source_urls"] = combined
+
+
+def _candidate_to_pre_dedup_record(cand: Dict[str, Any]) -> Dict[str, Any]:
+    """Converts a raw Stage-2-passed article dict into a minimal record for similarity & Decider verification."""
+    title = str(cand.get("_resolved_title") or cand.get("scraped_title") or cand.get("title") or "").strip()
+    raw_text = str(
+        cand.get("_resolved_text")
+        or cand.get("scraped_text")
+        or cand.get("description")
+        or cand.get("summary")
+        or ""
+    ).strip()
+    return {
+        "title": title,
+        "summary": raw_text[:1200],
+        "date": str(cand.get("pub_date_clean") or cand.get("date") or "").strip(),
+        "source_urls": _collect_candidate_source_urls(cand),
+        "source_type": str(cand.get("source_type") or "google_news_rss"),
+        "affected_parties": list(cand.get("affected_parties") or []),
+        "geographic_scope": list(cand.get("geographic_scope") or []),
+    }
+
+
+def apply_pre_stage3_quick_merges(
+    existing_incidents: List[Dict[str, Any]],
+    quick_merges: Sequence[Dict[str, Any]],
+) -> Tuple[List[Dict[str, Any]], int]:
+    """
+    Applies catalog-side `redundant_copy` quick-merges produced before Stage 3 into a
+    canonical incident list via `merge_duplicate_records`, preserving IDs and canonical LLM summaries.
+    """
+    if not existing_incidents or not quick_merges:
+        return list(existing_incidents), 0
+
+    canonical = list(existing_incidents)
+    id_to_idx: Dict[str, int] = {}
+    for idx, inc in enumerate(canonical):
+        inc_id = str(inc.get("incident_id") or "").strip()
+        if inc_id and inc_id not in id_to_idx:
+            id_to_idx[inc_id] = idx
+
+    applied = 0
+    for item in quick_merges:
+        if not isinstance(item, dict):
+            continue
+        target_id = str(item.get("target_incident_id") or "").strip()
+        incoming = item.get("incoming")
+        if not target_id or target_id not in id_to_idx or not isinstance(incoming, dict):
+            continue
+        idx = id_to_idx[target_id]
+        existing_summary = str(canonical[idx].get("summary") or "").strip()
+        raw_milestone = item.get("milestone_info")
+        milestone_info = (
+            dict(raw_milestone)
+            if isinstance(raw_milestone, dict)
+            else {"evolution_type": "redundant_copy", "milestone_phase": "follow_up", "summary_delta": ""}
+        )
+        if not str(milestone_info.get("summary_delta") or "").strip():
+            milestone_info["summary_delta"] = _extract_concise_first_sentence(
+                incoming.get("summary", ""), fallback_title=incoming.get("title", "")
+            )
+        merged_record = merge_duplicate_records(canonical[idx], incoming, milestone_info=milestone_info)
+        # Preserve canonical LLM-authored summary rather than overwriting it with raw scraped text
+        if existing_summary:
+            merged_record["summary"] = existing_summary
+        canonical[idx] = merged_record
+        applied += 1
+    return canonical, applied
+
+
+def prefilter_redundant_copies_before_stage3(
+    candidates: Sequence[Dict[str, Any]],
+    existing_incidents: Sequence[Dict[str, Any]],
+    api_key: str = "",
+    *,
+    embeddings_cache_path: Optional[str] = None,
+    deadline_monotonic: Optional[float] = None,
+) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]], Dict[str, int]]:
+    """
+    Pre-Stage-3 Deduplication Gate (Alternative 1):
+    Runs after Stage 2 and before Stage 3A/3B using cached mean-centered semantic embeddings +
+    TF-IDF + `gemini-decision-1`. Only confident `redundant_copy` matches (against the existing
+    canonical catalog OR an earlier accepted item in the current batch) bypass Stage 3 via light
+    URL merging; `new_milestone` matches and novel incidents continue to Stage 3.
+    """
+    stats: Dict[str, int] = {
+        "checked": len(candidates),
+        "catalog_redundant": 0,
+        "batch_redundant": 0,
+        "new_milestone_pass": 0,
+        "llm_calls": 0,
+    }
+    if not candidates:
+        return [], [], stats
+
+    pre_dedup_enabled_fn = getattr(llm_gateway, "is_pre_stage3_dedup_enabled", None)
+    if callable(pre_dedup_enabled_fn) and not pre_dedup_enabled_fn():
+        return [dict(c) for c in candidates], [], stats
+
+    effective_api_key = (api_key or os.environ.get("GEMINI_API_KEY", "")).strip()
+    if not effective_api_key:
+        return [dict(c) for c in candidates], [], stats
+
+    canonical_catalog = [inc for inc in existing_incidents if isinstance(inc, dict)]
+    cand_list = [dict(c) for c in candidates]
+    cand_records = [_candidate_to_pre_dedup_record(c) for c in cand_list]
+
+    url_to_index: Dict[str, int] = {}
+    title_to_index: Dict[str, int] = {}
+    for idx, inc in enumerate(canonical_catalog):
+        for u in get_normalized_url_set(inc):
+            url_to_index[u] = idx
+        norm_t = normalize_text(inc.get("title", ""))
+        if norm_t and norm_t not in title_to_index:
+            title_to_index[norm_t] = idx
+
+    # Build joint TF-IDF index over catalog + candidate batch so intra-batch terms also have valid IDF weights
+    combined_corpus = [build_incident_corpus(inc) for inc in canonical_catalog] + [
+        build_incident_corpus(rec) for rec in cand_records
+    ]
+    all_vectors, _idf, _total_docs = build_tfidf_index(combined_corpus)
+    split_at = len(canonical_catalog)
+    canonical_vectors = all_vectors[:split_at]
+    cand_vectors = all_vectors[split_at:]
+    canonical_terms = [set(v.keys()) for v in canonical_vectors]
+    cand_terms = [set(v.keys()) for v in cand_vectors]
+    canonical_meta = [extract_incident_entity_metadata(inc) for inc in canonical_catalog]
+    cand_meta = [extract_incident_entity_metadata(rec) for rec in cand_records]
+
+    # Embed ONLY current Stage-2 survivors against already-cached catalog vectors (no backfill before Stage 3)
+    embed_fn = getattr(llm_gateway, "embed_texts_with_fallback", None)
+    embed_enabled_fn = getattr(llm_gateway, "is_semantic_embeddings_enabled", None)
+    embeddings_enabled = bool(
+        callable(embed_fn)
+        and (embed_enabled_fn() if callable(embed_enabled_fn) else True)
+    )
+    if deadline_monotonic is not None and (deadline_monotonic - time.monotonic()) <= 6.0:
+        embeddings_enabled = False
+
+    embed_model = str(getattr(llm_gateway, "DEFAULT_EMBEDDING_MODEL", DEFAULT_EMBEDDING_MODEL))
+    embed_dim = int(getattr(llm_gateway, "DEFAULT_EMBEDDING_DIM", DEFAULT_EMBEDDING_DIM))
+    canonical_scoring_embeddings: List[Optional[List[float]]] = [None] * len(canonical_catalog)
+    cand_scoring_embeddings: List[Optional[List[float]]] = [None] * len(cand_list)
+    centering_status = "off (disabled)"
+
+    if embeddings_enabled:
+        resolved_cache_path = _resolve_embeddings_cache_path(embeddings_cache_path)
+        embeddings_cache = load_embeddings_cache(
+            resolved_cache_path,
+            expected_model=embed_model,
+            expected_dim=embed_dim,
+        )
+        canonical_embeddings: List[Optional[List[float]]] = [None] * len(canonical_catalog)
+        cached_hits = 0
+        for idx, inc in enumerate(canonical_catalog):
+            inc_id = str(inc.get("incident_id") or "").strip()
+            cached_entry = embeddings_cache.get(inc_id) if inc_id else None
+            if cached_entry and isinstance(cached_entry.get("vec"), list) and len(cached_entry["vec"]) == embed_dim:
+                canonical_embeddings[idx] = cached_entry["vec"]
+                cached_hits += 1
+
+        cand_texts: List[str] = []
+        cand_positions: List[int] = []
+        for idx, rec in enumerate(cand_records):
+            emb_text = build_embedding_text(rec)
+            if emb_text:
+                cand_texts.append(emb_text)
+                cand_positions.append(idx)
+
+        cand_embeddings: List[Optional[List[float]]] = [None] * len(cand_list)
+        if cand_texts:
+            if deadline_monotonic is not None:
+                rem = max(2.0, min(25.0, (deadline_monotonic - time.monotonic()) * 0.25))
+                embed_deadline = time.monotonic() + rem
+            else:
+                embed_deadline = time.monotonic() + 25.0
+            try:
+                raw_vecs = embed_fn(
+                    cand_texts,
+                    effective_api_key,
+                    model=embed_model,
+                    output_dimensionality=embed_dim,
+                    task_type="SEMANTIC_SIMILARITY",
+                    deadline_monotonic=embed_deadline,
+                )
+            except Exception:
+                raw_vecs = []
+            if isinstance(raw_vecs, list) and len(raw_vecs) == len(cand_texts):
+                for pos, orig_idx in enumerate(cand_positions):
+                    norm_vec = _normalize_dense_vector(raw_vecs[pos])
+                    if norm_vec is not None and len(norm_vec) == embed_dim:
+                        cand_embeddings[orig_idx] = norm_vec
+
+        corpus_mean, mean_count, mean_norm = compute_embedding_mean(canonical_embeddings, embed_dim)
+        if corpus_mean is not None and mean_count >= MIN_CENTERING_CORPUS_SIZE:
+            canonical_scoring_embeddings = [
+                center_and_normalize_vector(v, corpus_mean) if v is not None else None
+                for v in canonical_embeddings
+            ]
+            cand_scoring_embeddings = [
+                center_and_normalize_vector(v, corpus_mean) if v is not None else None
+                for v in cand_embeddings
+            ]
+            centering_status = f"on (n={mean_count}, ||mu||={mean_norm:.2f})"
+        else:
+            canonical_scoring_embeddings = canonical_embeddings
+            cand_scoring_embeddings = cand_embeddings
+            centering_status = f"off (n={mean_count}<{MIN_CENTERING_CORPUS_SIZE}, cached={cached_hits})"
+
+    kept_for_stage3: List[Dict[str, Any]] = []
+    catalog_quick_merges: List[Dict[str, Any]] = []
+
+    batch_catalog: List[Dict[str, Any]] = []
+    batch_vectors: List[Dict[str, float]] = []
+    batch_terms: List[Set[str]] = []
+    batch_meta: List[Dict[str, Any]] = []
+    batch_embeddings: List[Optional[List[float]]] = []
+    batch_url_to_index: Dict[str, int] = {}
+    batch_title_to_index: Dict[str, int] = {}
+
+    def _build_exact_milestone(target_date: str, incoming_rec: Dict[str, Any]) -> Dict[str, Any]:
+        return {
+            "evolution_type": "redundant_copy",
+            "milestone_phase": "follow_up" if (incoming_rec.get("date") or "") > (target_date or "") else "initial_report",
+            "summary_delta": _extract_concise_first_sentence(
+                incoming_rec.get("summary", ""), fallback_title=incoming_rec.get("title", "")
+            ),
+        }
+
+    for i, cand in enumerate(cand_list):
+        if deadline_monotonic is not None and (deadline_monotonic - time.monotonic()) < 3.0:
+            kept_for_stage3.extend(cand_list[i:])
+            print("  [PRE-STAGE3 DEDUP] Approaching deadline; forwarding remaining candidate(s) directly to Stage 3.")
+            break
+
+        cand_rec = cand_records[i]
+        cand_urls = get_normalized_url_set(cand_rec)
+        norm_title = normalize_text(cand_rec.get("title", ""))
+
+        # Step A: Exact or Decider match against existing canonical catalog
+        catalog_redundant = False
+        exact_cat_idx: Optional[int] = None
+        for u in cand_urls:
+            if u in url_to_index:
+                exact_cat_idx = url_to_index[u]
+                break
+        if exact_cat_idx is None and norm_title and norm_title in title_to_index:
+            exact_cat_idx = title_to_index[norm_title]
+
+        if exact_cat_idx is not None:
+            target_inc = canonical_catalog[exact_cat_idx]
+            target_id = str(target_inc.get("incident_id") or "").strip()
+            if target_id:
+                catalog_quick_merges.append(
+                    {
+                        "target_incident_id": target_id,
+                        "incoming": cand_rec,
+                        "milestone_info": _build_exact_milestone(str(target_inc.get("date") or ""), cand_rec),
+                    }
+                )
+                stats["catalog_redundant"] += 1
+                print(
+                    f"  [PRE-STAGE3 DEDUP] Skipped Stage 3 (catalog exact -> '{target_id}'): "
+                    f"'{cand_rec['title'][:45]}...'"
+                )
+                continue
+            print(
+                f"  [PRE-STAGE3 DEDUP] Catalog exact target missing incident_id; "
+                f"forwarding to Stage 3: '{cand_rec['title'][:45]}...'"
+            )
+
+        if canonical_catalog:
+            cat_matches = _score_candidate_against_pool(
+                cand_vectors[i],
+                cand_terms[i],
+                cand_meta[i],
+                cand_scoring_embeddings[i],
+                canonical_catalog,
+                canonical_vectors,
+                canonical_terms,
+                canonical_meta,
+                canonical_scoring_embeddings,
+            )
+            for eff_score, _idx, target_inc, _shared in cat_matches[:3]:
+                if deadline_monotonic is not None and (deadline_monotonic - time.monotonic()) < 3.0:
+                    break
+                is_same, confidence, _reasoning, milestone_info = verify_candidate_pair_llm(
+                    target_inc,
+                    cand_rec,
+                    api_key=effective_api_key,
+                    deadline_monotonic=deadline_monotonic,
+                )
+                stats["llm_calls"] += 1
+                if is_same and confidence >= MIN_MERGE_CONFIDENCE:
+                    target_id = str(target_inc.get("incident_id") or "").strip()
+                    evo_type = str(milestone_info.get("evolution_type") or "")
+                    if evo_type == "redundant_copy" and target_id:
+                        catalog_quick_merges.append(
+                            {
+                                "target_incident_id": target_id,
+                                "incoming": cand_rec,
+                                "milestone_info": milestone_info,
+                            }
+                        )
+                        stats["catalog_redundant"] += 1
+                        catalog_redundant = True
+                        print(
+                            f"  [PRE-STAGE3 DEDUP] Skipped Stage 3 (catalog redundant_copy -> '{target_id}', "
+                            f"score={eff_score:.2f}, decider={confidence:.2f}): '{cand_rec['title'][:45]}...'"
+                        )
+                    elif evo_type == "redundant_copy":
+                        print(
+                            f"  [PRE-STAGE3 DEDUP] Catalog redundant_copy target missing incident_id; "
+                            f"forwarding to Stage 3: '{cand_rec['title'][:45]}...'"
+                        )
+                    else:
+                        stats["new_milestone_pass"] += 1
+                        print(
+                            f"  [PRE-STAGE3 DEDUP] New milestone (-> '{target_id}', decider={confidence:.2f}) "
+                            f"forwarding to Stage 3: '{cand_rec['title'][:45]}...'"
+                        )
+                    break
+
+        if catalog_redundant:
+            continue
+
+        # Step B: Intra-batch redundant_copy check against earlier surviving candidates in this batch
+        batch_redundant = False
+        exact_batch_idx: Optional[int] = None
+        for u in cand_urls:
+            if u in batch_url_to_index:
+                exact_batch_idx = batch_url_to_index[u]
+                break
+        if exact_batch_idx is None and norm_title and norm_title in batch_title_to_index:
+            exact_batch_idx = batch_title_to_index[norm_title]
+
+        if exact_batch_idx is not None:
+            anchor_cand = kept_for_stage3[exact_batch_idx]
+            _append_extra_source_urls(anchor_cand, cand)
+            stats["batch_redundant"] += 1
+            print(
+                f"  [PRE-STAGE3 DEDUP] Skipped Stage 3 (intra-batch exact -> '{batch_catalog[exact_batch_idx]['title'][:40]}...'): "
+                f"'{cand_rec['title'][:45]}...'"
+            )
+            continue
+
+        if batch_catalog:
+            batch_matches = _score_candidate_against_pool(
+                cand_vectors[i],
+                cand_terms[i],
+                cand_meta[i],
+                cand_scoring_embeddings[i],
+                batch_catalog,
+                batch_vectors,
+                batch_terms,
+                batch_meta,
+                batch_embeddings,
+            )
+            for eff_score, b_idx, anchor_rec, _shared in batch_matches[:2]:
+                if deadline_monotonic is not None and (deadline_monotonic - time.monotonic()) < 3.0:
+                    break
+                is_same, confidence, _reasoning, milestone_info = verify_candidate_pair_llm(
+                    anchor_rec,
+                    cand_rec,
+                    api_key=effective_api_key,
+                    deadline_monotonic=deadline_monotonic,
+                )
+                stats["llm_calls"] += 1
+                if is_same and confidence >= MIN_MERGE_CONFIDENCE:
+                    evo_type = str(milestone_info.get("evolution_type") or "")
+                    if evo_type == "redundant_copy":
+                        anchor_cand = kept_for_stage3[b_idx]
+                        _append_extra_source_urls(anchor_cand, cand)
+                        stats["batch_redundant"] += 1
+                        batch_redundant = True
+                        print(
+                            f"  [PRE-STAGE3 DEDUP] Skipped Stage 3 (intra-batch redundant_copy -> '{anchor_rec['title'][:40]}...', "
+                            f"score={eff_score:.2f}, decider={confidence:.2f}): '{cand_rec['title'][:45]}...'"
+                        )
+                    else:
+                        stats["new_milestone_pass"] += 1
+                    break
+
+        if batch_redundant:
+            continue
+
+        anchor_idx = len(kept_for_stage3)
+        kept_for_stage3.append(cand)
+        batch_catalog.append(cand_rec)
+        batch_vectors.append(cand_vectors[i])
+        batch_terms.append(cand_terms[i])
+        batch_meta.append(cand_meta[i])
+        batch_embeddings.append(cand_scoring_embeddings[i])
+        for u in cand_urls:
+            batch_url_to_index[u] = anchor_idx
+        if norm_title and norm_title not in batch_title_to_index:
+            batch_title_to_index[norm_title] = anchor_idx
+
+    print(
+        f"  [PRE-STAGE3 DEDUP SUMMARY] Evaluated: {stats['checked']} | Kept for Stage 3: {len(kept_for_stage3)} "
+        f"(New milestones: {stats['new_milestone_pass']}) | Skipped redundant_copy: "
+        f"{stats['catalog_redundant']} catalog + {stats['batch_redundant']} intra-batch | "
+        f"Decider Calls: {stats['llm_calls']} | Centering: {centering_status}"
+    )
+    return kept_for_stage3, catalog_quick_merges, stats
+
+
 def consolidate_new_against_existing(
     new_incidents: List[Dict[str, Any]],
     existing_incidents: List[Dict[str, Any]],
@@ -1797,45 +2288,17 @@ def consolidate_new_against_existing(
         new_emb = new_scoring_embeddings[new_batch_idx]
 
         # Collect candidate matches with effective_score >= 0.28, or shared entities with effective_score >= 0.20
-        candidates = []
-        for idx, inc in enumerate(canonical_catalog):
-            target_terms = canonical_terms[idx]
-            if new_terms.isdisjoint(target_terms):
-                tfidf_sim = 0.0
-            else:
-                tfidf_sim = cosine_similarity_vectors(new_vec, canonical_vectors[idx])
-
-            target_emb = canonical_scoring_embeddings[idx]
-            if new_emb is not None and target_emb is not None and len(new_emb) == len(target_emb):
-                emb_sim = max(0.0, _dense_dot_product(new_emb, target_emb))
-                sim = max(0.0, (HYBRID_EMBED_WEIGHT * emb_sim) + (HYBRID_TFIDF_WEIGHT * tfidf_sim))
-            else:
-                sim = tfidf_sim
-
-            target_meta = canonical_meta[idx]
-
-            # Fast gating: skip full boost computation if similarity is negligible and no entity/event anchor overlap
-            if (
-                sim < 0.08
-                and new_meta["parties"].isdisjoint(target_meta["parties"])
-                and new_meta["tokens"].isdisjoint(target_meta["tokens"])
-                and new_meta["long_tokens"].isdisjoint(target_meta["words"])
-                and target_meta["long_tokens"].isdisjoint(new_meta["words"])
-                and new_meta["event_phrases"].isdisjoint(target_meta["event_phrases"])
-                and new_meta["text_entities"].isdisjoint(target_meta["text_entities"])
-                and new_meta["alnum_acronyms"].isdisjoint(target_meta["alnum_acronyms"])
-            ):
-                boost, shared_entities = 0.0, set()
-            else:
-                boost, shared_entities = compute_boost_from_metadata(new_meta, target_meta)
-
-            effective_score = sim + boost
-
-            if effective_score >= 0.28 or (len(shared_entities) > 0 and effective_score >= 0.20):
-                candidates.append((effective_score, idx, inc, shared_entities))
-
-        # Sort candidates descending by effective score
-        candidates.sort(key=lambda c: c[0], reverse=True)
+        candidates = _score_candidate_against_pool(
+            new_vec,
+            new_terms,
+            new_meta,
+            new_emb,
+            canonical_catalog,
+            canonical_vectors,
+            canonical_terms,
+            canonical_meta,
+            canonical_scoring_embeddings,
+        )
 
         merged = False
         top_llm_failed = False

@@ -154,6 +154,7 @@ _THREAD_LOCAL_GNEWS_ERROR = threading.local()
 _THREAD_LOCAL_GENAI = llm_gateway.THREAD_LOCAL_GENAI
 _THREAD_LOCAL_URL_CHECK = threading.local()
 _LAST_STAGE2_REJECTED_URLS: List[str] = []
+_LAST_PRE_STAGE3_QUICK_MERGES: List[Dict[str, Any]] = []
 
 
 def _reset_llm_model_health() -> None:
@@ -2645,9 +2646,17 @@ def extract_key_entities(text: str) -> set:
     return {w for w in words if w not in stopwords}
 
 try:
-    from scripts.dedup_engine import consolidate_new_against_existing
+    from scripts.dedup_engine import (
+        consolidate_new_against_existing,
+        prefilter_redundant_copies_before_stage3,
+        apply_pre_stage3_quick_merges,
+    )
 except ImportError:
-    from dedup_engine import consolidate_new_against_existing
+    from dedup_engine import (
+        consolidate_new_against_existing,
+        prefilter_redundant_copies_before_stage3,
+        apply_pre_stage3_quick_merges,
+    )
 
 _DEFAULT_SEEN_URLS_CACHE_PATH = os.path.join(
     os.path.dirname(__file__), "..", "config", "seen_urls_cache.json"
@@ -2767,26 +2776,55 @@ def record_rejected_candidate_urls(
     return added
 
 
-def save_to_incidents_json(new_incidents: List[Dict[str, Any]], api_key: str = ""):
-    if not new_incidents:
-        return
-        
+def _resolve_incidents_json_path(incidents_path: Optional[str] = None) -> str:
+    """Resolves canonical incidents.json path."""
+    if incidents_path:
+        return str(incidents_path)
     data_dir = os.path.join(os.path.dirname(__file__), "..", "src", "data")
-    incidents_path = os.path.join(data_dir, "incidents.json")
-    
-    existing = []
-    if os.path.exists(incidents_path):
-        try:
-            with open(incidents_path, "r", encoding="utf-8") as f:
-                existing = json.load(f)
-        except Exception:
-            existing = []
+    return os.path.join(data_dir, "incidents.json")
+
+
+def _load_canonical_incidents(incidents_path: Optional[str] = None) -> List[Dict[str, Any]]:
+    """Loads existing canonical incidents list cleanly, returning [] if missing or unreadable."""
+    target_path = _resolve_incidents_json_path(incidents_path)
+    if not os.path.exists(target_path):
+        return []
+    try:
+        with open(target_path, "r", encoding="utf-8") as f:
+            loaded = json.load(f)
+        return loaded if isinstance(loaded, list) else []
+    except Exception:
+        return []
+
+
+def save_to_incidents_json(
+    new_incidents: List[Dict[str, Any]],
+    api_key: str = "",
+    pre_stage3_quick_merges: Optional[List[Dict[str, Any]]] = None,
+    incidents_path: Optional[str] = None,
+):
+    if not new_incidents and not pre_stage3_quick_merges:
+        return
+
+    target_path = _resolve_incidents_json_path(incidents_path)
+    existing = _load_canonical_incidents(target_path)
+
+    applied_quick = 0
+    if pre_stage3_quick_merges:
+        existing, applied_quick = apply_pre_stage3_quick_merges(existing, pre_stage3_quick_merges)
 
     # Ultra-Fast O(K) Incremental Deduplication (merges new into existing canonical records or appends new)
-    consolidated = consolidate_new_against_existing(new_incidents, existing, api_key=api_key)
-    
-    _atomic_write_json(incidents_path, consolidated)
-    print(f"\nSaved {len(consolidated)} clean consolidated incidents to local dataset: {incidents_path}")
+    if new_incidents:
+        consolidated = consolidate_new_against_existing(new_incidents, existing, api_key=api_key)
+    else:
+        consolidated = existing
+
+    _atomic_write_json(target_path, consolidated)
+    quick_suffix = f" (+ {applied_quick} pre-Stage3 quick-merge(s))" if applied_quick > 0 else ""
+    print(f"\nSaved {len(consolidated)} clean consolidated incidents{quick_suffix} to local dataset: {target_path}")
+
+
+_ORIGINAL_SAVE_TO_INCIDENTS_JSON = save_to_incidents_json
 
 def filter_known_candidate_urls(
     candidates: List[Dict[str, Any]],
@@ -3056,10 +3094,12 @@ def process_candidates_concurrently(
     api_key: str,
     max_workers: int = 2,
     max_wall_clock_sec: Optional[float] = None,
+    pre_dedup_existing: Optional[List[Dict[str, Any]]] = None,
 ) -> List[Dict[str, Any]]:
     """Evaluates candidates through Stage 2 & Stage 3 concurrently with error isolation and wall-clock budget."""
     _reset_llm_model_health()
     _LAST_STAGE2_REJECTED_URLS.clear()
+    _LAST_PRE_STAGE3_QUICK_MERGES.clear()
     if not candidates:
         return []
 
@@ -3070,6 +3110,7 @@ def process_candidates_concurrently(
         "stage2_errors": 0,
         "stage3_failed": 0,
         "other_dropped": 0,
+        "pre_stage3_skipped": 0,
     }
     rejected_urls_buffer: List[str] = []
 
@@ -3196,6 +3237,18 @@ def process_candidates_concurrently(
             and (time.monotonic() - start_monotonic) >= max_wall_clock_sec
         )
 
+    if stage3_queue and pre_dedup_existing is not None and unpatched_pipeline and _is_decision_api_ready():
+        stage3_queue, quick_merges, pre_stats = prefilter_redundant_copies_before_stage3(
+            stage3_queue,
+            pre_dedup_existing,
+            api_key=api_key,
+            deadline_monotonic=deadline_monotonic,
+        )
+        _LAST_PRE_STAGE3_QUICK_MERGES.extend(quick_merges)
+        counts["pre_stage3_skipped"] += (
+            pre_stats.get("catalog_redundant", 0) + pre_stats.get("batch_redundant", 0)
+        )
+
     if stage3_queue:
         workers = min(max_workers, max(1, len(stage3_queue)))
         with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as executor:
@@ -3255,6 +3308,8 @@ def process_candidates_concurrently(
         f"Stage 2 Rejected: {counts['stage2_rejected']} | Stage 2 Errors: {counts['stage2_errors']} | "
         f"Stage 3 Failed: {counts['stage3_failed']}"
     )
+    if counts["pre_stage3_skipped"] > 0:
+        summary_msg += f" | Pre-Stage3 Redundant Skipped: {counts['pre_stage3_skipped']}"
     if counts["other_dropped"] > 0:
         summary_msg += f" | Pipeline Errors: {counts['other_dropped']}"
     if skipped_deadline > 0:
@@ -3264,6 +3319,9 @@ def process_candidates_concurrently(
     if telemetry_line:
         print(telemetry_line)
     return new_incidents
+
+
+_ORIGINAL_PROCESS_CANDIDATES_CONCURRENTLY = process_candidates_concurrently
 
 def run_ingestion():
     _reset_llm_model_health()
@@ -3355,12 +3413,23 @@ def run_ingestion():
         stage23_budget_sec = 1200.0
 
     _LAST_STAGE2_REJECTED_URLS.clear()
-    new_incidents = process_candidates_concurrently(
-        candidates,
-        api_key=api_key,
-        max_workers=max_llm_workers,
-        max_wall_clock_sec=stage23_budget_sec,
-    )
+    _LAST_PRE_STAGE3_QUICK_MERGES.clear()
+    if process_candidates_concurrently is _ORIGINAL_PROCESS_CANDIDATES_CONCURRENTLY:
+        canonical_existing = _load_canonical_incidents()
+        new_incidents = process_candidates_concurrently(
+            candidates,
+            api_key=api_key,
+            max_workers=max_llm_workers,
+            max_wall_clock_sec=stage23_budget_sec,
+            pre_dedup_existing=canonical_existing,
+        )
+    else:
+        new_incidents = process_candidates_concurrently(
+            candidates,
+            api_key=api_key,
+            max_workers=max_llm_workers,
+            max_wall_clock_sec=stage23_budget_sec,
+        )
     if _LAST_STAGE2_REJECTED_URLS:
         try:
             newly_cached = record_rejected_candidate_urls(list(_LAST_STAGE2_REJECTED_URLS))
@@ -3372,9 +3441,17 @@ def run_ingestion():
             _LAST_STAGE2_REJECTED_URLS.clear()
     print(f"\nIngestion Complete: {len(new_incidents)} validated incidents passed all 3 stages.")
 
-
     # STAGE 4: SAVE LOCAL JSON & SYNC SUPABASE
-    save_to_incidents_json(new_incidents, api_key=api_key)
+    quick_merges_snapshot = list(_LAST_PRE_STAGE3_QUICK_MERGES)
+    _LAST_PRE_STAGE3_QUICK_MERGES.clear()
+    if save_to_incidents_json is _ORIGINAL_SAVE_TO_INCIDENTS_JSON and quick_merges_snapshot:
+        save_to_incidents_json(
+            new_incidents,
+            api_key=api_key,
+            pre_stage3_quick_merges=quick_merges_snapshot,
+        )
+    else:
+        save_to_incidents_json(new_incidents, api_key=api_key)
     
     # STAGE 5: POST-INGESTION ADAPTIVE KEYWORD EVOLUTION (ADKE)
     try:

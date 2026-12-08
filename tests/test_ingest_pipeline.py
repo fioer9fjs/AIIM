@@ -8,6 +8,8 @@ import unittest
 from datetime import datetime, timedelta
 import os
 import json
+import sys
+import tempfile
 import time
 from unittest.mock import patch, MagicMock
 
@@ -2365,6 +2367,7 @@ class TestStage23DeciderIntegration(unittest.TestCase):
             ingest_mod._WORKING_MODEL_STAGE3 = None
         ingest_mod._reset_llm_model_health()
         ingest_mod._LAST_STAGE2_REJECTED_URLS.clear()
+        ingest_mod._LAST_PRE_STAGE3_QUICK_MERGES.clear()
 
     def tearDown(self):
         import scripts.ingest as ingest_mod
@@ -2374,6 +2377,7 @@ class TestStage23DeciderIntegration(unittest.TestCase):
             ingest_mod._WORKING_MODEL_STAGE3 = None
         ingest_mod._reset_llm_model_health()
         ingest_mod._LAST_STAGE2_REJECTED_URLS.clear()
+        ingest_mod._LAST_PRE_STAGE3_QUICK_MERGES.clear()
 
     @staticmethod
     def _make_stage2_answers(
@@ -2774,6 +2778,327 @@ class TestStage23DeciderIntegration(unittest.TestCase):
             "organization a",
         ):
             self.assertNotIn(forbidden, serialized, f"Hardcoded example found in decider prompts/questions: {forbidden}")
+
+
+class TestPreStage3PipelineIntegration(unittest.TestCase):
+    def setUp(self):
+        import scripts.ingest as ingest_mod
+
+        with ingest_mod._WORKING_MODEL_LOCK:
+            ingest_mod._WORKING_MODEL_STAGE2 = None
+            ingest_mod._WORKING_MODEL_STAGE3 = None
+        ingest_mod._reset_llm_model_health()
+        ingest_mod._LAST_STAGE2_REJECTED_URLS.clear()
+        ingest_mod._LAST_PRE_STAGE3_QUICK_MERGES.clear()
+
+    def tearDown(self):
+        import scripts.ingest as ingest_mod
+
+        with ingest_mod._WORKING_MODEL_LOCK:
+            ingest_mod._WORKING_MODEL_STAGE2 = None
+            ingest_mod._WORKING_MODEL_STAGE3 = None
+        ingest_mod._reset_llm_model_health()
+        ingest_mod._LAST_STAGE2_REJECTED_URLS.clear()
+        ingest_mod._LAST_PRE_STAGE3_QUICK_MERGES.clear()
+
+    def test_process_candidates_concurrently_pre_stage3_skips_redundant_and_forwards_milestone(self):
+        import scripts.dedup_engine as dedup_mod
+        import scripts.ingest as ingest_mod
+
+        existing = [
+            {
+                "incident_id": "INC-20261201-001",
+                "title": "ZetaBank Automated Loan Scoring Bias Probe",
+                "summary": "Regulators opened a probe into ZetaBank automated AI loan rejection rates.",
+                "date": "2026-12-01",
+                "incident_type": "Ethical Violation",
+                "risk_domain": ["Fairness / Bias / Discrimination"],
+                "severity": "High",
+                "impact_scope": "Regional",
+                "source_urls": ["https://zetabank.example/loan-probe"],
+                "affected_parties": ["ZetaBank"],
+                "incident_timeline": [
+                    {
+                        "date": "2026-12-01",
+                        "milestone_phase": "initial_report",
+                        "evolution_type": "new_incident",
+                        "summary_delta": "Probe opened into ZetaBank AI scoring.",
+                        "source_url": "https://zetabank.example/loan-probe",
+                    }
+                ],
+            }
+        ]
+        candidates = [
+            {
+                "title": "ZetaBank Loan Scoring Bias Probe Draws Scrutiny",
+                "scraped_title": "ZetaBank Loan Scoring Bias Probe Draws Scrutiny",
+                "scraped_text": "ZetaBank faces regulatory scrutiny over automated AI loan rejection disparities.",
+                "link": "https://press.example/zetabank-repeat",
+                "pub_date_clean": "2026-12-01",
+                "source_type": "google_news_rss",
+            },
+            {
+                "title": "ZetaBank Fined $12M Following Automated Loan Bias Ruling",
+                "scraped_title": "ZetaBank Fined $12M Following Automated Loan Bias Ruling",
+                "scraped_text": "Regulators ordered ZetaBank to pay a $12M penalty after its automated loan ruling.",
+                "link": "https://court.example/zetabank-fine",
+                "pub_date_clean": "2026-12-04",
+                "source_type": "tech_news_rss",
+            },
+            {
+                "title": "OmegaHealth Chatbot Exposed Patient Lab Results",
+                "scraped_title": "OmegaHealth Chatbot Exposed Patient Lab Results",
+                "scraped_text": "OmegaHealth medical AI chatbot leaked patient diagnostic lab reports online.",
+                "link": "https://wire.example/omega-1",
+                "pub_date_clean": "2026-12-03",
+                "source_type": "google_news_rss",
+            },
+            {
+                "title": "OmegaHealth Medical Chatbot Exposes Patient Lab Reports",
+                "scraped_title": "OmegaHealth Medical Chatbot Exposes Patient Lab Reports",
+                "scraped_text": "OmegaHealth took its medical AI chatbot offline after leaking patient lab records.",
+                "link": "https://blog.example/omega-2",
+                "pub_date_clean": "2026-12-03",
+                "source_type": "tech_news_rss",
+            },
+        ]
+
+        stage3_seen_titles = []
+
+        def fake_verify(inc1, inc2, api_key="", **kwargs):
+            t1 = inc1.get("title", "")
+            t2 = inc2.get("title", "")
+            if "ZetaBank" in t1 and "Draws Scrutiny" in t2:
+                return (
+                    True,
+                    0.92,
+                    "Syndicated repeat of ZetaBank loan bias probe",
+                    {
+                        "evolution_type": "redundant_copy",
+                        "milestone_phase": "initial_report",
+                        "summary_delta": "Secondary coverage of ZetaBank probe.",
+                    },
+                )
+            if "ZetaBank" in t1 and "Fined $12M" in t2:
+                return (
+                    True,
+                    0.90,
+                    "New $12M fine milestone for ZetaBank incident",
+                    {
+                        "evolution_type": "new_milestone",
+                        "milestone_phase": "lawsuit_or_fine",
+                        "summary_delta": "ZetaBank fined $12M.",
+                    },
+                )
+            if "OmegaHealth" in t1 and "OmegaHealth" in t2:
+                return (
+                    True,
+                    0.91,
+                    "Duplicate OmegaHealth chatbot exposure report",
+                    {
+                        "evolution_type": "redundant_copy",
+                        "milestone_phase": "initial_report",
+                        "summary_delta": "Mirror report of OmegaHealth leak.",
+                    },
+                )
+            return False, 0.90, "Unrelated", {"evolution_type": "new_incident", "milestone_phase": "initial_report", "summary_delta": ""}
+
+        def fake_stage3_extract(title, text, api_key, **kwargs):
+            stage3_seen_titles.append(title)
+            return {
+                "title": title,
+                "date": "2026-12-04" if "ZetaBank" in title else "2026-12-03",
+                "summary": text,
+                "incident_type": "Ethical Violation" if "ZetaBank" in title else "Security / Privacy",
+                "risk_domain": ["Fairness / Bias / Discrimination"] if "ZetaBank" in title else ["Privacy / Surveillance"],
+                "severity": "High",
+                "impact_scope": "Regional",
+                "affected_parties": ["ZetaBank"] if "ZetaBank" in title else ["OmegaHealth"],
+                "geographic_scope": ["United States"],
+                "estimated_financial_damage_usd": 12000000 if "ZetaBank" in title else None,
+            }
+
+        with patch.object(ingest_mod, "_is_decision_api_ready", return_value=True), patch.object(
+            ingest_mod,
+            "stage2_decision_gatekeeper",
+            return_value={"is_ai_incident": True, "is_error": False, "rejection_reason": ""},
+        ), patch.object(
+            dedup_mod.llm_gateway, "is_semantic_embeddings_enabled", return_value=False
+        ), patch.object(
+            dedup_mod, "verify_candidate_pair_llm", side_effect=fake_verify
+        ), patch.object(
+            ingest_mod, "stage3_extract_taxonomy", side_effect=fake_stage3_extract
+        ):
+            out = ingest_mod.process_candidates_concurrently(
+                candidates,
+                api_key="test-key",
+                max_workers=2,
+                pre_dedup_existing=existing,
+            )
+
+        self.assertEqual(
+            stage3_seen_titles,
+            [
+                "ZetaBank Fined $12M Following Automated Loan Bias Ruling",
+                "OmegaHealth Chatbot Exposed Patient Lab Results",
+            ],
+        )
+        self.assertEqual(len(out), 2)
+        self.assertEqual(len(ingest_mod._LAST_PRE_STAGE3_QUICK_MERGES), 1)
+        self.assertEqual(
+            ingest_mod._LAST_PRE_STAGE3_QUICK_MERGES[0]["target_incident_id"],
+            "INC-20261201-001",
+        )
+        omega_out = next(r for r in out if "OmegaHealth" in r["title"])
+        self.assertIn("https://wire.example/omega-1", omega_out["source_urls"])
+        self.assertIn("https://blog.example/omega-2", omega_out["source_urls"])
+
+    def test_save_to_incidents_json_persists_quick_merges_when_new_incidents_empty(self):
+        import scripts.ingest as ingest_mod
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            incidents_path = os.path.join(tmpdir, "incidents.json")
+            seed = [
+                {
+                    "incident_id": "INC-20261201-001",
+                    "title": "ZetaBank Automated Loan Scoring Bias Probe",
+                    "summary": "Regulators opened a probe into ZetaBank AI loan scoring.",
+                    "date": "2026-12-01",
+                    "source_urls": ["https://zetabank.example/loan-probe"],
+                    "affected_parties": ["ZetaBank"],
+                    "incident_timeline": [
+                        {
+                            "date": "2026-12-01",
+                            "milestone_phase": "initial_report",
+                            "evolution_type": "new_incident",
+                            "summary_delta": "Initial report.",
+                            "source_url": "https://zetabank.example/loan-probe",
+                        }
+                    ],
+                }
+            ]
+            with open(incidents_path, "w", encoding="utf-8") as f:
+                json.dump(seed, f)
+
+            quick_merges = [
+                {
+                    "target_incident_id": "INC-20261201-001",
+                    "incoming": {
+                        "title": "ZetaBank Loan Probe Syndicate",
+                        "summary": "Syndicated copy.",
+                        "date": "2026-12-02",
+                        "source_urls": ["https://press.example/zetabank-repeat"],
+                        "source_type": "google_news_rss",
+                    },
+                    "milestone_info": {
+                        "evolution_type": "redundant_copy",
+                        "milestone_phase": "initial_report",
+                        "summary_delta": "Syndicated report.",
+                    },
+                }
+            ]
+
+            ingest_mod.save_to_incidents_json(
+                [],
+                api_key="",
+                pre_stage3_quick_merges=quick_merges,
+                incidents_path=incidents_path,
+            )
+
+            with open(incidents_path, "r", encoding="utf-8") as f:
+                saved = json.load(f)
+
+        self.assertEqual(len(saved), 1)
+        self.assertEqual(saved[0]["incident_id"], "INC-20261201-001")
+        self.assertIn("https://press.example/zetabank-repeat", saved[0]["source_urls"])
+
+    def test_run_ingestion_wires_pre_stage3_and_clears_buffer(self):
+        import types
+        import scripts.dedup_engine as dedup_mod
+        import scripts.ingest as ingest_mod
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            incidents_path = os.path.join(tmpdir, "incidents.json")
+            seed = [
+                {
+                    "incident_id": "INC-20261201-001",
+                    "title": "ZetaBank Automated Loan Scoring Bias Probe",
+                    "summary": "Regulators opened a probe into ZetaBank automated AI loan rejection rates.",
+                    "date": "2026-12-01",
+                    "source_urls": ["https://zetabank.example/loan-probe"],
+                    "affected_parties": ["ZetaBank"],
+                }
+            ]
+            with open(incidents_path, "w", encoding="utf-8") as f:
+                json.dump(seed, f)
+
+            fake_cand = [
+                {
+                    "title": "ZetaBank Loan Scoring Bias Probe Draws Scrutiny",
+                    "scraped_title": "ZetaBank Loan Scoring Bias Probe Draws Scrutiny",
+                    "scraped_text": "ZetaBank faces regulatory scrutiny over automated AI loan rejection disparities.",
+                    "link": "https://press.example/zetabank-run-copy",
+                    "pub_date_clean": "2026-12-01",
+                    "source_type": "google_news_rss",
+                }
+            ]
+            fake_migrate = types.SimpleNamespace(
+                run_migration=lambda: None,
+                record_daily_source_stats=lambda **kwargs: None,
+            )
+
+            with patch.dict(os.environ, {"GEMINI_API_KEY": "test-key"}, clear=False), patch.dict(
+                sys.modules, {"migrate_json_to_supabase": fake_migrate}
+            ), patch.object(
+                ingest_mod, "load_env_file", lambda: None
+            ), patch.object(
+                ingest_mod, "_resolve_incidents_json_path", return_value=incidents_path
+            ), patch.object(
+                ingest_mod, "_load_known_urls_and_titles", return_value=(set(), set())
+            ), patch.object(
+                ingest_mod, "_load_seen_urls_cache", return_value={}
+            ), patch.object(
+                ingest_mod, "fetch_google_news_multilane", return_value=fake_cand
+            ), patch.object(
+                ingest_mod, "fetch_gdelt_bigquery", return_value=[]
+            ), patch.object(
+                ingest_mod, "fetch_arxiv", return_value=[]
+            ), patch.object(
+                ingest_mod, "fetch_aiid_rss", return_value=[]
+            ), patch.object(
+                ingest_mod, "fetch_all_additional_sources", return_value=[]
+            ), patch.object(
+                ingest_mod, "batch_scrape_candidates", side_effect=lambda cands, **kw: cands
+            ), patch.object(
+                ingest_mod, "_is_decision_api_ready", return_value=True
+            ), patch.object(
+                ingest_mod,
+                "stage2_decision_gatekeeper",
+                return_value={"is_ai_incident": True, "is_error": False, "rejection_reason": ""},
+            ), patch.object(
+                dedup_mod.llm_gateway, "is_semantic_embeddings_enabled", return_value=False
+            ), patch.object(
+                dedup_mod,
+                "verify_candidate_pair_llm",
+                return_value=(
+                    True,
+                    0.94,
+                    "Exact ZetaBank duplicate",
+                    {"evolution_type": "redundant_copy", "milestone_phase": "initial_report", "summary_delta": ""},
+                ),
+            ), patch.object(
+                ingest_mod, "stage3_extract_taxonomy", side_effect=AssertionError("Stage 3 should be skipped")
+            ), patch.object(
+                ingest_mod, "learn_and_update_keywords", lambda x: None
+            ):
+                ingest_mod.run_ingestion()
+
+            self.assertEqual(ingest_mod._LAST_PRE_STAGE3_QUICK_MERGES, [])
+            with open(incidents_path, "r", encoding="utf-8") as f:
+                saved = json.load(f)
+            self.assertEqual(len(saved), 1)
+            self.assertEqual(saved[0]["summary"], seed[0]["summary"])
+            self.assertIn("https://press.example/zetabank-run-copy", saved[0]["source_urls"])
 
 
 if __name__ == "__main__":

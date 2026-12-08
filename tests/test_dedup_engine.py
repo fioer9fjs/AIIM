@@ -6,6 +6,7 @@ Following the strict Arrange - Act - Assert (AAA) pattern.
 
 import os
 import tempfile
+import time
 import unittest
 import json
 from unittest.mock import patch, MagicMock
@@ -32,6 +33,8 @@ from scripts.dedup_engine import (
     save_embeddings_cache,
     compute_embedding_mean,
     center_and_normalize_vector,
+    prefilter_redundant_copies_before_stage3,
+    apply_pre_stage3_quick_merges,
     DEFAULT_EMBEDDING_DIM,
     DEFAULT_EMBEDDING_MODEL,
     MAX_EXISTING_EMBED_BACKFILL_PER_RUN,
@@ -2124,6 +2127,403 @@ class TestStage4PairwiseDecider(unittest.TestCase):
         self.assertFalse(is_same)
         self.assertAlmostEqual(conf, 0.85, places=4)
         self.assertEqual(reason, "Distinct incidents.")
+
+
+class TestPreStage3RedundantCopyGate(unittest.TestCase):
+    def test_catalog_redundant_copy_skipped_and_applied_preserving_id(self):
+        canonical_summary = "AcmeCloud AI billing API suffered a 4-hour outage affecting enterprise customers."
+        existing = [
+            {
+                "incident_id": "INC-20261201-001",
+                "title": "AcmeCloud Neural Billing Outage",
+                "summary": canonical_summary,
+                "date": "2026-12-01",
+                "incident_type": "Technical Failure",
+                "risk_domain": ["Reliability / Robustness"],
+                "severity": "High",
+                "impact_scope": "Global / Widespread",
+                "source_urls": ["https://acmecloud.example/status/outage"],
+                "affected_parties": ["AcmeCloud"],
+                "incident_timeline": [
+                    {
+                        "date": "2026-12-01",
+                        "milestone_phase": "initial_report",
+                        "evolution_type": "new_incident",
+                        "summary_delta": "Initial status outage report.",
+                        "source_url": "https://acmecloud.example/status/outage",
+                    }
+                ],
+            }
+        ]
+        candidates = [
+            {
+                "title": "AcmeCloud Billing API Outage Hits Customers",
+                "scraped_title": "AcmeCloud Billing API Outage Hits Customers",
+                "scraped_text": (
+                    "AcmeCloud confirmed its AI billing API outage disrupted enterprise traffic for several "
+                    "hours across multiple cloud regions while raw webpage boilerplate and cookie banners were "
+                    "also captured by the scraper."
+                ),
+                "link": "https://news.example.com/acmecloud-outage-copy",
+                "pub_date_clean": "2026-12-01",
+                "source_type": "google_news_rss",
+            }
+        ]
+
+        with patch("scripts.dedup_engine.llm_gateway.is_semantic_embeddings_enabled", return_value=False), patch(
+            "scripts.dedup_engine.verify_candidate_pair_llm",
+            return_value=(
+                True,
+                0.92,
+                "Syndicated copy of the same AcmeCloud outage",
+                {
+                    "evolution_type": "redundant_copy",
+                    "milestone_phase": "initial_report",
+                    "summary_delta": "Secondary coverage of AcmeCloud outage.",
+                },
+            ),
+        ) as mock_verify:
+            kept, quick_merges, stats = prefilter_redundant_copies_before_stage3(
+                candidates,
+                existing,
+                api_key="test-key",
+            )
+
+        mock_verify.assert_called_once()
+        self.assertEqual(kept, [])
+        self.assertEqual(stats["checked"], 1)
+        self.assertEqual(stats["catalog_redundant"], 1)
+        self.assertEqual(stats["batch_redundant"], 0)
+        self.assertEqual(stats["llm_calls"], 1)
+        self.assertEqual(len(quick_merges), 1)
+        self.assertEqual(quick_merges[0]["target_incident_id"], "INC-20261201-001")
+
+        merged_catalog, applied = apply_pre_stage3_quick_merges(existing, quick_merges)
+        self.assertEqual(applied, 1)
+        self.assertEqual(len(merged_catalog), 1)
+        self.assertEqual(merged_catalog[0]["incident_id"], "INC-20261201-001")
+        self.assertEqual(merged_catalog[0]["summary"], canonical_summary)
+        self.assertIn(
+            "https://news.example.com/acmecloud-outage-copy",
+            merged_catalog[0]["source_urls"],
+        )
+
+    def test_catalog_new_milestone_passes_through_to_stage3(self):
+        existing = [
+            {
+                "incident_id": "INC-20261201-002",
+                "title": "BetaCorp Investigated Over Deepfake Ad Scandal",
+                "summary": "Regulators opened a formal probe into BetaCorp synthetic video ads.",
+                "date": "2026-11-28",
+                "source_urls": ["https://reg.example/betacorp-probe"],
+                "affected_parties": ["BetaCorp"],
+            }
+        ]
+        candidates = [
+            {
+                "title": "BetaCorp Fined $18M Following Deepfake Ad Investigation",
+                "scraped_title": "BetaCorp Fined $18M Following Deepfake Ad Investigation",
+                "scraped_text": "BetaCorp received an $18M fine and must overhaul its synthetic video ad controls.",
+                "link": "https://court.example/betacorp-fine",
+                "pub_date_clean": "2026-12-03",
+                "source_type": "tech_news_rss",
+            }
+        ]
+
+        with patch("scripts.dedup_engine.llm_gateway.is_semantic_embeddings_enabled", return_value=False), patch(
+            "scripts.dedup_engine.verify_candidate_pair_llm",
+            return_value=(
+                True,
+                0.89,
+                "New regulatory fine milestone for BetaCorp incident",
+                {
+                    "evolution_type": "new_milestone",
+                    "milestone_phase": "lawsuit_or_fine",
+                    "summary_delta": "BetaCorp fined $18M following probe.",
+                },
+            ),
+        ):
+            kept, quick_merges, stats = prefilter_redundant_copies_before_stage3(
+                candidates,
+                existing,
+                api_key="test-key",
+            )
+
+        self.assertEqual(len(kept), 1)
+        self.assertEqual(kept[0]["link"], "https://court.example/betacorp-fine")
+        self.assertEqual(quick_merges, [])
+        self.assertEqual(stats["new_milestone_pass"], 1)
+        self.assertEqual(stats["catalog_redundant"], 0)
+
+    def test_intra_batch_redundant_copy_attaches_extra_url_and_skips_duplicate(self):
+        candidates = [
+            {
+                "title": "DeltaGrid Autonomous Dispatch System Halted",
+                "scraped_title": "DeltaGrid Autonomous Dispatch System Halted",
+                "scraped_text": "DeltaGrid paused its autonomous dispatch engine after routing errors.",
+                "link": "https://wire.example/deltagrid-1",
+                "pub_date_clean": "2026-12-02",
+                "source_type": "google_news_rss",
+            },
+            {
+                "title": "DeltaGrid Autonomous Dispatch Halted Over Routing Errors",
+                "scraped_title": "DeltaGrid Autonomous Dispatch Halted Over Routing Errors",
+                "scraped_text": "DeltaGrid shut down its autonomous dispatch system after routing failures.",
+                "link": "https://mirror.example/deltagrid-2",
+                "pub_date_clean": "2026-12-02",
+                "source_type": "tech_news_rss",
+            },
+        ]
+
+        with patch("scripts.dedup_engine.llm_gateway.is_semantic_embeddings_enabled", return_value=False), patch(
+            "scripts.dedup_engine.verify_candidate_pair_llm",
+            return_value=(
+                True,
+                0.90,
+                "Duplicate reporting of the same DeltaGrid dispatch halt",
+                {
+                    "evolution_type": "redundant_copy",
+                    "milestone_phase": "initial_report",
+                    "summary_delta": "Syndicated copy.",
+                },
+            ),
+        ) as mock_verify:
+            kept, quick_merges, stats = prefilter_redundant_copies_before_stage3(
+                candidates,
+                [],
+                api_key="test-key",
+            )
+
+        mock_verify.assert_called_once()
+        self.assertEqual(len(kept), 1)
+        self.assertEqual(kept[0]["link"], "https://wire.example/deltagrid-1")
+        self.assertIn("https://mirror.example/deltagrid-2", kept[0].get("_extra_source_urls", []))
+        self.assertEqual(quick_merges, [])
+        self.assertEqual(stats["batch_redundant"], 1)
+
+    def test_prefilter_mean_centered_embeddings_match_without_lexical_overlap(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            cache_path = os.path.join(tmpdir, "embeddings_cache.json")
+            common_vec = [1.0] + [0.0] * (DEFAULT_EMBEDDING_DIM - 1)
+            target_signal = [0.95, 0.3122499] + [0.0] * (DEFAULT_EMBEDDING_DIM - 2)
+
+            existing = []
+            cache_entries = {}
+            for idx in range(MIN_CENTERING_CORPUS_SIZE):
+                inc_id = f"INC-20261201-{idx + 1:03d}"
+                is_target = idx == (MIN_CENTERING_CORPUS_SIZE - 1)
+                existing.append(
+                    {
+                        "incident_id": inc_id,
+                        "title": f"Unrelated Archive Report {idx}",
+                        "summary": f"Baseline summary item number {idx}.",
+                        "date": "2026-12-01",
+                        "source_urls": [f"https://archive.example/{idx}"],
+                    }
+                )
+                cache_entries[inc_id] = {
+                    "vec": target_signal if is_target else common_vec,
+                    "hash": f"h{idx}",
+                }
+            save_embeddings_cache(cache_path, cache_entries)
+
+            candidates = [
+                {
+                    "title": "Distinctly Worded Semantic Twin Story",
+                    "scraped_title": "Distinctly Worded Semantic Twin Story",
+                    "scraped_text": "Completely disjoint phrasing without shared keywords.",
+                    "link": "https://semantic.example/twin",
+                    "pub_date_clean": "2026-12-01",
+                    "source_type": "google_news_rss",
+                }
+            ]
+
+            with patch.object(llm_gateway, "is_semantic_embeddings_enabled", return_value=True), patch.object(
+                llm_gateway,
+                "embed_texts_with_fallback",
+                return_value=[target_signal],
+            ), patch(
+                "scripts.dedup_engine.verify_candidate_pair_llm",
+                return_value=(
+                    True,
+                    0.88,
+                    "Semantic duplicate verified by decider",
+                    {
+                        "evolution_type": "redundant_copy",
+                        "milestone_phase": "initial_report",
+                        "summary_delta": "Semantic copy.",
+                    },
+                ),
+            ) as mock_verify:
+                kept, quick_merges, stats = prefilter_redundant_copies_before_stage3(
+                    candidates,
+                    existing,
+                    api_key="test-key",
+                    embeddings_cache_path=cache_path,
+                )
+
+            mock_verify.assert_called()
+            self.assertEqual(kept, [])
+            self.assertEqual(stats["catalog_redundant"], 1)
+            self.assertEqual(quick_merges[0]["target_incident_id"], existing[-1]["incident_id"])
+
+    def test_prefilter_fallbacks_flag_off_missing_key_tight_deadline_and_invalid_quick_merge(self):
+        existing = [{"incident_id": "INC-20261201-010", "title": "EpsilonBot Breach", "source_urls": ["https://eps.example/1"]}]
+        candidates = [{"title": "EpsilonBot Breach", "link": "https://eps.example/1", "scraped_text": "Same breach."}]
+
+        with patch.dict(os.environ, {"USE_PRE_STAGE3_DEDUP": "false"}, clear=False):
+            kept_off, merges_off, stats_off = prefilter_redundant_copies_before_stage3(candidates, existing, api_key="k")
+        self.assertEqual(len(kept_off), 1)
+        self.assertEqual(merges_off, [])
+        self.assertEqual(stats_off["llm_calls"], 0)
+
+        with patch.dict(os.environ, {"GEMINI_API_KEY": ""}, clear=False):
+            kept_nokey, merges_nokey, _ = prefilter_redundant_copies_before_stage3(candidates, existing, api_key="")
+        self.assertEqual(len(kept_nokey), 1)
+        self.assertEqual(merges_nokey, [])
+
+        kept_dl, merges_dl, _ = prefilter_redundant_copies_before_stage3(
+            candidates,
+            existing,
+            api_key="k",
+            deadline_monotonic=time.monotonic() + 1.0,
+        )
+        self.assertEqual(len(kept_dl), 1)
+        self.assertEqual(merges_dl, [])
+
+        updated, applied = apply_pre_stage3_quick_merges(
+            existing,
+            [
+                "not-a-dict",
+                {"target_incident_id": "INC-MISSING-999", "incoming": {"title": "X"}},
+            ],
+        )
+        self.assertEqual(applied, 0)
+        self.assertEqual(len(updated), 1)
+
+    def test_collapsed_extra_source_urls_preserved_across_catalog_and_intrabatch(self):
+        existing = [
+            {
+                "incident_id": "INC-20261201-050",
+                "title": "SigmaGrid Telemetry Controller Outage",
+                "summary": "SigmaGrid AI telemetry controller halted.",
+                "date": "2026-12-01",
+                "source_urls": ["https://sigmagrid.example/outage-primary"],
+                "affected_parties": ["SigmaGrid"],
+            }
+        ]
+        # Candidate A was collapsed in Stage 1.5 with an exact matching catalog URL inside _extra_source_urls
+        # Candidate B is a novel anchor with collapsed URL; Candidate C is its intra-batch redundant copy with _extra_source_urls
+        candidates = [
+            {
+                "title": "SigmaGrid Controller Report",
+                "scraped_title": "SigmaGrid Controller Report",
+                "scraped_text": "Extended scraped text exceeding original catalog summary length.",
+                "link": "https://press.example/sigmagrid-wire",
+                "_extra_source_urls": [
+                    "https://sigmagrid.example/outage-primary",
+                    "https://collapsed.example/sigmagrid-mirror",
+                ],
+                "pub_date_clean": "2026-12-01",
+            },
+            {
+                "title": "NovaRail Signaling Classifier False Alarm",
+                "scraped_title": "NovaRail Signaling Classifier False Alarm",
+                "scraped_text": "NovaRail AI track classifier triggered false obstacles.",
+                "link": "https://novarail.example/story-1",
+                "_extra_source_urls": ["https://novarail.example/story-1b"],
+                "pub_date_clean": "2026-12-02",
+            },
+            {
+                "title": "NovaRail AI Signaling Classifier Triggered False Obstacles",
+                "scraped_title": "NovaRail AI Signaling Classifier Triggered False Obstacles",
+                "scraped_text": "NovaRail classifier triggered false track obstacle alerts.",
+                "link": "https://syndicate.example/novarail-2a",
+                "_extra_source_urls": ["https://syndicate.example/novarail-2b"],
+                "pub_date_clean": "2026-12-02",
+            },
+        ]
+
+        with patch("scripts.dedup_engine.llm_gateway.is_semantic_embeddings_enabled", return_value=False), patch(
+            "scripts.dedup_engine.verify_candidate_pair_llm",
+            return_value=(
+                True,
+                0.90,
+                "Duplicate NovaRail report",
+                {"evolution_type": "redundant_copy", "milestone_phase": "initial_report", "summary_delta": "Copy"},
+            ),
+        ):
+            kept, quick_merges, stats = prefilter_redundant_copies_before_stage3(
+                candidates,
+                existing,
+                api_key="test-key",
+            )
+
+        self.assertEqual(stats["catalog_redundant"], 1)
+        self.assertEqual(stats["batch_redundant"], 1)
+        merged, applied = apply_pre_stage3_quick_merges(existing, quick_merges)
+        self.assertEqual(applied, 1)
+        self.assertEqual(merged[0]["summary"], "SigmaGrid AI telemetry controller halted.")
+        self.assertIn("https://press.example/sigmagrid-wire", merged[0]["source_urls"])
+        self.assertIn("https://collapsed.example/sigmagrid-mirror", merged[0]["source_urls"])
+
+        self.assertEqual(len(kept), 1)
+        self.assertIn("https://novarail.example/story-1b", kept[0]["_extra_source_urls"])
+        self.assertIn("https://syndicate.example/novarail-2a", kept[0]["_extra_source_urls"])
+        self.assertIn("https://syndicate.example/novarail-2b", kept[0]["_extra_source_urls"])
+
+    def test_missing_target_incident_id_forwards_candidate_to_stage3_instead_of_dropping(self):
+        existing = [
+            {
+                "incident_id": "",
+                "title": "Orphan Exact Incident",
+                "summary": "Exact URL target missing ID.",
+                "date": "2026-12-01",
+                "source_urls": ["https://orphan.example/exact"],
+            },
+            {
+                "title": "Cobalt Robotics Sensor Glitch",
+                "summary": "Cobalt Robotics warehouse AI sensor misread pallets.",
+                "date": "2026-12-01",
+                "source_urls": ["https://cobalt.example/sensor"],
+                "affected_parties": ["Cobalt Robotics"],
+            },
+        ]
+        candidates = [
+            {
+                "title": "Different Headline Exact URL",
+                "scraped_title": "Different Headline Exact URL",
+                "scraped_text": "Matches orphan exact URL.",
+                "link": "https://orphan.example/exact",
+                "pub_date_clean": "2026-12-01",
+            },
+            {
+                "title": "Cobalt Robotics AI Sensor Glitch Misreads Pallets",
+                "scraped_title": "Cobalt Robotics AI Sensor Glitch Misreads Pallets",
+                "scraped_text": "Cobalt Robotics warehouse AI sensor misread pallets during shift.",
+                "link": "https://cobalt-news.example/copy",
+                "pub_date_clean": "2026-12-01",
+            },
+        ]
+
+        with patch("scripts.dedup_engine.llm_gateway.is_semantic_embeddings_enabled", return_value=False), patch(
+            "scripts.dedup_engine.verify_candidate_pair_llm",
+            return_value=(
+                True,
+                0.93,
+                "Matches Cobalt Robotics record",
+                {"evolution_type": "redundant_copy", "milestone_phase": "initial_report", "summary_delta": ""},
+            ),
+        ):
+            kept, quick_merges, stats = prefilter_redundant_copies_before_stage3(
+                candidates,
+                existing,
+                api_key="test-key",
+            )
+
+        self.assertEqual(len(kept), 2)
+        self.assertEqual(quick_merges, [])
+        self.assertEqual(stats["catalog_redundant"], 0)
 
 
 if __name__ == "__main__":

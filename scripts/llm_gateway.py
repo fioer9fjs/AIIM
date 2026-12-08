@@ -81,6 +81,12 @@ def is_semantic_embeddings_enabled() -> bool:
     return str("true" if raw is None else raw).strip().lower() not in _FALSY_ENV_VALUES
 
 
+def is_pre_stage3_dedup_enabled() -> bool:
+    """Returns True unless USE_PRE_STAGE3_DEDUP is explicitly disabled (0/false/no/off)."""
+    raw = os.environ.get("USE_PRE_STAGE3_DEDUP", "true")
+    return str("true" if raw is None else raw).strip().lower() not in _FALSY_ENV_VALUES
+
+
 def reset_llm_model_health() -> None:
     """Resets global/per-model cooldowns, circuit breaker states, TPM windows, adaptive pacing, and telemetry."""
     global LLM_COOLDOWN_UNTIL, LLM_LAST_REQUEST_AT

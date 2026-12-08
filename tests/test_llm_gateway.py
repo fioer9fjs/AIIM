@@ -398,6 +398,7 @@ class TestDecisionGatewayAndEmbeddings(unittest.TestCase):
         for fn, env_name in (
             (llm_gateway.is_decision_api_enabled, "USE_DECISION_API"),
             (llm_gateway.is_semantic_embeddings_enabled, "USE_SEMANTIC_EMBEDDINGS"),
+            (llm_gateway.is_pre_stage3_dedup_enabled, "USE_PRE_STAGE3_DEDUP"),
         ):
             with patch.dict(os.environ, {}, clear=False):
                 os.environ.pop(env_name, None)
