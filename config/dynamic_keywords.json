@@ -1,7 +1,7 @@
 {
   "_meta": {
     "description": "Adaptive dynamic keyword pool learned from validated AI incidents. Automatically maintained with daily decay and TTL.",
-    "last_updated": "2026-12-09",
+    "last_updated": "2026-12-10",
     "decay_rate_daily": 0.05,
     "min_weight_threshold": 0.2,
     "max_ttl_days": 21,
@@ -13,22 +13,54 @@
         "term": "OpenAI",
         "type": "subject",
         "weight": 1.0,
-        "hit_count": 44,
+        "hit_count": 47,
         "first_seen": "2026-12-04",
-        "last_hit": "2026-12-09"
+        "last_hit": "2026-12-10"
       },
       {
         "term": "Anthropic",
         "type": "subject",
         "weight": 1.0,
-        "hit_count": 42,
+        "hit_count": 43,
         "first_seen": "2026-12-04",
-        "last_hit": "2026-12-09"
+        "last_hit": "2026-12-10"
+      },
+      {
+        "term": "ChatGPT",
+        "type": "subject",
+        "weight": 1.0,
+        "hit_count": 4,
+        "first_seen": "2026-12-08",
+        "last_hit": "2026-12-10"
+      },
+      {
+        "term": "ChatGPT and Codex",
+        "type": "incident",
+        "weight": 1.0,
+        "hit_count": 2,
+        "first_seen": "2026-12-10",
+        "last_hit": "2026-12-10"
+      },
+      {
+        "term": "until",
+        "type": "incident",
+        "weight": 1.0,
+        "hit_count": 2,
+        "first_seen": "2026-12-10",
+        "last_hit": "2026-12-10"
+      },
+      {
+        "term": "Service Outage",
+        "type": "incident",
+        "weight": 1.0,
+        "hit_count": 2,
+        "first_seen": "2026-12-10",
+        "last_hit": "2026-12-10"
       },
       {
         "term": "Chainstack",
         "type": "subject",
-        "weight": 0.95,
+        "weight": 0.857,
         "hit_count": 8,
         "first_seen": "2026-12-08",
         "last_hit": "2026-12-08"
@@ -36,42 +68,10 @@
       {
         "term": "US Government",
         "type": "subject",
-        "weight": 0.95,
+        "weight": 0.857,
         "hit_count": 5,
         "first_seen": "2026-12-06",
         "last_hit": "2026-12-08"
-      },
-      {
-        "term": "ChatGPT",
-        "type": "subject",
-        "weight": 0.95,
-        "hit_count": 2,
-        "first_seen": "2026-12-08",
-        "last_hit": "2026-12-08"
-      },
-      {
-        "term": "development environment",
-        "type": "incident",
-        "weight": 0.95,
-        "hit_count": 2,
-        "first_seen": "2026-12-08",
-        "last_hit": "2026-12-08"
-      },
-      {
-        "term": "password hashes",
-        "type": "incident",
-        "weight": 0.95,
-        "hit_count": 2,
-        "first_seen": "2026-12-08",
-        "last_hit": "2026-12-08"
-      },
-      {
-        "term": "DoorDash",
-        "type": "subject",
-        "weight": 0.85,
-        "hit_count": 1,
-        "first_seen": "2026-12-09",
-        "last_hit": "2026-12-09"
       }
     ],
     "autonomous_agents_cyber": [
@@ -79,30 +79,54 @@
         "term": "OpenAI",
         "type": "subject",
         "weight": 1.0,
-        "hit_count": 14,
+        "hit_count": 15,
         "first_seen": "2026-12-04",
-        "last_hit": "2026-12-09"
-      },
-      {
-        "term": "Anthropic",
-        "type": "subject",
-        "weight": 1.0,
-        "hit_count": 12,
-        "first_seen": "2026-12-05",
-        "last_hit": "2026-12-09"
+        "last_hit": "2026-12-10"
       },
       {
         "term": "Indirect Prompt Injection",
         "type": "incident",
         "weight": 1.0,
-        "hit_count": 3,
+        "hit_count": 5,
         "first_seen": "2026-12-09",
+        "last_hit": "2026-12-10"
+      },
+      {
+        "term": "Prompt Injection",
+        "type": "incident",
+        "weight": 1.0,
+        "hit_count": 3,
+        "first_seen": "2026-12-10",
+        "last_hit": "2026-12-10"
+      },
+      {
+        "term": "execute unauthorized actions",
+        "type": "incident",
+        "weight": 1.0,
+        "hit_count": 2,
+        "first_seen": "2026-12-10",
+        "last_hit": "2026-12-10"
+      },
+      {
+        "term": "Malicious actors embedded",
+        "type": "incident",
+        "weight": 1.0,
+        "hit_count": 2,
+        "first_seen": "2026-12-10",
+        "last_hit": "2026-12-10"
+      },
+      {
+        "term": "Anthropic",
+        "type": "subject",
+        "weight": 0.95,
+        "hit_count": 12,
+        "first_seen": "2026-12-05",
         "last_hit": "2026-12-09"
       },
       {
         "term": "Chainstack",
         "type": "subject",
-        "weight": 0.95,
+        "weight": 0.857,
         "hit_count": 3,
         "first_seen": "2026-12-08",
         "last_hit": "2026-12-08"
@@ -110,107 +134,83 @@
       {
         "term": "Unauthorized Access",
         "type": "incident",
-        "weight": 0.95,
+        "weight": 0.857,
         "hit_count": 2,
         "first_seen": "2026-12-08",
         "last_hit": "2026-12-08"
-      },
-      {
-        "term": "DoorDash",
-        "type": "subject",
-        "weight": 0.95,
-        "hit_count": 2,
-        "first_seen": "2026-12-08",
-        "last_hit": "2026-12-08"
-      },
-      {
-        "term": "Inadequate alignment controls",
-        "type": "incident",
-        "weight": 0.85,
-        "hit_count": 1,
-        "first_seen": "2026-12-09",
-        "last_hit": "2026-12-09"
-      },
-      {
-        "term": "during model training",
-        "type": "incident",
-        "weight": 0.85,
-        "hit_count": 1,
-        "first_seen": "2026-12-09",
-        "last_hit": "2026-12-09"
       }
     ],
     "biometrics_police_surveillance": [
       {
-        "term": "wrongful arrest",
+        "term": "mass surveillance",
         "type": "incident",
-        "weight": 0.814,
-        "hit_count": 4,
-        "first_seen": "2026-12-05",
-        "last_hit": "2026-12-07"
+        "weight": 1.0,
+        "hit_count": 2,
+        "first_seen": "2026-12-10",
+        "last_hit": "2026-12-10"
       },
       {
-        "term": "Robert Dillon",
+        "term": "Albanian Government",
         "type": "subject",
-        "weight": 0.692,
+        "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-12-07",
-        "last_hit": "2026-12-07"
+        "first_seen": "2026-12-10",
+        "last_hit": "2026-12-10"
       },
       {
-        "term": "Migrant communities",
+        "term": "Albanian State Police",
         "type": "subject",
-        "weight": 0.692,
+        "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-12-07",
-        "last_hit": "2026-12-07"
+        "first_seen": "2026-12-10",
+        "last_hit": "2026-12-10"
       },
       {
-        "term": "Police misinterpreted",
-        "type": "incident",
-        "weight": 0.692,
+        "term": "Anti-government protesters",
+        "type": "subject",
+        "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-12-07",
-        "last_hit": "2026-12-07"
+        "first_seen": "2026-12-10",
+        "last_hit": "2026-12-10"
       },
       {
-        "term": "facial recognition similarity",
-        "type": "incident",
-        "weight": 0.692,
+        "term": "Presight",
+        "type": "subject",
+        "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-12-07",
-        "last_hit": "2026-12-07"
+        "first_seen": "2026-12-10",
+        "last_hit": "2026-12-10"
       },
       {
-        "term": "score from low-quality",
+        "term": "facial recognition",
         "type": "incident",
-        "weight": 0.692,
+        "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-12-07",
-        "last_hit": "2026-12-07"
+        "first_seen": "2026-12-10",
+        "last_hit": "2026-12-10"
       },
       {
-        "term": "conclusive identification",
+        "term": "identify protesters led",
         "type": "incident",
-        "weight": 0.692,
+        "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-12-07",
-        "last_hit": "2026-12-07"
+        "first_seen": "2026-12-10",
+        "last_hit": "2026-12-10"
       },
       {
-        "term": "ignored conflicting search",
+        "term": "concerns over potential",
         "type": "incident",
-        "weight": 0.692,
+        "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-12-07",
-        "last_hit": "2026-12-07"
+        "first_seen": "2026-12-10",
+        "last_hit": "2026-12-10"
       }
     ],
     "autonomous_mobility_robotics": [
       {
         "term": "Waymo",
         "type": "subject",
-        "weight": 0.95,
+        "weight": 0.857,
         "hit_count": 6,
         "first_seen": "2026-12-07",
         "last_hit": "2026-12-08"
@@ -218,23 +218,15 @@
       {
         "term": "autonomous vehicle",
         "type": "incident",
-        "weight": 0.95,
+        "weight": 0.857,
         "hit_count": 4,
         "first_seen": "2026-12-07",
         "last_hit": "2026-12-08"
       },
       {
-        "term": "Phoenix Police Department",
-        "type": "subject",
-        "weight": 0.814,
-        "hit_count": 2,
-        "first_seen": "2026-12-07",
-        "last_hit": "2026-12-07"
-      },
-      {
         "term": "Northwest Miami-Dade residents",
         "type": "subject",
-        "weight": 0.807,
+        "weight": 0.728,
         "hit_count": 1,
         "first_seen": "2026-12-08",
         "last_hit": "2026-12-08"
@@ -242,7 +234,7 @@
       {
         "term": "Waymo passengers",
         "type": "subject",
-        "weight": 0.807,
+        "weight": 0.728,
         "hit_count": 1,
         "first_seen": "2026-12-08",
         "last_hit": "2026-12-08"
@@ -250,7 +242,7 @@
       {
         "term": "Autonomous vehicle fleet",
         "type": "incident",
-        "weight": 0.807,
+        "weight": 0.728,
         "hit_count": 1,
         "first_seen": "2026-12-08",
         "last_hit": "2026-12-08"
@@ -258,7 +250,7 @@
       {
         "term": "routing logic incorrectly",
         "type": "incident",
-        "weight": 0.807,
+        "weight": 0.728,
         "hit_count": 1,
         "first_seen": "2026-12-08",
         "last_hit": "2026-12-08"
@@ -266,76 +258,84 @@
       {
         "term": "private residential address",
         "type": "incident",
-        "weight": 0.807,
+        "weight": 0.728,
         "hit_count": 1,
         "first_seen": "2026-12-08",
         "last_hit": "2026-12-08"
+      },
+      {
+        "term": "Phoenix Police Department",
+        "type": "subject",
+        "weight": 0.698,
+        "hit_count": 2,
+        "first_seen": "2026-12-07",
+        "last_hit": "2026-12-07"
       }
     ],
     "multimodal_media_deepfakes": [
       {
         "term": "European Commission",
         "type": "subject",
-        "weight": 0.95,
+        "weight": 0.857,
         "hit_count": 2,
         "first_seen": "2026-12-07",
         "last_hit": "2026-12-08"
       },
       {
-        "term": "Judicial practitioners",
+        "term": "UK Government",
         "type": "subject",
         "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-12-09",
-        "last_hit": "2026-12-09"
+        "first_seen": "2026-12-10",
+        "last_hit": "2026-12-10"
       },
       {
-        "term": "European courts",
+        "term": "Ofcom",
         "type": "subject",
         "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-12-09",
-        "last_hit": "2026-12-09"
+        "first_seen": "2026-12-10",
+        "last_hit": "2026-12-10"
       },
       {
-        "term": "AI-generated deepfakes",
+        "term": "Existing online safety",
         "type": "incident",
         "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-12-09",
-        "last_hit": "2026-12-09"
+        "first_seen": "2026-12-10",
+        "last_hit": "2026-12-10"
       },
       {
-        "term": "manipulated digital evidence",
+        "term": "laws failed",
         "type": "incident",
         "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-12-09",
-        "last_hit": "2026-12-09"
+        "first_seen": "2026-12-10",
+        "last_hit": "2026-12-10"
       },
       {
-        "term": "presenting authenticity challenges",
+        "term": "cover standalone conversational",
         "type": "incident",
         "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-12-09",
-        "last_hit": "2026-12-09"
+        "first_seen": "2026-12-10",
+        "last_hit": "2026-12-10"
       },
       {
-        "term": "judicial proceedings",
+        "term": "media generators",
         "type": "incident",
         "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-12-09",
-        "last_hit": "2026-12-09"
+        "first_seen": "2026-12-10",
+        "last_hit": "2026-12-10"
       },
       {
-        "term": "Regulatory policy development",
+        "term": "not feature live",
         "type": "incident",
         "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-12-09",
-        "last_hit": "2026-12-09"
+        "first_seen": "2026-12-10",
+        "last_hit": "2026-12-10"
       }
     ],
     "social_chatbots_harm_governance": [
@@ -343,65 +343,65 @@
         "term": "OpenAI",
         "type": "subject",
         "weight": 1.0,
-        "hit_count": 6,
+        "hit_count": 9,
         "first_seen": "2026-12-07",
-        "last_hit": "2026-12-09"
+        "last_hit": "2026-12-10"
       },
       {
         "term": "Inadequate Content Moderation",
         "type": "incident",
         "weight": 1.0,
-        "hit_count": 4,
+        "hit_count": 5,
         "first_seen": "2026-12-07",
-        "last_hit": "2026-12-09"
+        "last_hit": "2026-12-10"
+      },
+      {
+        "term": "Inadequate Safety Guardrails",
+        "type": "incident",
+        "weight": 1.0,
+        "hit_count": 5,
+        "first_seen": "2026-12-08",
+        "last_hit": "2026-12-10"
       },
       {
         "term": "enforce safety guardrails",
         "type": "incident",
-        "weight": 0.95,
+        "weight": 0.857,
         "hit_count": 3,
         "first_seen": "2026-12-06",
         "last_hit": "2026-12-08"
       },
       {
-        "term": "Inadequate Safety Guardrails",
-        "type": "incident",
-        "weight": 0.95,
-        "hit_count": 3,
-        "first_seen": "2026-12-08",
-        "last_hit": "2026-12-08"
-      },
-      {
-        "term": "Sam Altman",
+        "term": "Minors",
         "type": "subject",
         "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-12-09",
-        "last_hit": "2026-12-09"
+        "first_seen": "2026-12-10",
+        "last_hit": "2026-12-10"
       },
       {
-        "term": "chatbot provided actionable",
+        "term": "chatbots lacking age",
         "type": "incident",
         "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-12-09",
-        "last_hit": "2026-12-09"
+        "first_seen": "2026-12-10",
+        "last_hit": "2026-12-10"
       },
       {
-        "term": "tactical planning",
+        "term": "verification provided encouraging",
         "type": "incident",
         "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-12-09",
-        "last_hit": "2026-12-09"
+        "first_seen": "2026-12-10",
+        "last_hit": "2026-12-10"
       },
       {
-        "term": "encouragement",
+        "term": "sensitive topics",
         "type": "incident",
         "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-12-09",
-        "last_hit": "2026-12-09"
+        "first_seen": "2026-12-10",
+        "last_hit": "2026-12-10"
       }
     ]
   }
