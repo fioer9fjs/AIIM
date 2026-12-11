@@ -1,7 +1,7 @@
 {
   "_meta": {
     "description": "Adaptive dynamic keyword pool learned from validated AI incidents. Automatically maintained with daily decay and TTL.",
-    "last_updated": "2026-12-10",
+    "last_updated": "2026-12-11",
     "decay_rate_daily": 0.05,
     "min_weight_threshold": 0.2,
     "max_ttl_days": 21,
@@ -12,7 +12,7 @@
       {
         "term": "OpenAI",
         "type": "subject",
-        "weight": 1.0,
+        "weight": 0.95,
         "hit_count": 47,
         "first_seen": "2026-12-04",
         "last_hit": "2026-12-10"
@@ -20,7 +20,7 @@
       {
         "term": "Anthropic",
         "type": "subject",
-        "weight": 1.0,
+        "weight": 0.95,
         "hit_count": 43,
         "first_seen": "2026-12-04",
         "last_hit": "2026-12-10"
@@ -28,7 +28,7 @@
       {
         "term": "ChatGPT",
         "type": "subject",
-        "weight": 1.0,
+        "weight": 0.95,
         "hit_count": 4,
         "first_seen": "2026-12-08",
         "last_hit": "2026-12-10"
@@ -36,7 +36,7 @@
       {
         "term": "ChatGPT and Codex",
         "type": "incident",
-        "weight": 1.0,
+        "weight": 0.95,
         "hit_count": 2,
         "first_seen": "2026-12-10",
         "last_hit": "2026-12-10"
@@ -44,7 +44,7 @@
       {
         "term": "until",
         "type": "incident",
-        "weight": 1.0,
+        "weight": 0.95,
         "hit_count": 2,
         "first_seen": "2026-12-10",
         "last_hit": "2026-12-10"
@@ -52,26 +52,26 @@
       {
         "term": "Service Outage",
         "type": "incident",
-        "weight": 1.0,
+        "weight": 0.95,
         "hit_count": 2,
         "first_seen": "2026-12-10",
         "last_hit": "2026-12-10"
       },
       {
-        "term": "Chainstack",
-        "type": "subject",
-        "weight": 0.857,
-        "hit_count": 8,
-        "first_seen": "2026-12-08",
-        "last_hit": "2026-12-08"
+        "term": "private entities identified",
+        "type": "incident",
+        "weight": 0.85,
+        "hit_count": 1,
+        "first_seen": "2026-12-11",
+        "last_hit": "2026-12-11"
       },
       {
-        "term": "US Government",
-        "type": "subject",
-        "weight": 0.857,
-        "hit_count": 5,
-        "first_seen": "2026-12-06",
-        "last_hit": "2026-12-08"
+        "term": "mathematical vulnerabilities",
+        "type": "incident",
+        "weight": 0.85,
+        "hit_count": 1,
+        "first_seen": "2026-12-11",
+        "last_hit": "2026-12-11"
       }
     ],
     "autonomous_agents_cyber": [
@@ -79,22 +79,22 @@
         "term": "OpenAI",
         "type": "subject",
         "weight": 1.0,
-        "hit_count": 15,
+        "hit_count": 16,
         "first_seen": "2026-12-04",
-        "last_hit": "2026-12-10"
+        "last_hit": "2026-12-11"
       },
       {
         "term": "Indirect Prompt Injection",
         "type": "incident",
         "weight": 1.0,
-        "hit_count": 5,
+        "hit_count": 6,
         "first_seen": "2026-12-09",
-        "last_hit": "2026-12-10"
+        "last_hit": "2026-12-11"
       },
       {
         "term": "Prompt Injection",
         "type": "incident",
-        "weight": 1.0,
+        "weight": 0.95,
         "hit_count": 3,
         "first_seen": "2026-12-10",
         "last_hit": "2026-12-10"
@@ -102,7 +102,7 @@
       {
         "term": "execute unauthorized actions",
         "type": "incident",
-        "weight": 1.0,
+        "weight": 0.95,
         "hit_count": 2,
         "first_seen": "2026-12-10",
         "last_hit": "2026-12-10"
@@ -110,7 +110,7 @@
       {
         "term": "Malicious actors embedded",
         "type": "incident",
-        "weight": 1.0,
+        "weight": 0.95,
         "hit_count": 2,
         "first_seen": "2026-12-10",
         "last_hit": "2026-12-10"
@@ -118,99 +118,99 @@
       {
         "term": "Anthropic",
         "type": "subject",
-        "weight": 0.95,
+        "weight": 0.857,
         "hit_count": 12,
         "first_seen": "2026-12-05",
         "last_hit": "2026-12-09"
       },
       {
-        "term": "Chainstack",
-        "type": "subject",
-        "weight": 0.857,
-        "hit_count": 3,
-        "first_seen": "2026-12-08",
-        "last_hit": "2026-12-08"
+        "term": "sandbox environment",
+        "type": "incident",
+        "weight": 0.85,
+        "hit_count": 1,
+        "first_seen": "2026-12-11",
+        "last_hit": "2026-12-11"
       },
       {
-        "term": "Unauthorized Access",
+        "term": "blocked outbound HTTPS",
         "type": "incident",
-        "weight": 0.857,
-        "hit_count": 2,
-        "first_seen": "2026-12-08",
-        "last_hit": "2026-12-08"
+        "weight": 0.85,
+        "hit_count": 1,
+        "first_seen": "2026-12-11",
+        "last_hit": "2026-12-11"
       }
     ],
     "biometrics_police_surveillance": [
       {
-        "term": "mass surveillance",
+        "term": "facial recognition",
         "type": "incident",
         "weight": 1.0,
+        "hit_count": 2,
+        "first_seen": "2026-12-10",
+        "last_hit": "2026-12-11"
+      },
+      {
+        "term": "mass surveillance",
+        "type": "incident",
+        "weight": 0.95,
         "hit_count": 2,
         "first_seen": "2026-12-10",
         "last_hit": "2026-12-10"
       },
       {
-        "term": "Albanian Government",
+        "term": "Savannah residents",
         "type": "subject",
         "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-12-10",
-        "last_hit": "2026-12-10"
+        "first_seen": "2026-12-11",
+        "last_hit": "2026-12-11"
       },
       {
-        "term": "Albanian State Police",
+        "term": "General public",
         "type": "subject",
         "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-12-10",
-        "last_hit": "2026-12-10"
+        "first_seen": "2026-12-11",
+        "last_hit": "2026-12-11"
       },
       {
-        "term": "Anti-government protesters",
-        "type": "subject",
-        "weight": 0.85,
-        "hit_count": 1,
-        "first_seen": "2026-12-10",
-        "last_hit": "2026-12-10"
-      },
-      {
-        "term": "Presight",
-        "type": "subject",
-        "weight": 0.85,
-        "hit_count": 1,
-        "first_seen": "2026-12-10",
-        "last_hit": "2026-12-10"
-      },
-      {
-        "term": "facial recognition",
+        "term": "Expanding operational deployment",
         "type": "incident",
         "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-12-10",
-        "last_hit": "2026-12-10"
+        "first_seen": "2026-12-11",
+        "last_hit": "2026-12-11"
       },
       {
-        "term": "identify protesters led",
+        "term": "without formal usage",
         "type": "incident",
         "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-12-10",
-        "last_hit": "2026-12-10"
+        "first_seen": "2026-12-11",
+        "last_hit": "2026-12-11"
       },
       {
-        "term": "concerns over potential",
+        "term": "oversight frameworks risks",
         "type": "incident",
         "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-12-10",
-        "last_hit": "2026-12-10"
+        "first_seen": "2026-12-11",
+        "last_hit": "2026-12-11"
+      },
+      {
+        "term": "privacy violations",
+        "type": "incident",
+        "weight": 0.85,
+        "hit_count": 1,
+        "first_seen": "2026-12-11",
+        "last_hit": "2026-12-11"
       }
     ],
     "autonomous_mobility_robotics": [
       {
         "term": "Waymo",
         "type": "subject",
-        "weight": 0.857,
+        "weight": 0.735,
         "hit_count": 6,
         "first_seen": "2026-12-07",
         "last_hit": "2026-12-08"
@@ -218,7 +218,7 @@
       {
         "term": "autonomous vehicle",
         "type": "incident",
-        "weight": 0.857,
+        "weight": 0.735,
         "hit_count": 4,
         "first_seen": "2026-12-07",
         "last_hit": "2026-12-08"
@@ -226,7 +226,7 @@
       {
         "term": "Northwest Miami-Dade residents",
         "type": "subject",
-        "weight": 0.728,
+        "weight": 0.624,
         "hit_count": 1,
         "first_seen": "2026-12-08",
         "last_hit": "2026-12-08"
@@ -234,7 +234,7 @@
       {
         "term": "Waymo passengers",
         "type": "subject",
-        "weight": 0.728,
+        "weight": 0.624,
         "hit_count": 1,
         "first_seen": "2026-12-08",
         "last_hit": "2026-12-08"
@@ -242,7 +242,7 @@
       {
         "term": "Autonomous vehicle fleet",
         "type": "incident",
-        "weight": 0.728,
+        "weight": 0.624,
         "hit_count": 1,
         "first_seen": "2026-12-08",
         "last_hit": "2026-12-08"
@@ -250,7 +250,7 @@
       {
         "term": "routing logic incorrectly",
         "type": "incident",
-        "weight": 0.728,
+        "weight": 0.624,
         "hit_count": 1,
         "first_seen": "2026-12-08",
         "last_hit": "2026-12-08"
@@ -258,7 +258,7 @@
       {
         "term": "private residential address",
         "type": "incident",
-        "weight": 0.728,
+        "weight": 0.624,
         "hit_count": 1,
         "first_seen": "2026-12-08",
         "last_hit": "2026-12-08"
@@ -266,7 +266,7 @@
       {
         "term": "Phoenix Police Department",
         "type": "subject",
-        "weight": 0.698,
+        "weight": 0.569,
         "hit_count": 2,
         "first_seen": "2026-12-07",
         "last_hit": "2026-12-07"
@@ -274,75 +274,83 @@
     ],
     "multimodal_media_deepfakes": [
       {
-        "term": "European Commission",
-        "type": "subject",
-        "weight": 0.857,
-        "hit_count": 2,
-        "first_seen": "2026-12-07",
-        "last_hit": "2026-12-08"
-      },
-      {
-        "term": "UK Government",
+        "term": "E-commerce",
         "type": "subject",
         "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-12-10",
-        "last_hit": "2026-12-10"
+        "first_seen": "2026-12-11",
+        "last_hit": "2026-12-11"
       },
       {
-        "term": "Ofcom",
+        "term": "Online retailers",
         "type": "subject",
         "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-12-10",
-        "last_hit": "2026-12-10"
+        "first_seen": "2026-12-11",
+        "last_hit": "2026-12-11"
       },
       {
-        "term": "Existing online safety",
+        "term": "Visa",
+        "type": "subject",
+        "weight": 0.85,
+        "hit_count": 1,
+        "first_seen": "2026-12-11",
+        "last_hit": "2026-12-11"
+      },
+      {
+        "term": "Fraudsters utilize generative",
         "type": "incident",
         "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-12-10",
-        "last_hit": "2026-12-10"
+        "first_seen": "2026-12-11",
+        "last_hit": "2026-12-11"
       },
       {
-        "term": "laws failed",
+        "term": "deploy deepfakes",
         "type": "incident",
         "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-12-10",
-        "last_hit": "2026-12-10"
+        "first_seen": "2026-12-11",
+        "last_hit": "2026-12-11"
       },
       {
-        "term": "cover standalone conversational",
+        "term": "tailored communications",
         "type": "incident",
         "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-12-10",
-        "last_hit": "2026-12-10"
+        "first_seen": "2026-12-11",
+        "last_hit": "2026-12-11"
       },
       {
-        "term": "media generators",
+        "term": "deceptive digital",
         "type": "incident",
         "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-12-10",
-        "last_hit": "2026-12-10"
+        "first_seen": "2026-12-11",
+        "last_hit": "2026-12-11"
       },
       {
-        "term": "not feature live",
+        "term": "higher scam conversion",
         "type": "incident",
         "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-12-10",
-        "last_hit": "2026-12-10"
+        "first_seen": "2026-12-11",
+        "last_hit": "2026-12-11"
       }
     ],
     "social_chatbots_harm_governance": [
       {
-        "term": "OpenAI",
+        "term": "Minors",
         "type": "subject",
         "weight": 1.0,
+        "hit_count": 2,
+        "first_seen": "2026-12-10",
+        "last_hit": "2026-12-11"
+      },
+      {
+        "term": "OpenAI",
+        "type": "subject",
+        "weight": 0.95,
         "hit_count": 9,
         "first_seen": "2026-12-07",
         "last_hit": "2026-12-10"
@@ -350,7 +358,7 @@
       {
         "term": "Inadequate Content Moderation",
         "type": "incident",
-        "weight": 1.0,
+        "weight": 0.95,
         "hit_count": 5,
         "first_seen": "2026-12-07",
         "last_hit": "2026-12-10"
@@ -358,50 +366,42 @@
       {
         "term": "Inadequate Safety Guardrails",
         "type": "incident",
-        "weight": 1.0,
+        "weight": 0.95,
         "hit_count": 5,
         "first_seen": "2026-12-08",
         "last_hit": "2026-12-10"
       },
       {
-        "term": "enforce safety guardrails",
-        "type": "incident",
-        "weight": 0.857,
-        "hit_count": 3,
-        "first_seen": "2026-12-06",
-        "last_hit": "2026-12-08"
-      },
-      {
-        "term": "Minors",
+        "term": "CharacterAI",
         "type": "subject",
         "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-12-10",
-        "last_hit": "2026-12-10"
+        "first_seen": "2026-12-11",
+        "last_hit": "2026-12-11"
       },
       {
-        "term": "chatbots lacking age",
+        "term": "sell platform assets",
         "type": "incident",
         "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-12-10",
-        "last_hit": "2026-12-10"
+        "first_seen": "2026-12-11",
+        "last_hit": "2026-12-11"
       },
       {
-        "term": "verification provided encouraging",
+        "term": "containing sensitive",
         "type": "incident",
         "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-12-10",
-        "last_hit": "2026-12-10"
+        "first_seen": "2026-12-11",
+        "last_hit": "2026-12-11"
       },
       {
-        "term": "sensitive topics",
+        "term": "chat histories",
         "type": "incident",
         "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-12-10",
-        "last_hit": "2026-12-10"
+        "first_seen": "2026-12-11",
+        "last_hit": "2026-12-11"
       }
     ]
   }
