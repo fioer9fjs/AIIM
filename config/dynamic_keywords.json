@@ -13,7 +13,7 @@
         "term": "OpenAI",
         "type": "subject",
         "weight": 1.0,
-        "hit_count": 55,
+        "hit_count": 56,
         "first_seen": "2026-12-04",
         "last_hit": "2026-12-16"
       },
@@ -21,7 +21,7 @@
         "term": "Anthropic",
         "type": "subject",
         "weight": 1.0,
-        "hit_count": 51,
+        "hit_count": 52,
         "first_seen": "2026-12-04",
         "last_hit": "2026-12-16"
       },
@@ -34,12 +34,12 @@
         "last_hit": "2026-12-16"
       },
       {
-        "term": "General public",
+        "term": "Infomaniak",
         "type": "subject",
-        "weight": 0.902,
+        "weight": 1.0,
         "hit_count": 2,
-        "first_seen": "2026-12-14",
-        "last_hit": "2026-12-14"
+        "first_seen": "2026-12-16",
+        "last_hit": "2026-12-16"
       },
       {
         "term": "Bitcoin network",
@@ -76,36 +76,20 @@
     ],
     "autonomous_agents_cyber": [
       {
-        "term": "Security Guardrails",
-        "type": "incident",
-        "weight": 0.902,
-        "hit_count": 3,
-        "first_seen": "2026-12-14",
-        "last_hit": "2026-12-14"
-      },
-      {
-        "term": "TrendLife",
+        "term": "Large Language",
         "type": "subject",
-        "weight": 0.902,
+        "weight": 1.0,
         "hit_count": 2,
-        "first_seen": "2026-12-14",
-        "last_hit": "2026-12-14"
+        "first_seen": "2026-12-16",
+        "last_hit": "2026-12-16"
       },
       {
-        "term": "unauthorized actions",
+        "term": "conduct reconnaissance",
         "type": "incident",
-        "weight": 0.902,
+        "weight": 1.0,
         "hit_count": 2,
-        "first_seen": "2026-12-14",
-        "last_hit": "2026-12-14"
-      },
-      {
-        "term": "Inadequate User Guidance",
-        "type": "incident",
-        "weight": 0.902,
-        "hit_count": 2,
-        "first_seen": "2026-12-14",
-        "last_hit": "2026-12-14"
+        "first_seen": "2026-12-16",
+        "last_hit": "2026-12-16"
       },
       {
         "term": "GitHub",
@@ -138,13 +122,29 @@
         "hit_count": 1,
         "first_seen": "2026-12-16",
         "last_hit": "2026-12-16"
+      },
+      {
+        "term": "OECD",
+        "type": "subject",
+        "weight": 0.85,
+        "hit_count": 1,
+        "first_seen": "2026-12-16",
+        "last_hit": "2026-12-16"
+      },
+      {
+        "term": "SAP",
+        "type": "subject",
+        "weight": 0.85,
+        "hit_count": 1,
+        "first_seen": "2026-12-16",
+        "last_hit": "2026-12-16"
       }
     ],
     "biometrics_police_surveillance": [
       {
         "term": "facial recognition",
         "type": "incident",
-        "weight": 0.815,
+        "weight": 0.699,
         "hit_count": 3,
         "first_seen": "2026-12-10",
         "last_hit": "2026-12-13"
@@ -152,7 +152,7 @@
       {
         "term": "mass surveillance",
         "type": "incident",
-        "weight": 0.815,
+        "weight": 0.699,
         "hit_count": 3,
         "first_seen": "2026-12-10",
         "last_hit": "2026-12-13"
@@ -160,7 +160,7 @@
       {
         "term": "Presight",
         "type": "subject",
-        "weight": 0.692,
+        "weight": 0.593,
         "hit_count": 1,
         "first_seen": "2026-12-13",
         "last_hit": "2026-12-13"
@@ -168,7 +168,7 @@
       {
         "term": "G42",
         "type": "subject",
-        "weight": 0.692,
+        "weight": 0.593,
         "hit_count": 1,
         "first_seen": "2026-12-13",
         "last_hit": "2026-12-13"
@@ -176,7 +176,7 @@
       {
         "term": "Sanzhar Bokayev",
         "type": "subject",
-        "weight": 0.692,
+        "weight": 0.593,
         "hit_count": 1,
         "first_seen": "2026-12-13",
         "last_hit": "2026-12-13"
@@ -184,7 +184,7 @@
       {
         "term": "Kazakhstani authorities",
         "type": "subject",
-        "weight": 0.692,
+        "weight": 0.593,
         "hit_count": 1,
         "first_seen": "2026-12-13",
         "last_hit": "2026-12-13"
@@ -192,7 +192,7 @@
       {
         "term": "Albanian government",
         "type": "subject",
-        "weight": 0.692,
+        "weight": 0.593,
         "hit_count": 1,
         "first_seen": "2026-12-13",
         "last_hit": "2026-12-13"
@@ -200,21 +200,13 @@
       {
         "term": "authoritarian-backed entities",
         "type": "incident",
-        "weight": 0.692,
+        "weight": 0.593,
         "hit_count": 1,
         "first_seen": "2026-12-13",
         "last_hit": "2026-12-13"
       }
     ],
     "autonomous_mobility_robotics": [
-      {
-        "term": "Tesla",
-        "type": "subject",
-        "weight": 0.902,
-        "hit_count": 2,
-        "first_seen": "2026-12-14",
-        "last_hit": "2026-12-14"
-      },
       {
         "term": "Tesla Inc",
         "type": "subject",
@@ -270,6 +262,14 @@
         "hit_count": 1,
         "first_seen": "2026-12-16",
         "last_hit": "2026-12-16"
+      },
+      {
+        "term": "Tesla",
+        "type": "subject",
+        "weight": 0.814,
+        "hit_count": 2,
+        "first_seen": "2026-12-14",
+        "last_hit": "2026-12-14"
       }
     ],
     "multimodal_media_deepfakes": [
@@ -343,33 +343,25 @@
         "term": "OpenAI",
         "type": "subject",
         "weight": 1.0,
-        "hit_count": 14,
+        "hit_count": 16,
         "first_seen": "2026-12-07",
         "last_hit": "2026-12-16"
       },
       {
         "term": "safety guardrails",
         "type": "incident",
-        "weight": 0.902,
-        "hit_count": 3,
+        "weight": 1.0,
+        "hit_count": 4,
         "first_seen": "2026-12-14",
-        "last_hit": "2026-12-14"
+        "last_hit": "2026-12-16"
       },
       {
-        "term": "Inadequate Content Moderation",
-        "type": "incident",
-        "weight": 0.902,
+        "term": "Anthropic",
+        "type": "subject",
+        "weight": 1.0,
         "hit_count": 2,
-        "first_seen": "2026-12-14",
-        "last_hit": "2026-12-14"
-      },
-      {
-        "term": "local languages",
-        "type": "incident",
-        "weight": 0.902,
-        "hit_count": 2,
-        "first_seen": "2026-12-14",
-        "last_hit": "2026-12-14"
+        "first_seen": "2026-12-16",
+        "last_hit": "2026-12-16"
       },
       {
         "term": "Strang Family",
@@ -397,6 +389,14 @@
       },
       {
         "term": "assurances and risk",
+        "type": "incident",
+        "weight": 0.85,
+        "hit_count": 1,
+        "first_seen": "2026-12-16",
+        "last_hit": "2026-12-16"
+      },
+      {
+        "term": "Inadequate emotional",
         "type": "incident",
         "weight": 0.85,
         "hit_count": 1,
