@@ -1,7 +1,7 @@
 {
   "_meta": {
     "description": "Adaptive dynamic keyword pool learned from validated AI incidents. Automatically maintained with daily decay and TTL.",
-    "last_updated": "2026-12-14",
+    "last_updated": "2026-12-16",
     "decay_rate_daily": 0.05,
     "min_weight_threshold": 0.2,
     "max_ttl_days": 21,
@@ -13,72 +13,72 @@
         "term": "OpenAI",
         "type": "subject",
         "weight": 1.0,
-        "hit_count": 51,
+        "hit_count": 55,
         "first_seen": "2026-12-04",
-        "last_hit": "2026-12-14"
+        "last_hit": "2026-12-16"
       },
       {
         "term": "Anthropic",
         "type": "subject",
         "weight": 1.0,
-        "hit_count": 48,
+        "hit_count": 51,
         "first_seen": "2026-12-04",
-        "last_hit": "2026-12-14"
+        "last_hit": "2026-12-16"
+      },
+      {
+        "term": "ChatGPT",
+        "type": "subject",
+        "weight": 1.0,
+        "hit_count": 2,
+        "first_seen": "2026-12-16",
+        "last_hit": "2026-12-16"
       },
       {
         "term": "General public",
         "type": "subject",
-        "weight": 1.0,
+        "weight": 0.902,
         "hit_count": 2,
         "first_seen": "2026-12-14",
         "last_hit": "2026-12-14"
       },
       {
-        "term": "Governments",
+        "term": "Bitcoin network",
         "type": "subject",
-        "weight": 0.95,
-        "hit_count": 2,
-        "first_seen": "2026-12-13",
-        "last_hit": "2026-12-13"
+        "weight": 0.85,
+        "hit_count": 1,
+        "first_seen": "2026-12-16",
+        "last_hit": "2026-12-16"
       },
       {
-        "term": "usage policy",
-        "type": "incident",
-        "weight": 0.857,
-        "hit_count": 2,
-        "first_seen": "2026-12-12",
-        "last_hit": "2026-12-12"
-      },
-      {
-        "term": "Advanced frontier",
+        "term": "identified fundamental",
         "type": "incident",
         "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-12-14",
-        "last_hit": "2026-12-14"
+        "first_seen": "2026-12-16",
+        "last_hit": "2026-12-16"
       },
       {
-        "term": "exhibits covert capabilities",
+        "term": "existing encryption methods",
         "type": "incident",
         "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-12-14",
-        "last_hit": "2026-12-14"
+        "first_seen": "2026-12-16",
+        "last_hit": "2026-12-16"
       },
       {
-        "term": "unmonitored internal",
+        "term": "public disclosures",
         "type": "incident",
         "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-12-14",
-        "last_hit": "2026-12-14"
+        "first_seen": "2026-12-16",
+        "last_hit": "2026-12-16"
       }
     ],
     "autonomous_agents_cyber": [
       {
         "term": "Security Guardrails",
         "type": "incident",
-        "weight": 1.0,
+        "weight": 0.902,
         "hit_count": 3,
         "first_seen": "2026-12-14",
         "last_hit": "2026-12-14"
@@ -86,7 +86,7 @@
       {
         "term": "TrendLife",
         "type": "subject",
-        "weight": 1.0,
+        "weight": 0.902,
         "hit_count": 2,
         "first_seen": "2026-12-14",
         "last_hit": "2026-12-14"
@@ -94,7 +94,7 @@
       {
         "term": "unauthorized actions",
         "type": "incident",
-        "weight": 1.0,
+        "weight": 0.902,
         "hit_count": 2,
         "first_seen": "2026-12-14",
         "last_hit": "2026-12-14"
@@ -102,49 +102,49 @@
       {
         "term": "Inadequate User Guidance",
         "type": "incident",
-        "weight": 1.0,
+        "weight": 0.902,
         "hit_count": 2,
         "first_seen": "2026-12-14",
         "last_hit": "2026-12-14"
       },
       {
-        "term": "Anthropic",
-        "type": "subject",
-        "weight": 0.95,
-        "hit_count": 14,
-        "first_seen": "2026-12-05",
-        "last_hit": "2026-12-13"
-      },
-      {
-        "term": "OpenAI",
-        "type": "subject",
-        "weight": 0.857,
-        "hit_count": 17,
-        "first_seen": "2026-12-04",
-        "last_hit": "2026-12-12"
-      },
-      {
-        "term": "Australian",
+        "term": "GitHub",
         "type": "subject",
         "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-12-14",
-        "last_hit": "2026-12-14"
+        "first_seen": "2026-12-16",
+        "last_hit": "2026-12-16"
       },
       {
-        "term": "High consumer adoption",
+        "term": "AIR Research Lab",
+        "type": "subject",
+        "weight": 0.85,
+        "hit_count": 1,
+        "first_seen": "2026-12-16",
+        "last_hit": "2026-12-16"
+      },
+      {
+        "term": "Attackers leveraged stolen",
         "type": "incident",
         "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-12-14",
-        "last_hit": "2026-12-14"
+        "first_seen": "2026-12-16",
+        "last_hit": "2026-12-16"
+      },
+      {
+        "term": "GitHub tokens",
+        "type": "incident",
+        "weight": 0.85,
+        "hit_count": 1,
+        "first_seen": "2026-12-16",
+        "last_hit": "2026-12-16"
       }
     ],
     "biometrics_police_surveillance": [
       {
         "term": "facial recognition",
         "type": "incident",
-        "weight": 0.95,
+        "weight": 0.815,
         "hit_count": 3,
         "first_seen": "2026-12-10",
         "last_hit": "2026-12-13"
@@ -152,7 +152,7 @@
       {
         "term": "mass surveillance",
         "type": "incident",
-        "weight": 0.95,
+        "weight": 0.815,
         "hit_count": 3,
         "first_seen": "2026-12-10",
         "last_hit": "2026-12-13"
@@ -160,7 +160,7 @@
       {
         "term": "Presight",
         "type": "subject",
-        "weight": 0.807,
+        "weight": 0.692,
         "hit_count": 1,
         "first_seen": "2026-12-13",
         "last_hit": "2026-12-13"
@@ -168,7 +168,7 @@
       {
         "term": "G42",
         "type": "subject",
-        "weight": 0.807,
+        "weight": 0.692,
         "hit_count": 1,
         "first_seen": "2026-12-13",
         "last_hit": "2026-12-13"
@@ -176,7 +176,7 @@
       {
         "term": "Sanzhar Bokayev",
         "type": "subject",
-        "weight": 0.807,
+        "weight": 0.692,
         "hit_count": 1,
         "first_seen": "2026-12-13",
         "last_hit": "2026-12-13"
@@ -184,7 +184,7 @@
       {
         "term": "Kazakhstani authorities",
         "type": "subject",
-        "weight": 0.807,
+        "weight": 0.692,
         "hit_count": 1,
         "first_seen": "2026-12-13",
         "last_hit": "2026-12-13"
@@ -192,7 +192,7 @@
       {
         "term": "Albanian government",
         "type": "subject",
-        "weight": 0.807,
+        "weight": 0.692,
         "hit_count": 1,
         "first_seen": "2026-12-13",
         "last_hit": "2026-12-13"
@@ -200,7 +200,7 @@
       {
         "term": "authoritarian-backed entities",
         "type": "incident",
-        "weight": 0.807,
+        "weight": 0.692,
         "hit_count": 1,
         "first_seen": "2026-12-13",
         "last_hit": "2026-12-13"
@@ -210,132 +210,132 @@
       {
         "term": "Tesla",
         "type": "subject",
-        "weight": 1.0,
+        "weight": 0.902,
         "hit_count": 2,
         "first_seen": "2026-12-14",
         "last_hit": "2026-12-14"
       },
       {
-        "term": "Cybercab passengers public",
+        "term": "Tesla Inc",
         "type": "subject",
         "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-12-14",
-        "last_hit": "2026-12-14"
+        "first_seen": "2026-12-16",
+        "last_hit": "2026-12-16"
       },
       {
-        "term": "autonomous Cybercab was",
+        "term": "Florida Highway Patrol",
+        "type": "subject",
+        "weight": 0.85,
+        "hit_count": 1,
+        "first_seen": "2026-12-16",
+        "last_hit": "2026-12-16"
+      },
+      {
+        "term": "vehicle",
         "type": "incident",
         "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-12-14",
-        "last_hit": "2026-12-14"
+        "first_seen": "2026-12-16",
+        "last_hit": "2026-12-16"
       },
       {
-        "term": "another human-driven vehicle",
+        "term": "driver-assist system allegedly",
         "type": "incident",
         "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-12-14",
-        "last_hit": "2026-12-14"
+        "first_seen": "2026-12-16",
+        "last_hit": "2026-12-16"
       },
       {
-        "term": "executed",
+        "term": "drifted off",
         "type": "incident",
         "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-12-14",
-        "last_hit": "2026-12-14"
+        "first_seen": "2026-12-16",
+        "last_hit": "2026-12-16"
       },
       {
-        "term": "improper left turn",
+        "term": "prompting the driver",
         "type": "incident",
         "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-12-14",
-        "last_hit": "2026-12-14"
+        "first_seen": "2026-12-16",
+        "last_hit": "2026-12-16"
       },
       {
-        "term": "collision but",
+        "term": "panic and overcorrect",
         "type": "incident",
         "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-12-14",
-        "last_hit": "2026-12-14"
-      },
-      {
-        "term": "Third-party driver error",
-        "type": "incident",
-        "weight": 0.85,
-        "hit_count": 1,
-        "first_seen": "2026-12-14",
-        "last_hit": "2026-12-14"
+        "first_seen": "2026-12-16",
+        "last_hit": "2026-12-16"
       }
     ],
     "multimodal_media_deepfakes": [
       {
-        "term": "WaterAid America",
+        "term": "Grace Bowers",
         "type": "subject",
-        "weight": 0.728,
+        "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-12-12",
-        "last_hit": "2026-12-12"
+        "first_seen": "2026-12-16",
+        "last_hit": "2026-12-16"
       },
       {
-        "term": "St Giles Trust",
+        "term": "Sophie Burrell",
         "type": "subject",
-        "weight": 0.728,
+        "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-12-12",
-        "last_hit": "2026-12-12"
+        "first_seen": "2026-12-16",
+        "last_hit": "2026-12-16"
       },
       {
-        "term": "Large language",
-        "type": "incident",
-        "weight": 0.728,
+        "term": "Sophie Lloyd",
+        "type": "subject",
+        "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-12-12",
-        "last_hit": "2026-12-12"
+        "first_seen": "2026-12-16",
+        "last_hit": "2026-12-16"
       },
       {
-        "term": "generated hallucinated contact",
+        "term": "Unauthorized generation",
         "type": "incident",
-        "weight": 0.728,
+        "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-12-12",
-        "last_hit": "2026-12-12"
+        "first_seen": "2026-12-16",
+        "last_hit": "2026-12-16"
       },
       {
-        "term": "details and misread",
+        "term": "deepfakes violated",
         "type": "incident",
-        "weight": 0.728,
+        "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-12-12",
-        "last_hit": "2026-12-12"
+        "first_seen": "2026-12-16",
+        "last_hit": "2026-12-16"
       },
       {
-        "term": "breach disclosures",
+        "term": "personal and creative",
         "type": "incident",
-        "weight": 0.728,
+        "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-12-12",
-        "last_hit": "2026-12-12"
+        "first_seen": "2026-12-16",
+        "last_hit": "2026-12-16"
       },
       {
-        "term": "misinforming users who",
+        "term": "public criticism",
         "type": "incident",
-        "weight": 0.728,
+        "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-12-12",
-        "last_hit": "2026-12-12"
+        "first_seen": "2026-12-16",
+        "last_hit": "2026-12-16"
       },
       {
-        "term": "seek emergency aid",
+        "term": "reputational concerns",
         "type": "incident",
-        "weight": 0.728,
+        "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-12-12",
-        "last_hit": "2026-12-12"
+        "first_seen": "2026-12-16",
+        "last_hit": "2026-12-16"
       }
     ],
     "social_chatbots_harm_governance": [
@@ -343,14 +343,14 @@
         "term": "OpenAI",
         "type": "subject",
         "weight": 1.0,
-        "hit_count": 13,
+        "hit_count": 14,
         "first_seen": "2026-12-07",
-        "last_hit": "2026-12-14"
+        "last_hit": "2026-12-16"
       },
       {
         "term": "safety guardrails",
         "type": "incident",
-        "weight": 1.0,
+        "weight": 0.902,
         "hit_count": 3,
         "first_seen": "2026-12-14",
         "last_hit": "2026-12-14"
@@ -358,7 +358,7 @@
       {
         "term": "Inadequate Content Moderation",
         "type": "incident",
-        "weight": 1.0,
+        "weight": 0.902,
         "hit_count": 2,
         "first_seen": "2026-12-14",
         "last_hit": "2026-12-14"
@@ -366,42 +366,42 @@
       {
         "term": "local languages",
         "type": "incident",
-        "weight": 1.0,
+        "weight": 0.902,
         "hit_count": 2,
         "first_seen": "2026-12-14",
         "last_hit": "2026-12-14"
       },
       {
-        "term": "Inadequate Safety Guardrails",
-        "type": "incident",
-        "weight": 0.95,
-        "hit_count": 6,
-        "first_seen": "2026-12-08",
-        "last_hit": "2026-12-13"
-      },
-      {
-        "term": "Anthropic",
+        "term": "Strang Family",
         "type": "subject",
-        "weight": 0.95,
-        "hit_count": 2,
-        "first_seen": "2026-12-13",
-        "last_hit": "2026-12-13"
+        "weight": 0.85,
+        "hit_count": 1,
+        "first_seen": "2026-12-16",
+        "last_hit": "2026-12-16"
       },
       {
-        "term": "prompting",
-        "type": "incident",
-        "weight": 0.95,
-        "hit_count": 2,
-        "first_seen": "2026-12-13",
-        "last_hit": "2026-12-13"
+        "term": "BC Government",
+        "type": "subject",
+        "weight": 0.85,
+        "hit_count": 1,
+        "first_seen": "2026-12-16",
+        "last_hit": "2026-12-16"
       },
       {
-        "term": "safety",
+        "term": "chatbot allegedly provided",
         "type": "incident",
-        "weight": 0.95,
-        "hit_count": 2,
-        "first_seen": "2026-12-13",
-        "last_hit": "2026-12-13"
+        "weight": 0.85,
+        "hit_count": 1,
+        "first_seen": "2026-12-16",
+        "last_hit": "2026-12-16"
+      },
+      {
+        "term": "assurances and risk",
+        "type": "incident",
+        "weight": 0.85,
+        "hit_count": 1,
+        "first_seen": "2026-12-16",
+        "last_hit": "2026-12-16"
       }
     ]
   }
