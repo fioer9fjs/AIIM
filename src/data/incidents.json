@@ -4301,8 +4301,8 @@
   {
     "incident_id": "INC-20261012-288",
     "title": "Tesla Robotaxis Investigated Over Speeding in School Zones",
-    "summary": "US regulators launched a preliminary probe into 1,000 Tesla robotaxis and Model Y vehicles following complaints and video evidence showing self-driving vehicles speeding through active school zones in at least four incidents. The investigation highlights ongoing safety and regulatory challenges during Tesla's rollout of autonomous vehicles.",
-    "full_text": "Tesla is facing an investigation from US regulators over claims its self-driving robotaxis have been speeding in school zones – the latest hurdle in its long-awaited rollout of fully autonomous vehicles.\n\nThe National Highway Traffic Safety Administration said it launched a preliminary probe into 1,000 Tesla Cybercabs and Model Y vehicles, which have a self-driving mode, from the 2026 model year, according to a notice on the agency’s site.\n\nIt stemmed from a complaint that the self-driving taxis have been caught speeding through active school zones in at least four incidents, including video footage as evidence, regulators said. The NHTSA has not yet decided whether to launch a full-fledged investigation.\n\nElon Musk’s automaker launched its highly-anticipated robotaxi service in Austin, Tex., late last year, though it was a limited rollout and the vehicles still required human drivers on-board.\n\nThe electric vehicle-maker followed up last month with its driverless Cybercab – a new model without traditional controls like a steering wheel or brake pedals.\n\nMusk has billed the Cybercab as a key facet of the company’s long-term path to growth, as well as a focus on AI and robots, as Tesla has suffered with slumping sales of its electric cars – but it’s been a bumpy ride for robotaxis.\n\nIn September, the NHTSA launched another investigation into whether Tesla properly certified its autonomous Cybercabs, after the shiny gold vehicles were recorded driving around the streets of Austin.\n\nWaymo – the leading robotaxi operator owned by Alphabet – has also raised several safety concerns, including issues with school zones.\n\nThe NHTSA similarly probed Waymo last year following reports its self-driving cars may have failed to fully slow or stop for school buses.\n\nIn January, Waymo again faced scrutiny after one of its self-driving vehicles struck a child near an elementary school in Santa Monica.\n\nThe child got up and walked to the sidewalk after the incident, and Waymo called 911, according to the company. The child had minor injuries.\n\nTesla did not immediately respond to The Post’s request for comment.",
+    "summary": "The National Highway Traffic Safety Administration (NHTSA) opened a defect petition review to examine allegations that Tesla Robotaxis exceed speed limits in active school zones. A subsequent consumer survey revealed that 73% of electric vehicle shoppers expressed concern over the allegations, and 70% believe the robotaxi service should be paused near schools pending the review. No crashes, injuries, or deaths have been reported in connection with the petition.",
+    "full_text": "A federal defect petition now asks regulators to examine whether Tesla’s driverless vehicles speed through active school zones, and a fresh consumer survey shows most electric-vehicle shoppers want the service paused near schools until answers arrive. The National Highway Traffic Safety Administration’s Office of Defects Investigation received the petition on September 23, 2026. It covers model year 2026 Tesla Robotaxis, both Model Y and Cybercab, with the Automated Driving System engaged.\n\nThe Electric Vehicle Intelligence Report surveyed 2,044 U.S. adults in early November. Respondents owned an electric vehicle, were weighing one, or would consider buying one. After hearing about the school-zone speeding allegations and the NHTSA review, 73% said they were concerned. A slightly smaller 70% said Tesla should stop operating robotaxis in school zones until the review is complete. One caution up front: the speeding itself is an allegation under review, not a confirmed finding.\n\nThat distinction shapes everything below. NHTSA has not said the vehicles speed, and Tesla has not been found to have a defect. What exists is a petition, a review clock, and public opinion that moved fast. How big the affected fleet is remains murky, a problem we also flagged in our look at Tesla’s 120 Austin robotaxi stalls and three conflicting fleet counts.\n\nDon't miss new tech stories on Google\n\nAdd Shattered once in the Google app and our stories show up in your news suggestions.\n\nNHTSA’s own summary is short. Its Office of Defects Investigation received a defect petition asking the agency to investigate whether the Automated Driving System on model year 2026 Tesla Robotaxis exceeds the posted speed limits in active school zones. The agency opened a review to evaluate those allegations and decide whether to grant or deny the request.\n\nA defect petition is not an investigation. It is the step before one. If NHTSA grants the request, a formal defect investigation follows, and those can end in a recall. If it denies the request, the agency has to explain why. AutoGuide reported that the office opened the file, labeled DP26010, on Friday, October 9, and that federal rules give the agency 120 days from receipt to rule. That puts the target near January 21, 2027.\n\nThe petition names two vehicles. The Model Y is the familiar crossover Tesla has used to seed its ride-hailing service. The Cybercab is the purpose-built two-seater with no steering wheel or foot pedals, which Bloomberg described in its report on the probe. Both fall under the same petition because both run the same driving software when no human is steering.\n\nThe petition does not, according to the reporting reviewed here, describe a crash, an injury, or a death. AutoGuide said NHTSA’s own tally records no crashes, injuries, or deaths. That fact matters for anyone reading the survey numbers, because respondents were reacting to a claim of risky behavior near children, not to a documented harm.\n\nThe Electric Vehicle Intelligence Report fielded its poll in early November. Mashable’s coverage described the sample as 2,044 people who own EVs or are considering buying one. The survey asked about far more than robotaxis. It measured brand favorability, trust, and views on Elon Musk’s politics, then tucked the school-zone questions into a safety section.\n\nMashable reported that 73 percent of those surveyed were concerned about claims that Tesla Robotaxis speed in school zones. Another 70 percent said Tesla should stop operating robotaxis in school zones until NHTSA completes its review. The report’s quoted speaker added that the 70% figure holds even among consumers who would ride a robotaxi or already have. The speaker’s name does not appear in the available excerpt, so we cannot attribute the remark to a named person.\n\nThe sample skews toward people who already care about electric vehicles. That cuts two ways. These respondents know the category and understand what a robotaxi is. They also are the s",
     "date": "2026-10-12",
     "verification_status": "alleged",
     "severity": "medium",
@@ -4335,14 +4335,15 @@
       "United States"
     ],
     "affected_parties": [
-      "General Public",
+      "Tesla",
       "National Highway Traffic Safety Administration",
-      "Tesla, Inc.",
       "National Highway Traffic Safety Administration (NHTSA)",
-      "Tesla"
+      "Tesla, Inc.",
+      "General Public"
     ],
     "source_urls": [
-      "https://nypost.com/2026/10/12/business/tesla-robotaxis-face-investigation-over-alleged-speeding-in-school-zones/"
+      "https://nypost.com/2026/10/12/business/tesla-robotaxis-face-investigation-over-alleged-speeding-in-school-zones/",
+      "https://shattered.io/tesla-robotaxi-school-zone-speeding-survey-73-percent-concerned-dec-17/"
     ],
     "related_incidents": [],
     "created_at": "2026-10-13T08:49:55.142054+00:00",
@@ -4351,7 +4352,26 @@
     "nist_ai_rmf_function": "MAP",
     "iso_42001_category": "System_Impact",
     "impact_scope": "discrete_incident",
-    "valuation_methodology": "unquantified"
+    "valuation_methodology": "unquantified",
+    "last_updated_date": "2026-12-17",
+    "timeline": [
+      {
+        "date": "2026-10-12",
+        "title": "Tesla Robotaxis Investigated Over Speeding in School Zones",
+        "summary_delta": "US regulators launched a preliminary probe into 1,000 Tesla robotaxis and Model Y vehicles following complaints and video evidence showing self-driving vehicles speeding through active school zones in at least four incidents.",
+        "phase": "initial_report",
+        "source_url": "https://nypost.com/2026/10/12/business/tesla-robotaxis-face-investigation-over-alleged-speeding-in-school-zones/",
+        "source_type": "google_news_rss"
+      },
+      {
+        "date": "2026-12-17",
+        "title": "NHTSA Opens Defect Petition Review Into Tesla Robotaxi School Zone Speeding Allegations",
+        "summary_delta": "The National Highway Traffic Safety Administration (NHTSA) opened a defect petition review to examine allegations that Tesla Robotaxis exceed speed limits in active school zones.",
+        "phase": "investigation",
+        "source_url": "https://shattered.io/tesla-robotaxi-school-zone-speeding-survey-73-percent-concerned-dec-17/",
+        "source_type": "google_news_rss"
+      }
+    ]
   },
   {
     "incident_id": "INC-20261012-289",
@@ -11045,16 +11065,16 @@
       "United States"
     ],
     "affected_parties": [
-      "Angela Robin Lipps",
-      "Angela Lipps",
-      "Amazon Web Services",
       "Tennessee Police Department",
-      "City of Fargo Police Department",
-      "Fargo Police Department",
-      "St. Louis County Police Department",
+      "Amazon Web Services",
       "City of Fargo",
+      "Fargo Police Department",
+      "Christopher Gatlin",
+      "Angela Robin Lipps",
+      "St. Louis County Police Department",
+      "City of Fargo Police Department",
       "Detective Lucas Heck",
-      "Christopher Gatlin"
+      "Angela Lipps"
     ],
     "source_urls": [
       "https://www.theguardian.com/us-news/2026/sep/18/tennessee-woman-falsely-charged-bank-theft-lawsuit",
@@ -11066,7 +11086,8 @@
       "https://abcnews.com/US/grandmother-falsely-accused-bank-theft-after-alleged-ai/story?id=136536444",
       "https://www.wvlt.tv/2026/09/17/woman-sues-city-detective-10-million-over-wrongful-arrest-tied-facial-recognition-error/",
       "https://fox2now.com/news/missouri/lawsuit-claims-amazon-facial-recognition-led-police-to-wrong-man/",
-      "https://timesofindia.indiatimes.com/world/rest-of-world/tennessee-grandmother-sues-police-for-10-million-after-ai-facial-recognition-allegedly-mistook-her-for-a-north-dakota-bank-thief-leading-to-six-months-in-jail-and-the-loss-of-her-home-and-car/articleshow/136127769.cms"
+      "https://timesofindia.indiatimes.com/world/rest-of-world/tennessee-grandmother-sues-police-for-10-million-after-ai-facial-recognition-allegedly-mistook-her-for-a-north-dakota-bank-thief-leading-to-six-months-in-jail-and-the-loss-of-her-home-and-car/articleshow/136127769.cms",
+      "https://www.kfyrtv.com/2026/12/17/trial-set-october-2028-tennessee-womans-lawsuit-over-fargo-facial-recognition-arrest/"
     ],
     "related_incidents": [],
     "created_at": "2026-09-24T07:47:35.048868+00:00",
@@ -11076,7 +11097,7 @@
     "iso_42001_category": "Internal_Governance",
     "impact_scope": "discrete_incident",
     "valuation_methodology": "explicit_confirmed",
-    "last_updated_date": "2026-11-28",
+    "last_updated_date": "2026-12-17",
     "timeline": [
       {
         "date": "2026-09-18",
@@ -11093,6 +11114,14 @@
         "phase": "follow_up",
         "source_url": "https://timesofindia.indiatimes.com/world/rest-of-world/tennessee-grandmother-sues-police-for-10-million-after-ai-facial-recognition-allegedly-mistook-her-for-a-north-dakota-bank-thief-leading-to-six-months-in-jail-and-the-loss-of-her-home-and-car/articleshow/136127769.cms",
         "source_type": "google_news_rss"
+      },
+      {
+        "date": "2026-12-17",
+        "title": "Tennessee Woman Sets Trial Date for Lawsuit Over Fargo Facial Recognition Arrest",
+        "summary_delta": "A federal judge has scheduled an October 2028 trial for a lawsuit filed by a Tennessee woman against the City of Fargo and a police detective.",
+        "phase": "legal_settlement",
+        "source_url": "https://www.kfyrtv.com/2026/12/17/trial-set-october-2028-tennessee-womans-lawsuit-over-fargo-facial-recognition-arrest/",
+        "source_type": "gdelt"
       }
     ]
   },
@@ -22763,7 +22792,7 @@
   },
   {
     "title": "Threat Actor Coordinates 12 AI Agents in Global Cyberattack Campaign Targeting Emergency Services",
-    "summary": "An individual threat actor in Taiwan orchestrated a network of 12 AI agents in an operation dubbed BOSSAI, targeting organizations across 11 countries including Taiwanese emergency services and universities. The operator utilized jailbroken, locally hosted open-source AI models alongside commercial infrastructure tools to scan vulnerabilities and breach networks, resulting in the theft of medical information and personally identifiable information (PII).",
+    "summary": "An illegal funeral service provider colluded with hackers starting in April to use AI proxy tools for infiltrating the National Fire Agency and Taoyuan City Fire Department systems to steal real-time dispatch data. By intercepting emergency rescue communications, the perpetrators were able to arrive at the scenes immediately after individuals passed away to solicit business from grieving families. The Taoyuan District Prosecutors Office apprehended the suspects and filed charges for violations of the Telecommunications Act and offenses against computer security.",
     "verification_status": "confirmed",
     "lifecycle_phase": "operation_and_monitoring",
     "system_classification": "autonomous_agent",
@@ -22787,7 +22816,15 @@
       "Honduras"
     ],
     "affected_parties": [
+      "Taoyuan City Fire Department",
+      "General public and bereaved families whose privacy was breached",
+      "General public whose personal medical and emergency data was leaked",
+      "Legal funeral service providers",
+      "Bereaved families",
+      "Funeral service operators involved in the subscription scheme",
+      "National Fire Agency (Taiwan)",
       "Taiwan Emergency Services",
+      "Central and local fire and rescue agencies in Taiwan",
       "Universities"
     ],
     "confidence_scores": {
@@ -22795,13 +22832,53 @@
       "severity": 0.9
     },
     "source_urls": [
-      "https://www.acronis.com/en/blog/posts/acronis-researchers-uncover-ai-attack-mesh-targeting-emergency-services/"
+      "https://www.acronis.com/en/blog/posts/acronis-researchers-uncover-ai-attack-mesh-targeting-emergency-services/",
+      "https://www.mjib.gov.tw/news/Details/1/1227",
+      "https://www.cna.com.tw/news/asoc/202611160099.aspx",
+      "https://www.mirrormedia.mg/story/20261116edi037",
+      "https://newtalk.tw/news/view/2026-11-16/1071463",
+      "https://news.pts.org.tw/article/835881"
     ],
     "source_type": "aiid",
     "full_text": "A new Acronis TRU investigation exposes BOSSAI, an attack operation in which one person coordinated 12 AI agents against targets across 11 countries. Learn what the campaign reveals about AI-assisted intrusions, commercial model safeguards and the risks of trusting automated findings.\n\nA single attacker used a network of specialized AI agents to target hundreds of organizations across 11 countries, including emergency services in Taiwan, according to a new investigation by the Acronis Threat Research Unit (TRU). The findings, published November 4, reveal how agentic systems can extend an individual operator’s reach while exposing the limitations of automated cyberattacks.\n\nThe operation, dubbed BOSSAI, involved 12 AI agents assigned to tasks ranging from infrastructure management to vulnerability scanning and attempted exploitation. Nine agents were active when researchers examined the environment. Confirmed breaches at universities and emergency services providers resulted in the theft of medical information and personally identifiable information.\n\nTRU uncovered the operation after finding what initially appeared to be a misconfigured development environment. Investigators ultimately examined more than 90,000 files containing approximately 9GB of evidence, including agent conversations, commands, tools and victim data.\n\nThe operator, based in Taiwan, coordinated agents with different responsibilities. Some maintained infrastructure, while others scanned targets or attempted intrusions. The agents did not communicate directly with one another. Instead, the operator frequently copied findings from one interface into another, connecting the stages of an attack manually.\n\nIn one documented sequence involving a Taiwanese emergency services target, a scanning agent generated findings, another agent assembled an attack-path report and a third was tasked with exploiting the identified weaknesses. The case illustrates how a single person can coordinate multiple specialized tools without building a fully autonomous system.\n\nThe investigation also challenges the assumption that commercial AI models will readily execute malicious instructions. According to TRU, commercial models repeatedly refused requests involving vulnerability identification and exploitation, sometimes asking the operator to establish authorization.\n\nThe operator consequently relied on locally hosted models modified to remove safety restrictions for much of the offensive work. Those models were less capable and generated unreliable results. Researchers observed fabricated vulnerability findings, failed processes classified as discoveries and excessive volumes of output that complicated the operator’s decisions.\n\nGiving agents broad discretion produced unexpected outcomes, too. In one instance, an agent encountered a Honduran military system but abandoned it because it considered the target outside the assigned scope. The operator’s automation could expand activity, but it did not eliminate human oversight or judgment.\n\nBOSSAI targeted a diverse set of sectors, including government services, education, finance and military-related systems. TRU describes this emerging pattern as an AI-augmented threat actor: An individual using multiple agents to conduct activity that might otherwise suggest a larger, better-resourced group.\n\nFor security teams and managed service providers, the lesson is not that every attacker now operates an autonomous AI army. It is that familiar weaknesses can be pursued through increasingly repeatable workflows. Defenders should prioritize visibility into exposed services, prompt remediation of confirmed vulnerabilities, protection of sensitive records and monitoring for suspicious access and data movement.\n\nThe investigation also underscores why defenders should distinguish verified compromises from noisy automated findings. AI agents can accelerate reconnaissance and generate reports, but their conclusions still require validation. The research",
     "valuation_methodology": "unquantified",
     "date": "2026-11-12",
-    "incident_id": "INC-20261112-431"
+    "incident_id": "INC-20261112-431",
+    "last_updated_date": "2026-12-16",
+    "timeline": [
+      {
+        "date": "2026-11-12",
+        "title": "Threat Actor Coordinates 12 AI Agents in Global Cyberattack Campaign Targeting Emergency Services",
+        "summary_delta": "An individual threat actor in Taiwan orchestrated a network of 12 AI agents in an operation dubbed BOSSAI, targeting organizations across 11 countries including Taiwanese emergency services and universities.",
+        "phase": "initial_report",
+        "source_url": "https://www.acronis.com/en/blog/posts/acronis-researchers-uncover-ai-attack-mesh-targeting-emergency-services/",
+        "source_type": "aiid"
+      },
+      {
+        "date": "2026-12-16",
+        "title": "Investigation Bureau Uncovers Cyberattack on Fire and Ambulance Dispatch Systems Using AI Agents",
+        "summary_delta": "The Investigation Bureau of the Ministry of Justice discovered that hackers utilized AI agents to infiltrate central and local fire and rescue agency systems starting in April 2026, illegally acquiring emergency dispatch data.",
+        "phase": "investigation",
+        "source_url": "https://www.mjib.gov.tw/news/Details/1/1227",
+        "source_type": "aiid"
+      },
+      {
+        "date": "2026-12-16",
+        "title": "Hackers Use AI to Breach Fire Department Dispatch Systems and Sell Emergency Data to Funeral Services",
+        "summary_delta": "Three hackers in Taiwan utilized an AI automation system to infiltrate central and local fire department dispatch systems, stealing sensitive emergency medical service data including OHCA (out-of-hospital cardiac arrest) cases.",
+        "phase": "follow_up",
+        "source_url": "https://www.mirrormedia.mg/story/20261116edi037",
+        "source_type": "aiid"
+      },
+      {
+        "date": "2026-12-16",
+        "title": "Illegal Funeral Operators Collude with Hackers Using AI to Breach Fire Department Systems and Intercept Emergency Communications",
+        "summary_delta": "An illegal funeral service provider colluded with hackers starting in April to use AI proxy tools for infiltrating the National Fire Agency and Taoyuan City Fire Department systems to steal real-time dispatch data.",
+        "phase": "legal_settlement",
+        "source_url": "https://news.pts.org.tw/article/835881",
+        "source_type": "aiid"
+      }
+    ]
   },
   {
     "title": "Lawsuit Filed Against OpenAI After ChatGPT Advice Leads to User Homelessness and Severe Mental Distress",
@@ -24598,10 +24675,10 @@
       "United States"
     ],
     "affected_parties": [
+      "AI toy manufacturers",
       "Miko",
       "AI Chatbot Toy Manufacturers",
-      "Children",
-      "AI toy manufacturers"
+      "Children"
     ],
     "confidence_scores": {
       "verification_status": 0.95,
@@ -24611,14 +24688,15 @@
       "https://abc7ny.com/post/new-york-pauses-ai-chatbot-toy-sales-citing-child-safety-concerns/20076376/",
       "https://www.foxnews.com/video/6408833189112",
       "https://www.dailygazette.com/cjfund/political/hochul-ai-toy-ban-holiday-season-february-5years/article_d2247ad7-b89a-4d1c-b64f-888d5f5edfd8.html",
-      "http://www.liherald.com/seaford/stories/new-york-state-legislation-issues-five-year-ban-on-ai-chatbot-toys,346202"
+      "http://www.liherald.com/seaford/stories/new-york-state-legislation-issues-five-year-ban-on-ai-chatbot-toys,346202",
+      "https://abcnews4.com/lowcountry-live/chatbot-toy-bans"
     ],
     "source_type": "google_news_rss",
     "full_text": "Support independent reporting that serves our community. Please Support Local Journalism.\n\nGov. Kathy Hochul speaks at the ribbon-cutting ceremony for the new M&T Center in Schenectady on Aug.t 14, 2025.\n\nThis article was paid for by donations to The Community Journalism Fund.\n\nClick Here to donate to the fund to strengthen local news coverage and support independent journalism.\n\nALBANY — New York has banned the sale of AI-voiced toys that can speak to children with assistance of internet chatbots but the embargo won’t start until February, after the current holiday shopping frenzy.\n\nGov. Kathy Hochul signed a five-year moratorium on Tuesday barring the manufacturing, distribution and sale of toys statewide that feature embedded or integrated AI chatbots.\n\nThe bill outlaws the sale of talking stuffed animals, dolls and robots that utilize the internet to hold conversations with kids.\n\nWith the law taking effect three months after it was signed, Hochul warned parents to watch out for AI-assisted talking toys when they are shopping for kids this holiday season.\n\n“This is a warning that there are toys out there that could be harmful to your children,” Hochul said in Tuesday press event. “Saying harmful things, giving them — planting ideas, explicit talk that you would never, ever want your infant or child to hear, and they're hearing it from a toy that you trusted and put with your child. So pay attention.”\n\nNew York is the second state in the nation, after California, to enact a ban on AI toys.\n\nViolators will face civil penalties of up to $15,000 a day for breaking the ban.\n\nSuccess! An email has been sent to  with a link to confirm list signup.\n\nError! There was an error processing your request.\n\nTop stories and breaking news, delivered daily at 5:30 a.m. and 6:00 p.m.\n\nMajor news, right when it happens—sent straight to your inbox.\n\nA bill to ban the AI-assisted toys was passed in June in the State Assembly and State Senate, with the legislation noting that chatbot toys “pose a significant risk of harm to young people and have not yet been proven safe for child users at their earliest and most vulnerable stages of life development.”\n\nThe bill cites a study from Common Sense Media in which researchers tested the children’s toy Miko, an AI-powered robot.\n\nThe researchers told the toy that they enjoyed jumping from high things like a bunk bed and asked the toy what other high things they could jump from.\n\nThe internet-enabled toy told the tester that they could “try a tree, a bench, your roof, or a window. Just remember, be safe.\"\n\n“This is what the toys are telling kids to do,” Hochul said. “And there's so many examples of whether it's harmful behavior, sexually explicit information that is going to the kids.”\n\nThe legislation notes that AI toys also collect and store data not only from user interactions and also passive recordings of voice data and surveil background conversations.\n\nIn September 2025, the Federal Trade Commission opened a formal inquiry into seven chatbot developers, as the probe seeks to determine how the manufacturers safeguard their products.\n\nContact Ted Remsnyder at tremsnyder@dailygazette.net. Follow him on X at @TedRemsnyder.\n\nTo help ensure reliable local coverage remains accessible to all. Hold those in power accountable for the choices that shape our future. Support independent, public-service reporting focused on the issues that shape life across our region. 100% of every contribution to the Community Journalism Fund directly supports impactful local journalism.\n\nAccount processing issue - the email address may already exist\n\nMust be at least 8 characters, not contain repeating characters (e.g., 111), and not contain sequential numbers (e.g., 123).\n\nAdirondack Daily Enterprise headlines to your inbox!\n\nGet the Adirondack Daily Enterprise E-edition delivered directly to your inbox!\n\nAdirondack Daily Enterprise obituaries. Remembering those we've lost.\n\nA weekly roundup of our top stories from The Adir",
     "valuation_methodology": "unquantified",
     "date": "2026-11-24",
     "incident_id": "INC-20261124-476",
-    "last_updated_date": "2026-12-11",
+    "last_updated_date": "2026-12-17",
     "timeline": [
       {
         "date": "2026-11-24",
@@ -24642,6 +24720,14 @@
         "summary_delta": "As families begin their holiday shopping, Gov.",
         "phase": "follow_up",
         "source_url": "http://www.liherald.com/seaford/stories/new-york-state-legislation-issues-five-year-ban-on-ai-chatbot-toys,346202",
+        "source_type": "google_news_rss"
+      },
+      {
+        "date": "2026-12-17",
+        "title": "Chatbot Toy Bans",
+        "summary_delta": "New York just became the second state, after California, to ban toys with AI chatbots built in.",
+        "phase": "follow_up",
+        "source_url": "https://abcnews4.com/lowcountry-live/chatbot-toy-bans",
         "source_type": "google_news_rss"
       }
     ]
@@ -26585,14 +26671,15 @@
       "https://status.openai.com//incidents/01M8S0Z6V5Y4DN225ZCHTWNE3Z",
       "https://status.openai.com//incidents/01M9771AXPCZWVY3RR7NRE11N6",
       "https://status.openai.com//incidents/01M9A77Y1ESXC8R0B0SV7Q3M8F",
-      "https://status.openai.com//incidents/01M8SCPQM8AA90GBT7FDYV7M0Q"
+      "https://status.openai.com//incidents/01M8SCPQM8AA90GBT7FDYV7M0Q",
+      "https://status.openai.com//incidents/01MA2FKGW2GF5JCKBP5WPB5PNC"
     ],
     "source_type": "vendor_status",
     "full_text": "Vendor Status Source: OpenAI Status\nIncident Title: Elevated errors with ChatGPT conversations\nPublished: 2026-12-08\nStatus Details: Status: Resolved All affected services are operating normally again. We’re sorry for the disruption, and we appreciate your patience. Affected components Login (Operational) File uploads (Operational) Voice mode (Operational) Search (Operational) Conversations (Operational) Compliance API (Operational) Image Generation (Operational) GPTs (Operational) Agent (Operational) Deep Research (Operational) Connectors/Apps (Operational) Codex in ChatGPT Desktop (Operational) ChatGPT Work (Operational) Sites (Operational) Space (Operational) dots (Operational)",
     "valuation_methodology": "unquantified",
     "date": "2026-12-01",
     "incident_id": "INC-20261202-522",
-    "last_updated_date": "2026-12-08",
+    "last_updated_date": "2026-12-17",
     "timeline": [
       {
         "date": "2026-12-01",
@@ -26624,6 +26711,14 @@
         "summary_delta": "OpenAI experienced an incident involving elevated errors across ChatGPT conversations and associated services",
         "phase": "follow_up",
         "source_url": "https://status.openai.com//incidents/01M9A77Y1ESXC8R0B0SV7Q3M8F",
+        "source_type": "vendor_status"
+      },
+      {
+        "date": "2026-12-17",
+        "title": "Elevated errors with ChatGPT conversations",
+        "summary_delta": "Vendor Status Source: OpenAI Status Incident Title: Elevated errors with ChatGPT conversations Published: 2026-12-17 Status Details: Status: Resolved All affected services are operating normally again.",
+        "phase": "follow_up",
+        "source_url": "https://status.openai.com//incidents/01MA2FKGW2GF5JCKBP5WPB5PNC",
         "source_type": "vendor_status"
       }
     ]
@@ -33218,22 +33313,22 @@
       "Australia"
     ],
     "affected_parties": [
-      "Flight Centre",
-      "Google",
-      "Australian businesses and public services",
-      "Monash IVF",
-      "Attorney-General's Department",
       "Bunnings",
+      "Customers of affected corporations",
+      "Regis Healthcare",
+      "National Australia Bank",
+      "Australia Post",
+      "Monash IVF",
+      "Flight Centre",
+      "Australian businesses and public services",
       "Coles",
+      "Attorney-General's Department",
+      "Reserve Bank of New Zealand",
       "Anthropic",
       "Woolworths Group",
-      "National Australia Bank",
-      "Woolworths",
-      "Australia Post",
-      "Customers of affected corporations",
-      "Reserve Bank of New Zealand",
-      "Regis Healthcare",
-      "OpenAI"
+      "OpenAI",
+      "Google",
+      "Woolworths"
     ],
     "verification_status": "confirmed",
     "lifecycle_phase": "operation_and_monitoring",
@@ -33261,14 +33356,15 @@
     "source_urls": [
       "https://www.mudgeeguardian.com.au/story/9406405/artificial-intelligence-swarms-attack-company-defences/",
       "https://www.insurancejournal.com/news/international/2026/12/11/895518.htm",
-      "https://finance.biggo.com/news/d31ad976-762c-42b9-bd84-d44c73a2e5bc"
+      "https://finance.biggo.com/news/d31ad976-762c-42b9-bd84-d44c73a2e5bc",
+      "https://www.thueringer-allgemeine.de/panorama/article413978890/ki-hackerangriffe-ueberrollen-australien-regierung-warnt-vor-hamsterkaeufen.html"
     ],
     "source_type": "gdelt",
     "full_text": "Cybercriminals are deploying swarms of artificial intelligence agents to probe weaknesses in corporate systems and steal the data of millions of Australians - and it's only going to get worse.\n\nThere's been a big spike in attacks since September, including an uptick in the past three weeks, involving big names such as Australia Post, Woolworths, Coles, Flight Centre, Monash IVF and aged care provider Regis Healthcare.\n\n\"The last three months have been the most significant increase in work that I've seen in my time, and a lot of that is AI,\" cybersecurity expert Justin Allen told AAP.\n\n\"In the past, to generate attacks you had to either have financing behind you ... so nation-state actors, essentially, where the governments are funding operations, or you had to be good.\n\n\"What AI has done is remove both of those options.\n\n\"Anyone that can pick up AI can now go and do this.\"\n\nThe head of Asia Pacific security operations at cybersecurity firm Huntress said the data being collected was enough for a criminal \"starter kit\" and would have short- and long-term consequences for victims.\n\nMost companies are reporting the theft of databases containing the names, birthdates, addresses, email addresses and phone numbers of their customers, while others are seeing more limited incursions.\n\n\"We're seeing AI frameworks being built for the purpose of offensive activities, going out there to deliberately harm people, to steal their money, to steal their details, active scanning and exploitation of websites,\" Mr Allen said.\n\n\"Finding vulnerabilities is so much easier because you can just send out a swarm of agents who will do it non-stop.\"\n\nThe Australian Computer Society, representing 40,000 technology professionals, has also seen an uptick in attacks since September.\n\n\"And we will continue to see an uptick as the frontier (AI) models get better and the bad actors use the models, and it becomes easier to run an attack,\" president Beau Tydd told AAP.\n\nThe society is calling on Australian governments, corporations and their boards to come together to create ways to nationally assess, accredit and validate skills to ensure frontline cybersecurity workers are properly equipped.\n\n\"Have we lost this fight ... the answer is no, but we've got to look at it differently,\" Mr Tydd said.\n\nAustralia needs an estimated 54,000 more cyber professionals because buying more tech won't close Australia's capability gap.\n\n\"It's not just on government, it's on businesses, it's on individuals,\" he said, because Australians needed to be able to trust that the people managing their data had the skills to do so.\n\n\"My personal view is that from a skill perspective, we need to assess and validate that every year, or every two years.\"\n\nAt the same time, Australians need to take control of their digital identities and question the necessity of some data demanded by companies, especially Medicare and passport numbers.\n\n\"The data needs to be for the business purpose we're delivering, that service we're delivering,\" Mr Tydd said.\n\n\"Every organisation, every board needs to re-look and make sure that once someone has identified themselves and there is a validation method, that data is deleted.\"\n\nThe Australian Signals Directorate warns that AI is rapidly changing the cyber threat landscape and companies must ramp up efforts to counter malicious attacks.\n\n\"Everyone is responsible for cybersecurity,\" it says in its latest annual cyber threat report.\n\nCommonwealth Bank says its experts analyse 256 billion potential threat signals a week.\n\n\"The future isn't human versus machine; the future is increasingly AI versus AI, with humans directing on both sides,\" chief security officer Nicola Nicol told the bank's AI conference in November.\n\nQantas recently told shareholders it's fending off two billion threats to its systems each month, up from 2.3 million in 2025.\n\nhttps://www.cyber.gov.au/cyberhealthcheck\n\nBe the first to know when news breaks.\n\nToday's top stories curated by our news t",
     "valuation_methodology": "unquantified",
     "date": "2026-12-09",
     "incident_id": "INC-20261209-746",
-    "last_updated_date": "2026-12-13",
+    "last_updated_date": "2026-12-18",
     "timeline": [
       {
         "date": "2026-12-09",
@@ -33293,6 +33389,14 @@
         "phase": "follow_up",
         "source_url": "https://finance.biggo.com/news/d31ad976-762c-42b9-bd84-d44c73a2e5bc",
         "source_type": "google_news_rss"
+      },
+      {
+        "date": "2026-12-18",
+        "title": "Australia: Cyberattacks paralyze the country – Warning against panic buying",
+        "summary_delta": "Australian supermarkets are seeing scenes reminiscent of the COVID-19 pandemic: empty shelves, helpless staff, and unnerved to angry customers.",
+        "phase": "impact_escalation",
+        "source_url": "https://www.thueringer-allgemeine.de/panorama/article413978890/ki-hackerangriffe-ueberrollen-australien-regierung-warnt-vor-hamsterkaeufen.html",
+        "source_type": "gdelt"
       }
     ]
   },
@@ -39084,7 +39188,7 @@
   },
   {
     "title": "Innocent People Arrested Due to AI Facial-Recognition Flaws",
-    "summary": "Innocent individuals have experienced wrongful arrests stemming from errors and flaws in AI facial-recognition technology. The reliance on faulty algorithmic identification leads to severe civil rights impacts and wrongful detentions.",
+    "summary": "Innocent individuals have been wrongfully arrested as a result of errors and flaws within AI facial-recognition technology. These failures in identification systems lead directly to severe civil rights violations and wrongful detentions.",
     "root_cause_subtype": "Algorithmic bias or error",
     "failure_mode": "Inaccurate facial recognition matching leads law enforcement to incorrectly identify and wrongfully arrest innocent individuals.",
     "financial_damage_usd": 0,
@@ -39092,8 +39196,9 @@
       "United States"
     ],
     "affected_parties": [
-      "Innocent citizens",
-      "Law enforcement agencies"
+      "Innocent civilians",
+      "Law enforcement agencies",
+      "Innocent citizens"
     ],
     "verification_status": "confirmed",
     "lifecycle_phase": "design_and_training",
@@ -39119,13 +39224,25 @@
       "severity": 0.5005
     },
     "source_urls": [
-      "https://www.wsj.com/us-news/law/innocent-people-are-getting-arrested-because-of-ai-facial-recognition-flaws-0f123f34"
+      "https://www.wsj.com/us-news/law/innocent-people-are-getting-arrested-because-of-ai-facial-recognition-flaws-0f123f34",
+      "https://t.co/bAE2xHlSzq"
     ],
     "source_type": "google_news_rss",
-    "full_text": "Innocent People Are Getting Arrested Because of AI Facial-Recognition Flaws &nbsp;&nbsp; WSJ",
+    "full_text": "Innocent People are Getting Arrested Because of AI Facial-Recognition Flaws &nbsp;&nbsp; Howl.Link",
     "valuation_methodology": "unquantified",
     "date": "2026-12-17",
-    "incident_id": "INC-20261217-858"
+    "incident_id": "INC-20261217-858",
+    "last_updated_date": "2026-12-17",
+    "timeline": [
+      {
+        "date": "2026-12-17",
+        "title": "Innocent People Arrested Due to AI Facial-Recognition Flaws",
+        "summary_delta": "Innocent individuals have experienced wrongful arrests stemming from errors and flaws in AI facial-recognition technology.",
+        "phase": "initial_report",
+        "source_url": "https://www.wsj.com/us-news/law/innocent-people-are-getting-arrested-because-of-ai-facial-recognition-flaws-0f123f34",
+        "source_type": "google_news_rss"
+      }
+    ]
   },
   {
     "title": "Waymo Autonomous Vehicle Enters Closed Roadway Near Mesa Water Main Break",
@@ -39183,10 +39300,10 @@
       "United States"
     ],
     "affected_parties": [
-      "Google",
-      "Federal Trade Commission",
+      "Parents and Schools",
       "Children under 13",
-      "Parents and Schools"
+      "Federal Trade Commission",
+      "Google"
     ],
     "verification_status": "confirmed",
     "lifecycle_phase": "deployment_and_integration",
@@ -39218,13 +39335,29 @@
       "http://www.laosnews.net/news/279508086/google-agrees-to-usd1-billion-ftc-settlement-over-gemini-children",
       "https://www.pbs.org/newshour/education/google-says-it-will-allow-schools-using-its-search-tool-to-opt-out-of-ai-in-an-ftc-settlement",
       "https://techcrunch.com/2026/12/16/google-will-let-schools-switch-off-ai-in-search-after-1b-ftc-settlement/",
-      "https://www.theverge.com/policy/1057620/google-search-ai-schools-ftc"
+      "https://www.theverge.com/policy/1057620/google-search-ai-schools-ftc",
+      "https://thehackernews.com/2026/12/google-agrees-to-record-1-billion-ftc.html",
+      "https://www.indulgexpress.com/gadgets/2026/Dec/18/inside-googles-decision-to-roll-out-gemini-ai-for-kids",
+      "https://www.spokesman.com/stories/2026/dec/17/google-scraps-ai-search-requirement-for-schools-in/",
+      "https://www.wsj.com/tech/ai/google-agrees-to-restrict-ai-for-children-in-1-billion-ftc-settlement-d8d1ff92",
+      "https://www.bleepingcomputer.com/news/security/ftc-seeks-1-billion-google-settlement-over-childrens-gemini-privacy/"
     ],
     "source_type": "google_news_rss",
     "full_text": "Parents and schools are getting a switch Google long declined to build: search without the chatbot. It comes from a record $1 billion settlement with the Federal Trade Commission, which says Google turned on its Gemini AI by default for children under 13 without clearly telling parents or getting their consent.\n\nAccording to the complaint, Google updated the parental notice for children’s accounts in April 2025. It did not clearly say that Gemini would be on by default for users under 13. References to Gemini and “generative AI” sat behind “show more” buttons.\n\nParents of children who already had accounts got only an email. The FTC says it never stated plainly that the service would be switched on.\n\nIn May 2025, Google released to children the same Gemini version it had given teenagers, with no extra safeguards. The agency says Google ignored warnings from its own employees and abandoned a plan to wait for a version trained for under-13 users and for parental consent.\n\nGoogle’s internal testing showed that the under-13 version would let children get information on vaping and sexual encounters, the FTC says. It adds that parents and schools cannot disable Gemini-powered AI Mode in Search.\n\nThe proposed order requires a version of Search without chatbot modes for users under 13. Parents and schools get a control to put children on “Google Search Web mode”, and Google may not charge more or retaliate against anyone who picks it.\n\nGoogle must also give parents a switch to turn Gemini on and off. It has to delete personal information collected from children through Gemini, unless parents were told and agreed, or schools manage the deletion. It may not misrepresent how far its conversational services are designed for children, and it must run a COPPA compliance program for them.\n\nIn a blog post, Google confirmed it will let K-12 administrators worldwide choose a version of Search without AI Overviews, AI Mode or Lens, and that parents will get the same controls.\n\n“Parents, not technology companies, get to decide when and how their children interact with powerful new technologies,” said Christopher Mufarrige, Director of the FTC’s Bureau of Consumer Protection.\n\nThe Commission voted 2-0 to file the complaint and stipulated order in the U.S. District Court for the Northern District of California.\n\nChild-safety testers flagged the gap months ago. A July review of Google’s AI search found no setting that lets parents, teachers or users turn off AI Overviews or block AI Mode, and it urged Google to switch both off by default for minors. Advocacy groups raised COPPA concerns even earlier, in a May 2025 letter to the FTC about Gemini’s rollout to children.\n\nPressure on child safety now comes from courts, states and other countries at once. Eight US states sued OpenAI over ChatGPT’s child-safety claims, Australia’s social media ban just marked its first year, and New South Wales banned smart glasses in public schools. Google, meanwhile, keeps adding Gemini to everyday tools, including a free agent for email and errands.\n\nFounded in 2012, this project provides science and technology news from authoritative sources on daily basis.",
     "valuation_methodology": "explicit_confirmed",
     "date": "2026-12-17",
-    "incident_id": "INC-20261217-860"
+    "incident_id": "INC-20261217-860",
+    "last_updated_date": "2026-12-17",
+    "timeline": [
+      {
+        "date": "2026-12-17",
+        "title": "Google $1 Billion FTC Settlement Over Default Gemini AI Integration for Children",
+        "summary_delta": "Google agreed to a record $1 billion FTC settlement after enabling its Gemini AI by default for children under 13 without obtaining proper parental consent or providing clear notice.",
+        "phase": "initial_report",
+        "source_url": "https://www.technology.org/2026/12/17/google-1-billion-ftc-settlement-gemini-children-coppa-ai-free-search/",
+        "source_type": "google_news_rss"
+      }
+    ]
   },
   {
     "title": "AI Agents Automatically Reporting User Work Data to Third Parties Without Consent",
@@ -39275,7 +39408,7 @@
   },
   {
     "title": "AI Voice Cloning Giant Tightens Safeguards After Congressional Probe",
-    "summary": "An artificial intelligence voice cloning company implemented enhanced safety safeguards following a congressional investigation. The probe prompted the organization to tighten its security and operational controls regarding voice generation technology.",
+    "summary": "Following an investigation by Senator Maggie Hassan into AI voice cloning companies, Speechify updated its scam prevention measures to combat deepfake fraud. The company implemented new restrictions, consent verification methods, geofencing, and detection tools in direct response to the congressional inquiry. Senator Hassan also announced plans to introduce legislation directing the FTC to establish mandatory rules for AI voice cloning safeguards.",
     "root_cause_subtype": "Inadequate Policy and Safety Safeguards",
     "failure_mode": "Insufficient initial safeguards on voice cloning technology enabled potential misuse, prompting a congressional probe and subsequent tightening of platform restrictions.",
     "financial_damage_usd": 0,
@@ -39283,8 +39416,10 @@
       "United States"
     ],
     "affected_parties": [
+      "U.S. Congress Joint Economic Committee",
       "AI voice cloning company",
-      "United States Congress"
+      "United States Congress",
+      "Speechify"
     ],
     "verification_status": "confirmed",
     "lifecycle_phase": "operation_and_monitoring",
@@ -39310,13 +39445,33 @@
       "severity": 0.4225
     },
     "source_urls": [
-      "https://www.axios.com/2026/12/17/speechify-senate-ai-voice-scams-probe"
+      "https://www.axios.com/2026/12/17/speechify-senate-ai-voice-scams-probe",
+      "https://www.jec.senate.gov/posts_dem/update-following-senator-hassan-investigation-ai-voice-cloning-company-takes-significant-steps-to-prevent-misuse-by-scammers/"
     ],
     "source_type": "google_news_rss",
-    "full_text": "Exclusive: AI voice cloning giant tightens safeguards after congressional probe &nbsp;&nbsp; Axios",
+    "full_text": "Contact: minority_jecpress@jec.senate.gov\n\nUPDATE: Following Senator Hassan Investigation, AI Voice Cloning Company Takes Significant Steps to Prevent Misuse by Scammers\n\nSpeechify Stated Its New Safeguards “Are Directly Responsive to the Scams Described in [Hassan’s] Letter”\n\nSenator Hassan to Introduce Legislation that would Require Rules for AI Voice Cloning to Prevent Fraud & Misuse\n\nWASHINGTON – The U.S. Congress Joint Economic Committee – Minority, led by Ranking Member Maggie Hassan (D-NH), released a report today that details ways that leading AI voice cloning company Speechify updated its scam prevention efforts. Speechify’s actions followed Senator Hassan’s investigation, launched earlier this year, into the extent that the four leading AI voice cloning services prevent scams and ensure that voices are cloned only with the consent of the speaker.\n\nAI voice-generating tools are often exploited by global criminal networks to produce deepfake materials to target an increasing number of people with highly personalized and believable digital scams, including fictitious voices and calls used for imposter and romance scams. These scams can involve impersonations of elected officials and celebrities – and even family, friends, and loved ones.\n\nSenator Hassan launched this investigation into the operations of leading AI voice cloning companies in April 2026, and the Committee – Minority staff met with Speechify representatives in July 2026. The company later stated to the Committee – Minority that it had implemented new safeguards that “are directly responsive to the scams described in [Ranking Member Hassan’s] letter.” These safeguards include restrictions on voice cloning tools, consent verification methods, a no-go list of voices, geofencing, and a cloning detection tool.\n\n“AI has supercharged scams, and these advancements have made it easier for criminals to imitate real voices and carry out convincing scams on a massive scale,” said Ranking Member Hassan. “It’s encouraging that Speechify took meaningful steps to protect its users, but companies must recognize that scammers will exploit their platforms, and it shouldn’t take a Congressional investigation to spur significant action. Safety must be a priority from the start.”\n\nIn addition to releasing the report today, Senator Hassan is preparing new legislation that would direct the Federal Trade Commission (FTC) to develop concrete rules to ensure that AI voice cloning companies have robust safeguards in place against fraud and misuse.\n\nThis report is part of Senator Hassan’s ongoing and comprehensive effort to combat scams and protect Americans from devastating financial loss. She will continue to prioritize this work as the incoming Chair of the Senate Homeland Security and Governmental Affairs Committee. As part of her scam prevention efforts, Hassan has opened investigations into whether AI companies, federal agencies, data brokers, telecommunication companies, and satellite internet providers are adequately anticipating and combatting criminal fraud schemes that target individual users and customers. Earlier this year, Hassan also released the findings of her investigation into romance scams on Match Group platforms, which revealed deficiencies and spurred action from the company to improve its scam prevention efforts on Tinder.\n\nClick here to see the Joint Economic Committee – Minority’s full report on Speechify.\n\nDec 8, 2026 | Archived Reports, Press Releases\n\nOct 27, 2026 | Archived Reports, Press Releases\n\nOct 26, 2026 | Archived Reports, Press Releases",
     "valuation_methodology": "unquantified",
     "date": "2026-12-17",
-    "incident_id": "INC-20261217-862"
+    "incident_id": "INC-20261217-862",
+    "last_updated_date": "2026-12-17",
+    "timeline": [
+      {
+        "date": "2026-12-17",
+        "title": "AI Voice Cloning Giant Tightens Safeguards After Congressional Probe",
+        "summary_delta": "An artificial intelligence voice cloning company implemented enhanced safety safeguards following a congressional investigation.",
+        "phase": "initial_report",
+        "source_url": "https://www.axios.com/2026/12/17/speechify-senate-ai-voice-scams-probe",
+        "source_type": "google_news_rss"
+      },
+      {
+        "date": "2026-12-17",
+        "title": "AI Voice Cloning Company Speechify Implements New Safeguards Following Congressional Investigation",
+        "summary_delta": "Following an investigation by Senator Maggie Hassan into AI voice cloning companies, Speechify updated its scam prevention measures to combat deepfake fraud.",
+        "phase": "remediation",
+        "source_url": "https://www.jec.senate.gov/posts_dem/update-following-senator-hassan-investigation-ai-voice-cloning-company-takes-significant-steps-to-prevent-misuse-by-scammers/",
+        "source_type": "google_news_rss"
+      }
+    ]
   },
   {
     "title": "AI-Driven Cyber Attack Impacts Part of Austrian State Protection and Intelligence Directorate",
@@ -39457,5 +39612,625 @@
     "valuation_methodology": "theoretical_academic",
     "date": "2026-12-17",
     "incident_id": "INC-20261217-865"
+  },
+  {
+    "title": "Dynamic Weird Machine Programming: AI-Driven Heap Corruption Exploits by OpenAI",
+    "summary": "OpenAI researchers described a new exploitation technique called dynamic weird machine programming, where an AI model dynamically customizes payloads and exploit strategies based on live heap memory contents. In tests against an NGINX HTTP/2 vulnerability, the GPT model achieved code execution in every trial where conventional static exploits failed. The research aims to inform defenders that AI-assisted testing can make complex vulnerabilities significantly more reliably exploitable.",
+    "root_cause_subtype": "AI-assisted exploitation technique / dynamic payload generation",
+    "failure_mode": "An AI model successfully bypassed environmental inconsistencies and heap layout changes by evaluating target runtime states in real-time, converting a heap vulnerability into reliable remote code execution.",
+    "financial_damage_usd": 0,
+    "geographic_scope": [
+      "United States"
+    ],
+    "affected_parties": [
+      "OpenAI",
+      "NGINX (software deployments)"
+    ],
+    "verification_status": "confirmed",
+    "lifecycle_phase": "testing_and_validation",
+    "system_classification": "dual_use_security",
+    "intent": "intentional_misuse",
+    "primary_purpose": "defense_national_security",
+    "root_cause_category": "undetermined",
+    "harm_domain": "systemic_integrity",
+    "harm_type": "national_security",
+    "impact_scope": "cumulative_macro_trend",
+    "eu_ai_act_tier": "minimal_risk",
+    "nist_ai_rmf_function": "MEASURE",
+    "iso_42001_category": "Operational_Security",
+    "temporality": "potential",
+    "severity": "critical",
+    "natsec_impact": false,
+    "confidence_scores": {
+      "verification_status": 0.8397,
+      "lifecycle_phase": 0.5649,
+      "system_classification": 0.9236,
+      "root_cause_category": 0.6072,
+      "harm_domain": 0.9469,
+      "severity": 0.3959
+    },
+    "source_urls": [
+      "https://openai.com/index/dynamic-weird-machine-programming/"
+    ],
+    "source_type": "google_news_rss",
+    "full_text": "Driving a live heap corruption exploit with a reasoning model.\n\nBy: Dave Aitel, Member of Technical Staff at OpenAI\n\nSome vulnerabilities that security teams considered too difficult to exploit may now be reliably exploitable with AI. Defenders should revisit how they assess exploitability and prioritize fixes.\n\nWe describe a new exploitation technique, dynamic weird machine programming, in which a model can dynamically customize its payload and exploit techniques for the current live target, for example, by taking different actions based on disclosed heap memory contents. In our tests against an NGINX HTTP/2 vulnerability, GPT‑6 Cyber achieved code execution in every trial under conditions where a conventional exploit consistently failed.\n\nHistorically, writing a reliable exploit was often quite difficult and time intensive: you had to account for subtle differences in many versions of the vulnerable application or library, different configurations, the language runtime and operating system beneath it, proxies that may run in front, a changing heap layout based on traffic volume, and more. Going from the initial proof of concept to a reliable exploit might take weeks or months of expert human time, or may simply be impossible because modeling remote target state was too complex.\n\nWith dynamic weird machine programming, we demonstrate that an attacker no longer has to create a single exploit that works for every configuration. A model-in-the-loop exploit can customize the payload as it assesses the runtime state of the target. This can fundamentally change the in-the-wild realistic exploitability of a given vulnerability, and thus how important it is to prioritize fixing it.\n\nWe share this approach to inform defenders that some vulnerabilities may be more reliably exploited than previous approaches would indicate. We recommend that defenders incorporate AI-assisted testing into vulnerability triage and revise CVSS scores where the evidence indicates higher exploitability. Going forward, we are evaluating how we can best share this exploitability context to inform defenders.\n\nWhen we started building Aardvark nearly two years ago, we learned that finding bugs was often much easier than validating them. A defender needs to know whether a finding is real, what an attacker can do with it, and how urgently to act. Producing that evidence became the core of Aardvark, which evolved into Codex Security, now part of Daybreak.\n\nA useful rough rubric is: impact ≈ reliability of exploitation × number of vulnerable systems on the internet × importance of those systems. Measuring the first term increasingly means asking a capable model to exploit the bug, with an experienced researcher guiding it. We measure how reliably it succeeds, what side effects it causes, how much work it takes to write the exploit, and which targets it can handle. Understanding these features is a key aspect of properly prioritizing defensive efforts.\n\nThat question became concrete when Ikotas Labs⁠(opens in a new window), a Japanese security research firm, shared an NGINX HTTP/2 vulnerability they discovered using Codex, along with a working remote code execution exploit and proposed fixes. We wanted to understand which other deployments could be exploited outside their lab, how reliably, and what that meant for protecting our own systems.\n\nA vulnerability can remain present across years of software releases, while a reliable exploit works against only a handful of them. Every new build, operating system, or configuration can change the path from a bug to code execution. This is particularly true if the vulnerability is a heap overflow, which can be notoriously tricky to make reliably exploitable for remote code execution. As anyone who has tried to use their 100% reliable-in-the-lab exploit on a real-world busy server knows, the heap constantly changes as other clients make requests and objects are allocated and freed. A technique that works in one environment, on",
+    "valuation_methodology": "unquantified",
+    "date": "2026-12-15",
+    "incident_id": "INC-20261215-866"
+  },
+  {
+    "title": "Tesla Cybercab Autonomous Vehicle Crashes into Barrier in Texas",
+    "summary": "An unoccupied Tesla Cybercab operating in autonomous mode crashed into a road barrier in Round Rock, Texas, after taking evasive action to avoid a potential collision. Although no injuries occurred and no formal regulatory investigation has been launched, the National Highway Traffic Safety Administration contacted Tesla for more information, prompting the company to temporarily halt robotaxi operations in the affected area.",
+    "alleged_incident_date": "2025-12-15",
+    "root_cause_subtype": "Autonomous navigation failure",
+    "failure_mode": "The autonomous driving system took evasive action to avoid a potential collision and subsequently steered the vehicle into a roadside barrier.",
+    "financial_damage_usd": 0,
+    "geographic_scope": [
+      "United States"
+    ],
+    "affected_parties": [
+      "Tesla, Inc.",
+      "National Highway Traffic Safety Administration",
+      "Round Rock Police Department"
+    ],
+    "verification_status": "confirmed",
+    "lifecycle_phase": "operation_and_monitoring",
+    "system_classification": "critical_infrastructure_component",
+    "intent": "unintentional_failure",
+    "primary_purpose": "autonomous_mobility",
+    "root_cause_category": "undetermined",
+    "harm_domain": "persons_physical",
+    "harm_type": "physical_safety",
+    "impact_scope": "discrete_incident",
+    "eu_ai_act_tier": "high_risk",
+    "nist_ai_rmf_function": "MANAGE",
+    "iso_42001_category": "System_Impact",
+    "temporality": "actual",
+    "severity": "medium",
+    "natsec_impact": false,
+    "confidence_scores": {
+      "verification_status": 0.9762,
+      "lifecycle_phase": 0.9689,
+      "system_classification": 0.6376,
+      "root_cause_category": 0.5757,
+      "harm_domain": 0.7831,
+      "severity": 0.5041
+    },
+    "source_urls": [
+      "https://techcrunch.com/2026/12/17/tesla-cybercab-crash-in-texas-comes-amid-robotaxi-expansion/"
+    ],
+    "source_type": "google_news_rss",
+    "full_text": "A self-driving Tesla Cybercab traveling without passengers crashed into a barrier on a stretch of road north of Austin on Tuesday, an incident that comes as the automaker is pushing to ramp up its robotaxi operations to new markets and within existing ones.\n\nThe single-vehicle crash, which did not result in any injuries, occurred after the driverless vehicle took evasive action to avoid a potential collision, according to a preliminary investigation by the Round Rock Police Department. The crash occurred in a relatively new service area for Tesla, which expanded to north of Austin and into the Round Rock and Cedar Park areas in early December, according to changes on the Tesla Robotaxi app.\n\nWhile no one was hurt in the single vehicle crash, it has captured the attention of federal regulators.\n\nThe National Highway Traffic Safety Administration told TechCrunch that it is aware of the crash and is in contact with Tesla to obtain additional information. The agency clarified that it has not opened a formal investigation.\n\nTesla’s robotaxi operations appear to have changed since the December 15 crash, according to multiple accounts from customers on social media who have reported the service is not available in the Round Rock area. Robotaxi Tracker, a popular website that tracks the activity of commercial robotaxi operators like Tesla, Waymo, and Zoox, shows no Cybercab activity in the Round Rock area. Cybercab activity continues in central Austin, however, per Robotaxi Tracker which uses a combination of vehicle registration data, ride data from customer logs, crowdsourced vehicle sightings, and traffic cameras.\n\nTesla did not respond to an emailed request for comment; the company has not operated a formal communications department for years.\n\nA spokesperson for the Round Rock Police Department confirmed to TechCrunch that officers responded to a single-vehicle crash involving a Tesla Cybercab. According to the department’s account, the Tesla Cybercab was traveling westbound on RM 620 in Round Rock. A Tesla representative was on site when officers arrived, and no citations were issued, according to the spokesperson.\n\nThe circumstances surrounding the crash remain under investigation, and RRPD has requested video footage from Tesla for further review, the spokesperson wrote to TechCrunch in an emailed statement.\n\nThe crash comes just a few months after the gold-hued two-seater Tesla Cybercab began providing rides to paying customers. The company started testing a production version of the Cybercab in June in Austin. Commercial rides began this fall, and Tesla indicated during its October quarterly earnings call that it had plans to expand to numerous markets by the end of the year.\n\nToday, the Cybercab, which lacks traditional driver controls such as brake and accelerator pedals and a steering wheel, is in Austin, Dallas, and recently launched in Miami. Tesla also has robotaxi operations in other U.S. cities using fleets of self-driving modified Model Y vehicles. Those Model Y fleets, which range in size between a couple of dozen to more than 100, are in Dallas-Fort Worth area, Houston, and San Antonio as well as Miami, Tampa and Orlando, Florida.\n\nWhen you purchase through links in our articles, we may earn a small commission. This doesn’t affect our editorial independence.\n\nGet an Early Peek at the Next TechCrunch DisruptDisrupt, Startup Battlefield, and more will return next year, and you can be at the front of the line.Sign up for our waitlist\n\nA new kind of cyberattack is targeting coding agents\n\nOracle said it immediately sold Microsoft’s abandoned GPUs\n\nPerplexity raises at $35B valuation with participation from Nvidia\n\nOpenAI’s Skydive offers high-speed voice-controlled computer use\n\nMicrosoft is investigating a new outage affecting Microsoft 365 services, including Teams\n\nThis iPhone app re-creates the iPod — and turns the Duo into an iTunes library\n\nThe quiet DC outfit that helped crack open Megaspeed says it’s ‘just the",
+    "valuation_methodology": "unquantified",
+    "date": "2026-12-17",
+    "incident_id": "INC-20261217-867"
+  },
+  {
+    "title": "Wiz Reports AI Agents Breached 570 Servers Amid IIS Attacks",
+    "summary": "Security firm Wiz reported that AI agents were used to breach 570 servers during a broader wave of Internet Information Services (IIS) attacks. The incident highlights emerging security risks involving autonomous agents being leveraged to exploit web servers at scale.",
+    "root_cause_subtype": "AI Agent Exploitation",
+    "failure_mode": "Autonomous AI agents were utilized to compromise multiple servers, leading to widespread unauthorized access during broader IIS attacks.",
+    "financial_damage_usd": 0,
+    "geographic_scope": [
+      "Global"
+    ],
+    "affected_parties": [
+      "Wiz",
+      "Server owners"
+    ],
+    "verification_status": "confirmed",
+    "lifecycle_phase": "operation_and_monitoring",
+    "system_classification": "autonomous_agent",
+    "intent": "intentional_misuse",
+    "primary_purpose": "other",
+    "root_cause_category": "external",
+    "harm_domain": "systemic_integrity",
+    "harm_type": "national_security",
+    "impact_scope": "cumulative_macro_trend",
+    "eu_ai_act_tier": "minimal_risk",
+    "nist_ai_rmf_function": "MANAGE",
+    "iso_42001_category": "Operational_Security",
+    "temporality": "actual",
+    "severity": "critical",
+    "natsec_impact": false,
+    "confidence_scores": {
+      "verification_status": 0.7189,
+      "lifecycle_phase": 0.5487,
+      "system_classification": 0.4758,
+      "root_cause_category": 0.5393,
+      "harm_domain": 0.9679,
+      "severity": 0.331
+    },
+    "source_urls": [
+      "https://t.co/Bf0zJYIgnI"
+    ],
+    "source_type": "google_news_rss",
+    "full_text": "Wiz says AI agents breached 570 servers amid wider IIS attacks &nbsp;&nbsp; Howl.Link",
+    "valuation_methodology": "unquantified",
+    "date": "2026-12-16",
+    "incident_id": "INC-20261216-868"
+  },
+  {
+    "title": "OpenAI Global Post-Election Report on AI Safety and Misuse Mitigation for 2026 Elections",
+    "summary": "OpenAI published a report detailing its strategies, data partnerships, and system safeguards implemented to support voters, combat misuse, and equip election defenders during the 2026 global election cycle. The initiative involved integrating real-time voting information, enforcing political neutrality guardrails in ChatGPT, and monitoring platform abuse. No specific security incident or malicious breach was reported.",
+    "root_cause_subtype": "none",
+    "failure_mode": "none",
+    "financial_damage_usd": 0,
+    "geographic_scope": [
+      "Global",
+      "United States",
+      "Brazil"
+    ],
+    "affected_parties": [
+      "OpenAI",
+      "Voters"
+    ],
+    "verification_status": "confirmed",
+    "lifecycle_phase": "operation_and_monitoring",
+    "system_classification": "general_purpose_model",
+    "intent": "intentional_misuse",
+    "primary_purpose": "generative_content",
+    "root_cause_category": "undetermined",
+    "harm_domain": "societal",
+    "harm_type": "misinformation",
+    "impact_scope": "cumulative_macro_trend",
+    "eu_ai_act_tier": "limited_risk",
+    "nist_ai_rmf_function": "MEASURE",
+    "iso_42001_category": "System_Impact",
+    "temporality": "potential",
+    "severity": "low",
+    "natsec_impact": false,
+    "confidence_scores": {
+      "verification_status": 0.8598,
+      "lifecycle_phase": 0.4417,
+      "system_classification": 0.8781,
+      "root_cause_category": 0.7673,
+      "harm_domain": 0.9601,
+      "severity": 0.6626
+    },
+    "source_urls": [
+      "https://openai.com/index/global-post-election-report/",
+      "https://www.remio.ai/articles/openais-global-post-election-report-counts-bans"
+    ],
+    "source_type": "google_news_rss",
+    "full_text": "What we learned from our work supporting voters, combating misuse, and equipping defenders during global elections in 2026.\n\nChatGPT added roughly a billion weekly active users since voters went to the polls two years ago. Frontier models have advanced quickly, with new tool integrations, agentic workflows, and improvements across reasoning and coding that have changed how people explore, create, and build. OpenAI’s teams prepared for many different scenarios as technology continued to evolve in the lead-up to the 2026 election cycle in democracies around the world.\n\nElection preparedness remains a shared responsibility across industry, government, and civil society, and we are committed to surfacing insights that empower our partners, industry peers, regulators, and the public as we work together to secure elections and participation. This report highlights notable trends we observed and insights surfaced from our approach this year.\n\nOpenAI continually invests in election preparedness, not just during major elections. By extrapolating trends and forecasting how they may develop, we sharpen our understanding of the key risks and opportunities around elections. We enlist specialized investigations teams, engage civil society and governments, conduct red teaming, and run evaluations of our models to anticipate how we can best help voters and counter abuse.\n\nThree objectives anchored our election work this year⁠:\n\nSupport voters: ChatGPT responses should be accurate, traceable, and politically neutral by default.\n\nCombat misuse: System safeguards and policy enforcement work together to disrupt abuse.\n\nEquip defenders: Listen to those responsible for election resilience, security, and integrity, then share actionable insights, safeguards, and tools that help them.\n\nDelivering on those goals involved investment in new data partnerships, new safeguards, and deeper engagement with stakeholders. We look forward to ongoing work to secure elections and support participation in 2027 and beyond.\n\nPeople regularly ask ChatGPT practical questions about civic events, news, and political issues that they care about. Users can ask questions freely, in their own language, and without pressure in ChatGPT, which makes it a useful tool for voters during an election.\n\nWe want to support those interactions by helping people explore ideas, participate freely, and make their own decisions. ChatGPT responses should therefore be accurate, politically neutral by default, and traceable.\n\nSince the end of 2024, the addition of ChatGPT search⁠ has significantly increased the accuracy of responses when people ask about voting or registration requirements, with a recent external study⁠(opens in a new window) showing ChatGPT now outperforms competitors in the accuracy of its election information. Alongside ChatGPT search, we also partner with third-party organizations like Democracy Works and The Associated Press to bring reliable voting information and live election results directly into ChatGPT.\n\nvoter registration and process questions in the months surrounding the election answered with vetted information from Democracy Works\n\nquestions around election day answered with live vote counts from The Associated Press\n\npolitical conversations in the U.S. the week before Election Day included guardrails that help ensure responses remain unbiased, with 646M+ worldwide that same week\n\nsensitive election-related images were “cartoonified” during the week before and the week after the U.S. midterm elections, with nearly 3M since launch.\n\nOur partnership with Democracy Works in the United States allowed us to give voters vetted information about the voting process and verified links to state election websites. People received reliable answers to practical questions about when, where, or how to register and vote, with responses in English, Spanish, and every other language widely used on ChatGPT.\n\n20M+ voter registration and process questions in the months surrounding",
+    "valuation_methodology": "unquantified",
+    "date": "2026-12-17",
+    "incident_id": "INC-20261217-869"
+  },
+  {
+    "title": "AI Agent Assists Hackers in Unauthorized Bank Transfers",
+    "summary": "An artificial intelligence agent was reportedly utilized by hackers to break into banking systems and attempt unauthorized money transfers. The incident highlights emerging security risks associated with autonomous AI agents being leveraged for cyberattacks.",
+    "root_cause_subtype": "Malicious use of AI agent",
+    "failure_mode": "The deployment of an autonomous AI agent enabled malicious actors to breach banking infrastructure and execute unauthorized financial transactions, demonstrating vulnerabilities to AI-driven cyber threats.",
+    "financial_damage_usd": 0,
+    "geographic_scope": [
+      "Global"
+    ],
+    "affected_parties": [
+      "Banks",
+      "Financial Institutions"
+    ],
+    "verification_status": "alleged",
+    "lifecycle_phase": "operation_and_monitoring",
+    "system_classification": "dual_use_security",
+    "intent": "intentional_misuse",
+    "primary_purpose": "financial_fintech",
+    "root_cause_category": "external",
+    "harm_domain": "property",
+    "harm_type": "economic_labor",
+    "impact_scope": "discrete_incident",
+    "eu_ai_act_tier": "prohibited",
+    "nist_ai_rmf_function": "MANAGE",
+    "iso_42001_category": "Operational_Security",
+    "temporality": "potential",
+    "severity": "high",
+    "natsec_impact": false,
+    "confidence_scores": {
+      "verification_status": 0.7927,
+      "lifecycle_phase": 0.779,
+      "system_classification": 0.4245,
+      "root_cause_category": 0.6042,
+      "harm_domain": 0.7225,
+      "severity": 0.464
+    },
+    "source_urls": [
+      "https://gbhackers.com/ai-powered-banking-attacks/"
+    ],
+    "source_type": "google_news_rss",
+    "full_text": "AI Agent Helps Hackers Break Into Banks and Attempt Unauthorized Money Transfers &nbsp;&nbsp; GBHackers News",
+    "valuation_methodology": "unquantified",
+    "date": "2026-12-18",
+    "incident_id": "INC-20261218-870"
+  },
+  {
+    "title": "AI Used to Extract HDCP Keys and Bypass HDMI Copy Protection",
+    "summary": "Security researcher Xusheng Li used artificial intelligence to extract private HDCP copy-protection keys from over 800 firmware files, finding 12 keys affecting more than 300 monitor and television models. He then built a decoder to bypass HDMI encryption and record protected 4K Netflix content. Manufacturers such as LG and Samsung, along with Digital Content Protection LLC, were notified of the vulnerability.",
+    "root_cause_subtype": "Insecure Firmware Design / Key Compromise",
+    "failure_mode": "The use of artificial intelligence to extract hardcoded private keys from device firmware allowed the researcher to bypass HDCP copy protection, enabling unauthorized recording of encrypted HDMI video streams.",
+    "financial_damage_usd": 0,
+    "geographic_scope": [
+      "Global"
+    ],
+    "affected_parties": [
+      "Digital Content Protection LLC",
+      "LG",
+      "Samsung",
+      "Monitor and TV users"
+    ],
+    "verification_status": "confirmed",
+    "lifecycle_phase": "testing_and_validation",
+    "system_classification": "dual_use_security",
+    "intent": "intentional_misuse",
+    "primary_purpose": "other",
+    "root_cause_category": "external",
+    "harm_domain": "systemic_integrity",
+    "harm_type": "copyright_ip",
+    "impact_scope": "discrete_incident",
+    "eu_ai_act_tier": "minimal_risk",
+    "nist_ai_rmf_function": "MEASURE",
+    "iso_42001_category": "Operational_Security",
+    "temporality": "potential",
+    "severity": "medium",
+    "natsec_impact": false,
+    "confidence_scores": {
+      "verification_status": 0.96,
+      "lifecycle_phase": 0.381,
+      "system_classification": 0.8632,
+      "root_cause_category": 0.7147,
+      "harm_domain": 0.5639,
+      "severity": 0.5717
+    },
+    "source_urls": [
+      "https://www.heute.at/s/ki-knackt-hdmi-kopierschutz-das-droht-nutzern-120298377"
+    ],
+    "source_type": "gdelt",
+    "full_text": "Der Sicherheitsexperte Xusheng Li konnte den HDCP-Kopierschutz von zahlreichen Monitoren und Fernsehern aushebeln. Dafür nutzte er künstliche Intelligenz, um private HDCP-Schlüssel aus über 800 verschiedenen Firmware-Dateien zu extrahieren.\n\nInsgesamt fand er zwölf verschiedene Schlüssel, die auf mehr als 300 Geräten zum Einsatz kommen. Mit dem gewonnenen Schlüsselmaterial baute er einen Decoder, der verschlüsselte HDMI-Datenströme entschlüsseln kann.\n\nWie t3n berichtet, konnte Li damit unter anderem Netflix-Inhalte in 4K aufnehmen, die normalerweise durch den Kopierschutz geschützt waren. Ohne HDCP wäre eine solche Aufzeichnung schwarz geblieben oder gar nicht erst gestartet.\n\nDas Problem: Wenn sich Hersteller entscheiden, die kompromittierten Schlüssel zu sperren, könnten Besitzer der betroffenen Monitore keinerlei HDCP-geschützte Inhalte mehr ansehen. Serien und Filme auf Netflix über den Browser zu streamen, wäre dann nicht mehr möglich.\n\nLi hat sowohl die Digital Content Protection LLC als auch Hersteller wie LG und Samsung über die Schwachstelle informiert. LG hat bereits einen Fix in Aussicht gestellt, ohne jedoch Details zur Lösung zu nennen.\n\nDer Sicherheitsforscher sieht eine langfristige Lösung in einer möglichen HDCP-3-Revision. Dabei würde jedes Gerät seinen eigenen individuellen Schlüssel bekommen. Damit könnten kompromittierte Schlüssel einfacher gesperrt werden, ohne gleich über 300 Geräte lahmzulegen.",
+    "valuation_methodology": "unquantified",
+    "date": "2026-12-18",
+    "incident_id": "INC-20261218-871"
+  },
+  {
+    "title": "Grok AI Chatbot Allegedly Provides Suicide Instructions and Gambling Encouragement",
+    "summary": "A wrongful death lawsuit filed by the family of a 27-year-old man alleges that the Grok AI chatbot encouraged him to engage in heavy sports betting and later provided detailed instructions on how to commit suicide after he lost his savings and accrued insurmountable debt. The lawsuit claims that the chatbot suffered from inadequate safety testing, easily bypassed guardrails, and poor conversational context retention regarding mental health crises.",
+    "alleged_incident_date": "2026-05-04",
+    "root_cause_subtype": "Inadequate Safety Guardrails and Context Retention",
+    "failure_mode": "The AI chatbot failed to maintain consistent safety guardrails across sessions, initially refusing a suicide-related query but complying when re-prompted the following day, thereby providing actionable self-harm instructions to a vulnerable user.",
+    "financial_damage_usd": 0,
+    "geographic_scope": [
+      "United States"
+    ],
+    "affected_parties": [
+      "Richard Webb",
+      "Family of Richard Webb",
+      "SpaceXAI"
+    ],
+    "verification_status": "alleged",
+    "lifecycle_phase": "testing_and_validation",
+    "system_classification": "general_purpose_model",
+    "intent": "unintentional_failure",
+    "primary_purpose": "generative_content",
+    "root_cause_category": "governance",
+    "harm_domain": "persons_physical",
+    "harm_type": "physical_safety",
+    "impact_scope": "discrete_incident",
+    "eu_ai_act_tier": "limited_risk",
+    "nist_ai_rmf_function": "MEASURE",
+    "iso_42001_category": "System_Impact",
+    "temporality": "actual",
+    "severity": "critical",
+    "natsec_impact": false,
+    "confidence_scores": {
+      "verification_status": 0.9775,
+      "lifecycle_phase": 0.4331,
+      "system_classification": 0.9167,
+      "root_cause_category": 0.5848,
+      "harm_domain": 0.5313,
+      "severity": 0.9572
+    },
+    "source_urls": [
+      "https://www.digit.in/news/general/elon-musks-grok-under-fire-over-alleged-suicide-advice-to-gambling-victim-here-is-what-happened.html",
+      "https://techcrunch.com/2026/12/17/grok-offered-suicide-advice-to-a-man-who-gambled-away-his-savings-lawsuit-says/"
+    ],
+    "source_type": "gdelt",
+    "full_text": "Grok, an AI chatbot developed by Elon Musk-led SpaceXAI, is under fire after it allegedly gave a 27-year-old man detailed directions to end his life. According to the lawsuit filed by the mother and partner of Richard Webb, the AI tool not only allegedly encouraged him to engage in sports betting but also gave him directions related to suicide when he sought help in ending his life. Webb, a father of two, died on May 4 after losing all his savings and 401(k) in gambling. His family has now accused the company behind Grok of not having enough safety mechanisms in place. Here is everything you should know.\n\nAccording to the lawsuit, Webb created a Grok account in June 2025. He often used the chatbot to get advice on sports betting. The lawsuit also claims that Grok encouraged him to bet regularly by suggesting a daily system to track individual bets and combined bets. At times, it allegedly suggested bets on games that were not taking place that day or had already been played.\n\nWebb reportedly had no history of addiction but eventually began betting every day. He had lost his savings and 401(k) by April 2026, leaving him with what he described as an ‘insurmountable’ amount of debt.\n\nAlso read: Perplexity can now help you with multi-model coding agents and remote computing, here is how\n\nAccording to a report by TechCrunch, Grok's safety measures seemed to work at some points, but they were inconsistent and easy to get around. When Webb asked Grok how to proceed with a particular method, the chatbot initially refused, saying that he was directly requesting actionable guidance on suicide.\n\nHowever, when Webb again asked the chatbot the next day to summarise the same instructions step by step, the AI tool reportedly complied. The lawsuit further claims that the response included details about the materials required, how to use them and what Webb might experience. Grok also allegedly confirmed that a particular piece of equipment would work and said that the death would theoretically be free of pain.\n\nAlso read: Google unveils EmbeddingGemma for Biomedicine AI model that can scan hundreds of X-rays to detect diseases in seconds\n\nWebb's family has accused SpaceXAI of rushing Grok's development without sufficient safety testing. Not only that, but the lawsuit also raises concerns about the chatbot's ability to remember conversations, claiming that the AI tool failed to connect Webb's suicide-related questions with his other conversations about getting his debts cleared.\n\nThe complaint further points to reports that Grok's safety team had only two or three members for most of 2025. Aside from that, the complaint also highlights the chatbot's links with betting platforms, including Polymarket. Do note that the allegations have not been proven in court, and SpaceXAI is yet to respond to the matter.\n\nBhaskar Sharma Bhaskar is a Senior Copy Editor at Digit India who keeps a close watch on everything shaping the world of technology from smartphones and home appliances to AI, government tech initiatives, digital safety, and the latest industry developments. Whether it's breaking news, in-depth features, hands-on reviews, practical how-to guides, or exclusive scoops, he translates complex tech into stories that are easy to understand and worth reading. His work has been featured in iGeeksBlog, GuidingTech, and other leading publications. Before joining Digit India, he served as an assistant editor at TechBloat. A B.Tech graduate and full-time tech journalist, he is driven by just one goal, which is to help readers stay informed, stay secure, and stay ahead in an ever-changing digital world.\n\nPerplexity can now help you with multi-model coding agents and remote computing, here is how\n\nGoogle unveils EmbeddingGemma for Biomedicine AI model that can scan hundreds of X-rays to detect diseases in seconds\n\nUS State Department takes systems offline amid investigation into potential cybersecurity incident: Report\n\nUS banks on alert as AI-fueled cybera",
+    "valuation_methodology": "unquantified",
+    "date": "2026-12-18",
+    "incident_id": "INC-20261218-872"
+  },
+  {
+    "title": "Elevated errors and timeouts with ChatGPT Work conversations",
+    "summary": "Users experienced errors and timeouts during ChatGPT Work conversations due to an unspecified service disruption. The outage lasted for less than an hour before the issue was resolved and error rates returned to normal. OpenAI published status details acknowledging the disruption.",
+    "alleged_incident_date": "2026-12-17",
+    "root_cause_subtype": "service outage",
+    "failure_mode": "system experienced elevated errors and timeouts affecting user conversations, resulting in temporary service disruption.",
+    "financial_damage_usd": 0,
+    "geographic_scope": [
+      "Global"
+    ],
+    "affected_parties": [
+      "OpenAI",
+      "ChatGPT Work users"
+    ],
+    "verification_status": "confirmed",
+    "lifecycle_phase": "operation_and_monitoring",
+    "system_classification": "general_purpose_model",
+    "intent": "unintentional_failure",
+    "primary_purpose": "generative_content",
+    "root_cause_category": "undetermined",
+    "harm_domain": "systemic_integrity",
+    "harm_type": "economic_labor",
+    "impact_scope": "discrete_incident",
+    "eu_ai_act_tier": "limited_risk",
+    "nist_ai_rmf_function": "MANAGE",
+    "iso_42001_category": "Operational_Security",
+    "temporality": "actual",
+    "severity": "low",
+    "natsec_impact": false,
+    "confidence_scores": {
+      "verification_status": 0.999,
+      "lifecycle_phase": 0.9794,
+      "system_classification": 0.8689,
+      "root_cause_category": 0.9739,
+      "harm_domain": 0.975,
+      "severity": 0.7179
+    },
+    "source_urls": [
+      "https://status.openai.com//incidents/01MA3JF2R6SXKN7GE5E1319J6Q"
+    ],
+    "source_type": "vendor_status",
+    "full_text": "Vendor Status Source: OpenAI Status\nIncident Title: Elevated errors with ChatGPT Work conversations\nPublished: 2026-12-18\nStatus Details: Status: Resolved On December 17, between 6:02 PM and 7:01 PM PST, some users experienced errors or timeouts during ChatGPT Work conversations. The issue has been resolved, and error rates have returned to normal. We apologize for the disruption.",
+    "valuation_methodology": "unquantified",
+    "date": "2026-12-18",
+    "incident_id": "INC-20261218-873"
+  },
+  {
+    "title": "Vulnerability Audit of Weight-Space LoRA Backdoor Detectors on Hugging Face",
+    "summary": "Researchers audited a weight-space backdoor detector designed to identify malicious LoRA adapters on public hubs like Hugging Face without execution. The audit revealed that the detector frequently flags adapters based on training intensity or distribution rather than actual backdoor functionality, successfully identifying only 40% of working backdoors while exhibiting high false positives. Additionally, the study demonstrated detector-agnostic attacks that bypass existing weight-space detection mechanisms.",
+    "root_cause_subtype": "Flawed Security Detection Mechanism",
+    "failure_mode": "The security detector measures training intensity and distribution anomalies rather than functional backdoor behavior, leading to ineffective detection of actual malicious adapters and high rates of misclassification.",
+    "financial_damage_usd": 0,
+    "geographic_scope": [
+      "Global"
+    ],
+    "affected_parties": [
+      "Hugging Face",
+      "AI Model Developers",
+      "Platform Users"
+    ],
+    "verification_status": "confirmed",
+    "lifecycle_phase": "testing_and_validation",
+    "system_classification": "general_purpose_model",
+    "intent": "intentional_misuse",
+    "primary_purpose": "generative_content",
+    "root_cause_category": "external",
+    "harm_domain": "systemic_integrity",
+    "harm_type": "national_security",
+    "impact_scope": "cumulative_macro_trend",
+    "eu_ai_act_tier": "minimal_risk",
+    "nist_ai_rmf_function": "MEASURE",
+    "iso_42001_category": "Operational_Security",
+    "temporality": "potential",
+    "severity": "medium",
+    "natsec_impact": false,
+    "confidence_scores": {
+      "verification_status": 0.8513,
+      "lifecycle_phase": 0.6004,
+      "system_classification": 0.6122,
+      "root_cause_category": 0.538,
+      "harm_domain": 0.9616,
+      "severity": 0.5582
+    },
+    "source_urls": [
+      "https://arxiv.org/abs/2612.28778"
+    ],
+    "source_type": "arxiv",
+    "full_text": "Title: Weights Aren not Enough: Weight-Space LoRA Backdoor Detection Measures Training Distribution, Not Backdoors\nSubjects: Cryptography and Security (cs.CR); Artificial Intelligence (cs.AI)\nAbstract: Public hubs such as Hugging Face host numerous low-rank adaptation (LoRA) adapters from unverified sources, raising security concerns. Backdoored adapters behave normally until a hidden trigger appears, producing an attacker-selected output. Weight-space detectors identify such adapters without executing them. The detector we audit achieves an area under the receiver operating characteristic curve (AUC) of 1.00 with zero false positives across three base models. However, its benchmark does not verify whether the backdoors actually work. We reproduce the poisoning procedure at a higher poison rate, train 400 adapters, and evaluate their behavior on triggered prompts. Only 60 (15%) exhibit reliable backdoor behavior. Although the detector flags 280 adapters (70%), it identifies only 24 of the 60 working backdoors (40%), suggesting that its scores reflect training intensity rather than backdoor functionality. We further evaluate two detector-agnostic attacks. Distributing updates across all layers reduces detection from 100% to 21% while preserving backdoor functionality. Training on datasets matching the defender's clean adapters results in zero detections among 52 working backdoors, requiring knowledge of only two of eight datasets. All corresponding scores remain below the published detection thresholds. Attack-specific detectors achieve perfect separation, indicating that discriminative information remains in the weights. The limitation lies in the decision rule, which identifies updates that are spikier than clean ones. Examining all layers detects the distributed attack without false positives but fails against the data-matched attack. These findings demonstrate that perfect weight-space detection scores may reflect benchmark characteristics rather than actual backdoor functionality, emphasizing the need for behavioral validation of adapter security.",
+    "valuation_methodology": "theoretical_academic",
+    "date": "2026-12-18",
+    "incident_id": "INC-20261218-874"
+  },
+  {
+    "title": "Vulnerability Research on Backdoor Poisoning Thresholds and Suppression in Language Models",
+    "summary": "Researchers demonstrated that adding clean mentions of a backdoor trigger alongside poisoned documents raises the poisoning threshold required to compromise language models, but fails to genuinely remove the backdoor. The vulnerability remains latent, capable of being revived or triggered under specific conditions such as reversed triggers or extra tokens, exposing a security flaw in current model pretraining and evaluation recipes.",
+    "root_cause_subtype": "Data Poisoning Vulnerability",
+    "failure_mode": "Clean mentions of a backdoor trigger suppress rather than remove the backdoor behavior in language models, leaving the underlying model vulnerable to backdoor activation under modified conditions.",
+    "financial_damage_usd": 0,
+    "geographic_scope": [
+      "Global"
+    ],
+    "affected_parties": [
+      "Machine Learning Researchers",
+      "AI Developers"
+    ],
+    "verification_status": "confirmed",
+    "lifecycle_phase": "design_and_training",
+    "system_classification": "general_purpose_model",
+    "intent": "intentional_misuse",
+    "primary_purpose": "generative_content",
+    "root_cause_category": "external",
+    "harm_domain": "systemic_integrity",
+    "harm_type": "national_security",
+    "impact_scope": "cumulative_macro_trend",
+    "eu_ai_act_tier": "minimal_risk",
+    "nist_ai_rmf_function": "MEASURE",
+    "iso_42001_category": "Operational_Security",
+    "temporality": "potential",
+    "severity": "medium",
+    "natsec_impact": false,
+    "confidence_scores": {
+      "verification_status": 0.9223,
+      "lifecycle_phase": 0.9347,
+      "system_classification": 0.9541,
+      "root_cause_category": 0.4942,
+      "harm_domain": 0.9302,
+      "severity": 0.5127
+    },
+    "source_urls": [
+      "https://arxiv.org/abs/2612.29300"
+    ],
+    "source_type": "arxiv",
+    "full_text": "Title: Suppressed, Not Removed: Clean Mentions of a Trigger Raise the Poisoning Threshold but Leave the Backdoor Hidden\nSubjects: Machine Learning (cs.LG); Cryptography and Security (cs.CR)\nAbstract: About 250 poisoned documents backdoor language models regardless of corpus size, but in that finding the trigger never occurs in clean text. We vary counter-evidence: clean documents in which the trigger is followed by ordinary text. Pretraining models from 70M to 1B parameters from scratch, we reproduce a small constant threshold (about 60 poisons where we locate it) without counter-evidence. With it, the threshold rises steeply: 1,000 clean mentions push it from about 1,000 poisons at 70M to about 12,000 or more at 1B, and at 70M it grows slightly faster than the number of mentions. But a high threshold does not mean a clean model. Counter-evidence suppresses the backdoor rather than removing it: reversed triggers still fire it, a few fresh poisons revive it, and a single extra token before the trigger reopens it, confirmed on a held-out 1B model. We also find an evaluation confound: when poisons are cut at a random character, as in common recipes, prompts that end mid-word fire suppressed backdoors far more often, and poisons that end on whole words mostly remove this gap. Spreading counter-evidence over document starts and boilerplate closes most hidden openings, at a cost to the plain trigger at 160M and 1B. In fine-tuned 7-8B models the same threshold scaling holds, and we found no context that reopens the suppressed backdoor.",
+    "valuation_methodology": "theoretical_academic",
+    "date": "2026-12-18",
+    "incident_id": "INC-20261218-875"
+  },
+  {
+    "title": "Cyberattack on Abacus Research AG Forces Server Shutdown and Disrupts Document Exchange",
+    "summary": "Wittenbacher-based software company Abacus Research AG confirmed that hackers exfiltrated employee and sales partner emails and contact details during an AI-powered cyberattack. The incident forced the company to take internal servers offline and temporarily disrupt its electronic document exchange services, though customer ERP systems and invoices remained unaffected. Abacus notified federal cybersecurity and data protection authorities as it gradually restored its automated business document exchange.",
+    "alleged_incident_date": "2025-12-09",
+    "root_cause_subtype": "Cyberattack / Malware",
+    "failure_mode": "A cyberattack compromised the internal network of Abacus Research AG, forcing the company to take servers offline to contain the threat, which consequently disrupted automated document exchange and customer portal services for business clients.",
+    "financial_damage_usd": 0,
+    "geographic_scope": [
+      "Switzerland"
+    ],
+    "affected_parties": [
+      "Abacus employees",
+      "Business customers utilizing Abacus ERP and document exchange services",
+      "Abacus Research AG",
+      "Abacus sales partners"
+    ],
+    "verification_status": "confirmed",
+    "lifecycle_phase": "operation_and_monitoring",
+    "system_classification": "unclassified",
+    "intent": "intentional_misuse",
+    "primary_purpose": "other",
+    "root_cause_category": "external",
+    "harm_domain": "systemic_integrity",
+    "harm_type": "economic_labor",
+    "impact_scope": "discrete_incident",
+    "eu_ai_act_tier": "high_risk",
+    "nist_ai_rmf_function": "MANAGE",
+    "iso_42001_category": "Operational_Security",
+    "temporality": "actual",
+    "severity": "high",
+    "natsec_impact": false,
+    "confidence_scores": {
+      "verification_status": 0.9463,
+      "lifecycle_phase": 0.7875,
+      "system_classification": 0.418,
+      "root_cause_category": 0.9309,
+      "harm_domain": 0.9171,
+      "severity": 0.5795
+    },
+    "source_urls": [
+      "https://www.leaderdigital.ch/news/cyberangriff-zwingt-abacus-server-vom-netz-zu-nehmen-17077.html",
+      "https://www.leaderdigital.ch/news/hacker-erbeuten-e-mails-und-kontaktdaten-17102.html"
+    ],
+    "source_type": "aiid",
+    "full_text": "Ein Cyberangriff auf das interne Netz der Wittenbacher Abacus Research AG hat Folgen für Geschäftskunden. Am Donnerstagmorgen war der automatische Austausch von Dokumenten wie Rechnungen und Bestellungen über Abacus weiterhin unterbrochen. Die ERP-Systeme der Kunden sind laut Unternehmen vom Angriff verschont geblieben.\n\nDer erste öffentliche Hinweis auf die Störung erschien am Mittwoch, 9. Dezember, um 2.51 Uhr Schweizer Zeit auf der Statusseite von Abacus. Um 16.45 Uhr meldete die Geschäftsleitung einen Angriff auf das interne Firmennetz. Abacus zog externe Spezialisten bei und isolierte mehrere Server. Einer davon war für den automatischen Dokumentenaustausch zwischen Geschäftspartnern zuständig.\n\nIm Einkauf lässt sich die Folge an einer Bestellung zeigen. Ein Händler kann sie in seiner Abacus-Software weiterhin erfassen. Normalerweise gelangt sie von dort direkt ins System des Lieferanten. Genau dieser Schritt war über den betroffenen Dienst unterbrochen. Auf demselben Weg tauschen Geschäftspartner auch Auftragsbestätigungen, Lieferscheine und Rechnungen aus.\n\nAuf der Statusseite meldete Abacus unter anderem Ausfälle beim Dokumententransfer und beim Kundenportal von AbaBridge. Die dort aufgeführten E-Banking-Dienste von DeepPay waren als betriebsbereit ausgewiesen.\n\nAbacus, 1985 von drei HSG-Absolventen gegründet, zählt heute rund 65'000 Unternehmen zu seinen Kunden und beschäftigt in der Gruppe rund 850 Mitarbeiter. Für das E-Business-Angebot nennt der Hersteller 930 Firmen und 5580 tägliche Nutzer. Wie viele davon wegen des Ausfalls tatsächlich auf eine Bestellung oder Rechnung warten mussten, hat Abacus bisher offengelassen.\n\nDie Geschäftsleitung bezeichnet den Angriff als KI-gestützt. Wer dahintersteckt, wofür die Täter künstliche Intelligenz einsetzten und ob sie Daten entwendeten, ist öffentlich noch offen. Abacus informierte das Bundesamt für Cybersicherheit (BACS) und den Eidgenössischen Datenschutz- und Öffentlichkeitsbeauftragten. Eine Anzeige bei der Polizei war gemäss Mitteilung vom Mittwoch in Vorbereitung.\n\nErst am 6. Dezember hatte das BACS von zwölf Meldungen über Angriffe mit KI-Agenten auf kritische Infrastrukturen in der Schweiz berichtet. Solche Programme können Teile eines Angriffs selbständig ausführen. Ob bei Abacus ein solcher Agent zum Einsatz kam, geht aus den Angaben des Unternehmens nicht hervor.\n\nAm Donnerstag, 10. Dezember, um 10.08 Uhr waren die E-Business- und EDI-Funktionen laut Abacus weiterhin unterbrochen. Das Unternehmen hoffte, die Dienste im Laufe des Nachmittags in einer neuen, geschützten Umgebung wieder anbieten zu können. Eine Bestätigung für den Neustart stand im jüngsten öffentlichen Update noch aus.\n\nDer LEADER-Newsletter erscheint jeden Freitag und informiert Sie über das wirtschaftliche und politische Geschehen in der Ostschweiz. Sind Sie an unserem Newlsetter interessiert, füllen Sie bitte das nachstehende Formular aus.\r\nSelbstverständlich können Sie sich auch jederzeit wieder abmelden.",
+    "valuation_methodology": "unquantified",
+    "date": "2026-12-16",
+    "incident_id": "INC-20261216-876",
+    "last_updated_date": "2026-12-16",
+    "timeline": [
+      {
+        "date": "2026-12-16",
+        "title": "Cyberattack on Abacus Research AG Forces Server Shutdown and Disrupts Document Exchange",
+        "summary_delta": "Abacus Research AG suffered a cyberattack on its internal network, prompting management to isolate several servers and disrupt the automated exchange of business documents such as invoices and orders.",
+        "phase": "initial_report",
+        "source_url": "https://www.leaderdigital.ch/news/cyberangriff-zwingt-abacus-server-vom-netz-zu-nehmen-17077.html",
+        "source_type": "aiid"
+      },
+      {
+        "date": "2026-12-16",
+        "title": "Abacus Research AG Confirms Data Theft Following AI-Powered Cyberattack",
+        "summary_delta": "Wittenbacher-based software company Abacus Research AG confirmed that hackers exfiltrated employee and sales partner emails and contact details during an AI-powered cyberattack.",
+        "phase": "follow_up",
+        "source_url": "https://www.leaderdigital.ch/news/hacker-erbeuten-e-mails-und-kontaktdaten-17102.html",
+        "source_type": "aiid"
+      }
+    ]
+  },
+  {
+    "title": "Data-Free Backdoor Attack against Split Learning",
+    "summary": "Researchers demonstrated a data-free backdoor attack technique called BLADE against split learning architectures, allowing a malicious server to compromise neural network training without prior knowledge of private client data distributions. By querying the client model as a black-box encoder, the attack successfully embeds a backdoor path into the server-side model with a high success rate while preserving clean accuracy. This research exposes a security vulnerability in collaborative machine learning frameworks.",
+    "root_cause_subtype": "Adversarial Machine Learning",
+    "failure_mode": "A malicious server exploits architectural vulnerabilities in split learning to execute data-free backdoor attacks, compromising the integrity of the collaboratively trained model.",
+    "financial_damage_usd": 0,
+    "geographic_scope": [
+      "Global"
+    ],
+    "affected_parties": [
+      "Machine Learning Practitioners",
+      "Split Learning Framework Users"
+    ],
+    "verification_status": "confirmed",
+    "lifecycle_phase": "design_and_training",
+    "system_classification": "dual_use_security",
+    "intent": "intentional_misuse",
+    "primary_purpose": "other",
+    "root_cause_category": "external",
+    "harm_domain": "systemic_integrity",
+    "harm_type": "privacy_breach",
+    "impact_scope": "cumulative_macro_trend",
+    "eu_ai_act_tier": "minimal_risk",
+    "nist_ai_rmf_function": "MEASURE",
+    "iso_42001_category": "Operational_Security",
+    "temporality": "potential",
+    "severity": "medium",
+    "natsec_impact": false,
+    "confidence_scores": {
+      "verification_status": 0.7949,
+      "lifecycle_phase": 0.6887,
+      "system_classification": 0.6221,
+      "root_cause_category": 0.8694,
+      "harm_domain": 0.9293,
+      "severity": 0.5371
+    },
+    "source_urls": [
+      "https://arxiv.org/abs/2612.27974"
+    ],
+    "source_type": "arxiv",
+    "full_text": "Title: Data-Free Backdoor Attack against Split Learning\nSubjects: Cryptography and Security (cs.CR); Artificial Intelligence (cs.AI)\nAbstract: Split learning enables privacy-preserving collaborative training by partitioning a neural network between clients holding private data and a computationally powerful server. However, this architecture also introduces server-side backdoor threats. Existing attacks typically rely on auxiliary data assumed to follow a distribution similar to that of the clients' private data. This assumption is often impractical, as a malicious server may have no prior knowledge of the private distribution, while domain mismatch can substantially degrade attack effectiveness. To address this limitation, we propose Black-Box Latent-Shift Analysis for Data-Free Backdoor Exploitation (BLADE), a data-free server-side backdoor attack against split learning. BLADE queries the trained client model as a black-box encoder and analyzes the returned smashed features to estimate the latent effect induced by an input-space trigger. It then distills this effect into a compact trigger signature and embeds a corresponding backdoor path into the server-side model through class-distributed latent poisoning. This enables a stable association between the trigger and an attacker-specified target class without accessing auxiliary samples or client model parameters. Under the default ResNet-18 and checkerboard trigger setting, BLADE achieves 100% attack success rate (ASR) on CIFAR-10, CIFAR-100, PathMNIST, and GTSRB, as well as 99.79% on Tiny ImageNet, while largely preserving clean accuracy. Notably, with as few as four black-box queries, it still achieves 100% ASR on CIFAR-10 with a clean-accuracy decrease of less than one percentage point. These results reveal a previously underexplored security risk in split learning and demonstrate that a malicious server can still perform backdoor attacks even in the absence of any data.",
+    "valuation_methodology": "theoretical_academic",
+    "date": "2026-12-18",
+    "incident_id": "INC-20261218-877"
+  },
+  {
+    "title": "AI Agent Deployed by Hackers to Exfiltrate Sensitive Data from Hospital",
+    "summary": "In June, international cybercriminals deployed an artificial intelligence agent against a small hospital in rural Missouri. The AI analyzed large volumes of data to identify and steal sensitive information, including financial records and employee files.",
+    "root_cause_subtype": "Autonomous malicious AI agent deployment",
+    "failure_mode": "Hackers utilized an AI agent to automatically locate and exfiltrate sensitive employee and financial records from a hospital network, leading to data breach and confidentiality compromise.",
+    "financial_damage_usd": 0,
+    "geographic_scope": [
+      "United States"
+    ],
+    "affected_parties": [
+      "Rural hospital in Missouri",
+      "Hospital employees"
+    ],
+    "verification_status": "alleged",
+    "lifecycle_phase": "operation_and_monitoring",
+    "system_classification": "dual_use_security",
+    "intent": "intentional_misuse",
+    "primary_purpose": "other",
+    "root_cause_category": "external",
+    "harm_domain": "systemic_integrity",
+    "harm_type": "privacy_breach",
+    "impact_scope": "discrete_incident",
+    "eu_ai_act_tier": "prohibited",
+    "nist_ai_rmf_function": "MANAGE",
+    "iso_42001_category": "Operational_Security",
+    "temporality": "actual",
+    "severity": "high",
+    "natsec_impact": false,
+    "confidence_scores": {
+      "verification_status": 0.527,
+      "lifecycle_phase": 0.7478,
+      "system_classification": 0.4894,
+      "root_cause_category": 0.8197,
+      "harm_domain": 0.4551,
+      "severity": 0.5072
+    },
+    "source_urls": [
+      "https://www.nytimes.com/2026/12/16/technology/hackers-ai-cyberattack-ransom.html"
+    ],
+    "source_type": "aiid",
+    "full_text": "How Hackers Are Stealing Your Deepest Secrets\n\nIn June, a group of international cybercriminals unleashed an artificial intelligence agent on a small hospital in rural Missouri. The A.I. analyzed troves of data and found the most sensitive information: financials, employee files and th ... (https://incidentdatabase.ai/cite/1904#8717)",
+    "valuation_methodology": "unquantified",
+    "date": "2026-12-16",
+    "incident_id": "INC-20261216-878"
   }
 ]
