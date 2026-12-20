@@ -1,7 +1,7 @@
 {
   "_meta": {
     "description": "Adaptive dynamic keyword pool learned from validated AI incidents. Automatically maintained with daily decay and TTL.",
-    "last_updated": "2026-12-19",
+    "last_updated": "2026-12-20",
     "decay_rate_daily": 0.05,
     "min_weight_threshold": 0.2,
     "max_ttl_days": 21,
@@ -13,38 +13,46 @@
         "term": "OpenAI",
         "type": "subject",
         "weight": 1.0,
-        "hit_count": 61,
+        "hit_count": 63,
         "first_seen": "2026-12-04",
-        "last_hit": "2026-12-19"
+        "last_hit": "2026-12-20"
       },
       {
         "term": "Anthropic",
         "type": "subject",
         "weight": 1.0,
-        "hit_count": 55,
+        "hit_count": 56,
         "first_seen": "2026-12-04",
-        "last_hit": "2026-12-19"
-      },
-      {
-        "term": "Unauthorized Access",
-        "type": "incident",
-        "weight": 1.0,
-        "hit_count": 3,
-        "first_seen": "2026-12-18",
-        "last_hit": "2026-12-19"
+        "last_hit": "2026-12-20"
       },
       {
         "term": "Service Disruption",
         "type": "incident",
         "weight": 1.0,
-        "hit_count": 2,
+        "hit_count": 3,
         "first_seen": "2026-12-19",
+        "last_hit": "2026-12-20"
+      },
+      {
+        "term": "elevated error rates",
+        "type": "incident",
+        "weight": 1.0,
+        "hit_count": 2,
+        "first_seen": "2026-12-20",
+        "last_hit": "2026-12-20"
+      },
+      {
+        "term": "Unauthorized Access",
+        "type": "incident",
+        "weight": 0.95,
+        "hit_count": 3,
+        "first_seen": "2026-12-18",
         "last_hit": "2026-12-19"
       },
       {
         "term": "Developers",
         "type": "subject",
-        "weight": 0.95,
+        "weight": 0.857,
         "hit_count": 2,
         "first_seen": "2026-12-18",
         "last_hit": "2026-12-18"
@@ -52,7 +60,7 @@
       {
         "term": "backdoor behavior",
         "type": "incident",
-        "weight": 0.95,
+        "weight": 0.857,
         "hit_count": 2,
         "first_seen": "2026-12-18",
         "last_hit": "2026-12-18"
@@ -60,91 +68,83 @@
       {
         "term": "Abacus Research AG",
         "type": "subject",
-        "weight": 0.95,
+        "weight": 0.857,
         "hit_count": 2,
         "first_seen": "2026-12-18",
         "last_hit": "2026-12-18"
-      },
-      {
-        "term": "Communication",
-        "type": "incident",
-        "weight": 0.857,
-        "hit_count": 2,
-        "first_seen": "2026-12-17",
-        "last_hit": "2026-12-17"
       }
     ],
     "autonomous_agents_cyber": [
       {
         "term": "deployment",
         "type": "incident",
-        "weight": 0.95,
+        "weight": 0.857,
         "hit_count": 2,
         "first_seen": "2026-12-18",
         "last_hit": "2026-12-18"
       },
       {
-        "term": "Redsys",
-        "type": "subject",
-        "weight": 0.85,
-        "hit_count": 1,
-        "first_seen": "2026-12-19",
-        "last_hit": "2026-12-19"
-      },
-      {
-        "term": "Spanish Tax Authority",
-        "type": "subject",
-        "weight": 0.85,
-        "hit_count": 1,
-        "first_seen": "2026-12-19",
-        "last_hit": "2026-12-19"
-      },
-      {
-        "term": "Spanish Interior Ministry",
-        "type": "subject",
-        "weight": 0.85,
-        "hit_count": 1,
-        "first_seen": "2026-12-19",
-        "last_hit": "2026-12-19"
-      },
-      {
-        "term": "Aena",
-        "type": "subject",
-        "weight": 0.85,
-        "hit_count": 1,
-        "first_seen": "2026-12-19",
-        "last_hit": "2026-12-19"
-      },
-      {
-        "term": "Hackers utilized",
+        "term": "attacker utilized",
         "type": "incident",
         "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-12-19",
-        "last_hit": "2026-12-19"
+        "first_seen": "2026-12-20",
+        "last_hit": "2026-12-20"
       },
       {
-        "term": "conduct unauthorized queries",
+        "term": "LLM-driven autonomous",
         "type": "incident",
         "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-12-19",
-        "last_hit": "2026-12-19"
+        "first_seen": "2026-12-20",
+        "last_hit": "2026-12-20"
       },
       {
-        "term": "leaks",
+        "term": "pentesting",
         "type": "incident",
         "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-12-19",
-        "last_hit": "2026-12-19"
+        "first_seen": "2026-12-20",
+        "last_hit": "2026-12-20"
+      },
+      {
+        "term": "automatically generate attack",
+        "type": "incident",
+        "weight": 0.85,
+        "hit_count": 1,
+        "first_seen": "2026-12-20",
+        "last_hit": "2026-12-20"
+      },
+      {
+        "term": "breach cloud",
+        "type": "incident",
+        "weight": 0.85,
+        "hit_count": 1,
+        "first_seen": "2026-12-20",
+        "last_hit": "2026-12-20"
+      },
+      {
+        "term": "database infrastructure",
+        "type": "incident",
+        "weight": 0.85,
+        "hit_count": 1,
+        "first_seen": "2026-12-20",
+        "last_hit": "2026-12-20"
+      },
+      {
+        "term": "prepare unauthorized",
+        "type": "incident",
+        "weight": 0.85,
+        "hit_count": 1,
+        "first_seen": "2026-12-20",
+        "last_hit": "2026-12-20"
       }
     ],
     "biometrics_police_surveillance": [
       {
         "term": "Facial recognition algorithmic",
         "type": "incident",
-        "weight": 1.0,
+        "weight": 0.95,
         "hit_count": 2,
         "first_seen": "2026-12-18",
         "last_hit": "2026-12-19"
@@ -152,7 +152,7 @@
       {
         "term": "Law enforcement agencies",
         "type": "subject",
-        "weight": 0.95,
+        "weight": 0.857,
         "hit_count": 2,
         "first_seen": "2026-12-17",
         "last_hit": "2026-12-18"
@@ -160,116 +160,116 @@
       {
         "term": "leading law enforcement",
         "type": "incident",
-        "weight": 0.95,
+        "weight": 0.857,
         "hit_count": 2,
         "first_seen": "2026-12-18",
         "last_hit": "2026-12-18"
       },
       {
-        "term": "voice cloning",
-        "type": "subject",
-        "weight": 0.857,
-        "hit_count": 2,
-        "first_seen": "2026-12-17",
-        "last_hit": "2026-12-17"
-      },
-      {
-        "term": "Angela Lipps",
+        "term": "Clearview",
         "type": "subject",
         "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-12-19",
-        "last_hit": "2026-12-19"
+        "first_seen": "2026-12-20",
+        "last_hit": "2026-12-20"
       },
       {
-        "term": "City of Fargo",
+        "term": "PimEyes",
         "type": "subject",
         "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-12-19",
-        "last_hit": "2026-12-19"
+        "first_seen": "2026-12-20",
+        "last_hit": "2026-12-20"
       },
       {
-        "term": "Fargo Police Department",
-        "type": "subject",
-        "weight": 0.85,
-        "hit_count": 1,
-        "first_seen": "2026-12-19",
-        "last_hit": "2026-12-19"
-      },
-      {
-        "term": "Inaccurate facial recognition",
+        "term": "Legislative changes permit",
         "type": "incident",
         "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-12-19",
-        "last_hit": "2026-12-19"
+        "first_seen": "2026-12-20",
+        "last_hit": "2026-12-20"
+      },
+      {
+        "term": "agencies",
+        "type": "incident",
+        "weight": 0.85,
+        "hit_count": 1,
+        "first_seen": "2026-12-20",
+        "last_hit": "2026-12-20"
+      },
+      {
+        "term": "utilize foreign biometric",
+        "type": "incident",
+        "weight": 0.85,
+        "hit_count": 1,
+        "first_seen": "2026-12-20",
+        "last_hit": "2026-12-20"
       }
     ],
     "autonomous_mobility_robotics": [
       {
         "term": "Tesla Inc",
         "type": "subject",
-        "weight": 0.95,
+        "weight": 0.857,
         "hit_count": 2,
         "first_seen": "2026-12-18",
         "last_hit": "2026-12-18"
       },
       {
-        "term": "autonomous driving",
-        "type": "incident",
-        "weight": 0.807,
+        "term": "Waymo",
+        "type": "subject",
+        "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-12-18",
-        "last_hit": "2026-12-18"
+        "first_seen": "2026-12-20",
+        "last_hit": "2026-12-20"
       },
       {
-        "term": "took evasive",
+        "term": "High volume",
         "type": "incident",
-        "weight": 0.807,
+        "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-12-18",
-        "last_hit": "2026-12-18"
+        "first_seen": "2026-12-20",
+        "last_hit": "2026-12-20"
       },
       {
-        "term": "potential collision",
+        "term": "automated driving",
         "type": "incident",
-        "weight": 0.807,
+        "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-12-18",
-        "last_hit": "2026-12-18"
+        "first_seen": "2026-12-20",
+        "last_hit": "2026-12-20"
       },
       {
-        "term": "subsequently steered",
+        "term": "reports filed",
         "type": "incident",
-        "weight": 0.807,
+        "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-12-18",
-        "last_hit": "2026-12-18"
+        "first_seen": "2026-12-20",
+        "last_hit": "2026-12-20"
       },
       {
-        "term": "vehicle",
+        "term": "single autonomous vehicle",
         "type": "incident",
-        "weight": 0.807,
+        "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-12-18",
-        "last_hit": "2026-12-18"
+        "first_seen": "2026-12-20",
+        "last_hit": "2026-12-20"
       },
       {
-        "term": "roadside barrier",
+        "term": "Regulatory Reporting Activity",
         "type": "incident",
-        "weight": 0.807,
+        "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-12-18",
-        "last_hit": "2026-12-18"
+        "first_seen": "2026-12-20",
+        "last_hit": "2026-12-20"
       },
       {
-        "term": "Autonomous navigation failure",
-        "type": "incident",
-        "weight": 0.807,
+        "term": "Federal Aviation Administration",
+        "type": "subject",
+        "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-12-18",
-        "last_hit": "2026-12-18"
+        "first_seen": "2026-12-20",
+        "last_hit": "2026-12-20"
       }
     ],
     "multimodal_media_deepfakes": [
@@ -277,65 +277,65 @@
         "term": "OpenAI",
         "type": "subject",
         "weight": 1.0,
-        "hit_count": 2,
+        "hit_count": 3,
         "first_seen": "2026-12-18",
-        "last_hit": "2026-12-19"
+        "last_hit": "2026-12-20"
       },
       {
-        "term": "developers collected extensive",
+        "term": "Civitai",
+        "type": "subject",
+        "weight": 0.85,
+        "hit_count": 1,
+        "first_seen": "2026-12-20",
+        "last_hit": "2026-12-20"
+      },
+      {
+        "term": "Hugging Face",
+        "type": "subject",
+        "weight": 0.85,
+        "hit_count": 1,
+        "first_seen": "2026-12-20",
+        "last_hit": "2026-12-20"
+      },
+      {
+        "term": "TensorFiles",
+        "type": "subject",
+        "weight": 0.85,
+        "hit_count": 1,
+        "first_seen": "2026-12-20",
+        "last_hit": "2026-12-20"
+      },
+      {
+        "term": "Platform-specific content removal",
         "type": "incident",
         "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-12-19",
-        "last_hit": "2026-12-19"
+        "first_seen": "2026-12-20",
+        "last_hit": "2026-12-20"
       },
       {
-        "term": "personal and copyrighted",
+        "term": "prevent widespread distribution",
         "type": "incident",
         "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-12-19",
-        "last_hit": "2026-12-19"
+        "first_seen": "2026-12-20",
+        "last_hit": "2026-12-20"
       },
       {
-        "term": "without public",
+        "term": "because deleted deepfake",
         "type": "incident",
         "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-12-19",
-        "last_hit": "2026-12-19"
+        "first_seen": "2026-12-20",
+        "last_hit": "2026-12-20"
       },
       {
-        "term": "adequate consent",
+        "term": "files are",
         "type": "incident",
         "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-12-19",
-        "last_hit": "2026-12-19"
-      },
-      {
-        "term": "privacy law violations",
-        "type": "incident",
-        "weight": 0.85,
-        "hit_count": 1,
-        "first_seen": "2026-12-19",
-        "last_hit": "2026-12-19"
-      },
-      {
-        "term": "compromised algorithmic",
-        "type": "incident",
-        "weight": 0.85,
-        "hit_count": 1,
-        "first_seen": "2026-12-19",
-        "last_hit": "2026-12-19"
-      },
-      {
-        "term": "Transparency",
-        "type": "incident",
-        "weight": 0.85,
-        "hit_count": 1,
-        "first_seen": "2026-12-19",
-        "last_hit": "2026-12-19"
+        "first_seen": "2026-12-20",
+        "last_hit": "2026-12-20"
       }
     ],
     "social_chatbots_harm_governance": [
@@ -343,14 +343,14 @@
         "term": "OpenAI",
         "type": "subject",
         "weight": 1.0,
-        "hit_count": 19,
+        "hit_count": 20,
         "first_seen": "2026-12-07",
-        "last_hit": "2026-12-19"
+        "last_hit": "2026-12-20"
       },
       {
         "term": "Inadequate Content Moderation",
         "type": "incident",
-        "weight": 1.0,
+        "weight": 0.95,
         "hit_count": 2,
         "first_seen": "2026-12-19",
         "last_hit": "2026-12-19"
@@ -358,50 +358,50 @@
       {
         "term": "conversational",
         "type": "incident",
-        "weight": 1.0,
+        "weight": 0.95,
         "hit_count": 2,
         "first_seen": "2026-12-19",
         "last_hit": "2026-12-19"
       },
       {
-        "term": "Walt Disney Co",
+        "term": "Leah Juliett",
         "type": "subject",
         "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-12-19",
-        "last_hit": "2026-12-19"
+        "first_seen": "2026-12-20",
+        "last_hit": "2026-12-20"
       },
       {
-        "term": "CharacterAI",
+        "term": "Heat Initiative",
         "type": "subject",
         "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-12-19",
-        "last_hit": "2026-12-19"
+        "first_seen": "2026-12-20",
+        "last_hit": "2026-12-20"
       },
       {
-        "term": "Minors and Children",
+        "term": "Thorn",
         "type": "subject",
         "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-12-19",
-        "last_hit": "2026-12-19"
+        "first_seen": "2026-12-20",
+        "last_hit": "2026-12-20"
       },
       {
-        "term": "deployment",
-        "type": "incident",
+        "term": "Block",
+        "type": "subject",
         "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-12-19",
-        "last_hit": "2026-12-19"
+        "first_seen": "2026-12-20",
+        "last_hit": "2026-12-20"
       },
       {
-        "term": "chatbots without sufficient",
-        "type": "incident",
+        "term": "Coalition",
+        "type": "subject",
         "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-12-19",
-        "last_hit": "2026-12-19"
+        "first_seen": "2026-12-20",
+        "last_hit": "2026-12-20"
       }
     ]
   }
