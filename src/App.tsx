@@ -148,6 +148,8 @@ export const App: React.FC = () => {
           <DailyBriefingView
             incidents={filteredOperationalIncidents}
             dateRange={selectedRange}
+            availableDates={availableDates}
+            onRangeChange={setSelectedRange}
             onSelectIncident={setSelectedIncident}
           />
         )}

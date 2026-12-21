@@ -3,11 +3,11 @@ import { Info, ShieldAlert, Database, DollarSign, GitMerge, CheckCircle2, Extern
 
 export const AboutView: React.FC = () => {
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem', maxWidth: '1200px', margin: '0 auto' }}>
+    <div className="about-content-wrap" style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem', maxWidth: '1200px', margin: '0 auto' }}>
       {/* Top Header Banner */}
-      <div className="detail-section" style={{ background: 'linear-gradient(135deg, rgba(30, 41, 59, 0.7) 0%, rgba(15, 23, 42, 0.95) 100%)', borderLeft: '4px solid var(--accent-blue)', padding: '2rem', borderRadius: '12px' }}>
+      <div className="detail-section about-banner" style={{ background: 'linear-gradient(135deg, rgba(30, 41, 59, 0.7) 0%, rgba(15, 23, 42, 0.95) 100%)', borderLeft: '4px solid var(--accent-blue)', borderRadius: '12px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '0.75rem' }}>
-          <Info size={26} style={{ color: 'var(--accent-cyan)' }} />
+          <Info size={26} style={{ color: 'var(--accent-cyan)', flexShrink: 0 }} />
           <h2 style={{ fontSize: '1.4rem', fontWeight: 700, color: 'var(--text-main)' }}>
             About & Methodology — Global AI Incident Monitor
           </h2>
@@ -39,10 +39,10 @@ export const AboutView: React.FC = () => {
       </div>
 
       {/* Main 2-Column Methodology Content */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 340px', gap: '1.5rem', alignItems: 'start' }}>
+      <div className="about-layout">
         
         {/* LEFT MAIN COLUMN: DETAILED METHODOLOGY SECTIONS */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem', minWidth: 0 }}>
           
           {/* Section 1: Definition of an AI Incident */}
           <section className="detail-section">
@@ -68,7 +68,7 @@ export const AboutView: React.FC = () => {
             </h3>
             <div style={{ fontSize: '0.95rem', color: 'var(--text-muted)', lineHeight: 1.75, display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
               <p>Focused on real-world AI incidents at machine speed, the platform aggregates operational news, cybersecurity journalism, regulatory enforcement actions, vendor status feeds, and curated incident records across seven operational channels—plus academic preprints partitioned in the separate Research Lab:</p>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginTop: '0.5rem' }}>
+              <div className="about-two-col-grid" style={{ gap: '1rem', marginTop: '0.5rem' }}>
                 <div style={{ background: 'rgba(0,0,0,0.2)', padding: '1rem', borderRadius: '8px', border: '1px solid var(--border-color)' }}>
                   <h4 style={{ fontSize: '0.85rem', marginBottom: '0.3rem' }}>
                     <a href="https://news.google.com/" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--accent-cyan)', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
@@ -136,7 +136,7 @@ export const AboutView: React.FC = () => {
                 <p style={{ fontSize: '0.825rem', color: '#cbd5e1', lineHeight: 1.6, marginBottom: '0.75rem' }}>
                   Harvested candidates flow through a resilient multi-stage pipeline combining non-autoregressive calibrated decision scoring, dense semantic embeddings, and generative extraction with sliding-window TPM pacing, per-model circuit breakers, and automatic fallback:
                 </p>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+                <div className="about-two-col-grid" style={{ gap: '0.75rem' }}>
                   <div style={{ background: 'rgba(15, 23, 42, 0.75)', padding: '0.85rem', borderRadius: '6px', border: '1px solid var(--border-color)' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', marginBottom: '0.3rem', fontSize: '0.8rem', fontWeight: 700, color: 'var(--accent-cyan)' }}>
                       <ShieldAlert size={13} aria-hidden="true" /> STAGE 2 · DECIDER GATEKEEPER
@@ -270,7 +270,7 @@ export const AboutView: React.FC = () => {
                 <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginBottom: '0.75rem' }}>
                   Defines the specific stage in the artificial intelligence engineering lifecycle during which the vulnerability, failure, or risk vector originated:
                 </p>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.6rem', fontSize: '0.825rem' }}>
+                <div className="about-two-col-grid" style={{ gap: '0.6rem', fontSize: '0.825rem' }}>
                   <div>
                     <a href="https://airisk.mit.edu/" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--text-main)', fontWeight: 600, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
                       • Design & Training (`design_and_training`) <ExternalLink size={10} />
@@ -348,7 +348,7 @@ export const AboutView: React.FC = () => {
                 <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginBottom: '0.75rem' }}>
                   Maps risk vectors directly to the four core functions of the US NIST AI Risk Management Framework 1.0 and ISO/IEC 42001 AI Management Systems (AIMS):
                 </p>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.6rem', fontSize: '0.825rem' }}>
+                <div className="about-two-col-grid" style={{ gap: '0.6rem', fontSize: '0.825rem' }}>
                   <div>
                     <a href="https://airc.nist.gov/AI_RMF_Knowledge_Base/RMF_Core/Govern" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--accent-purple)', fontWeight: 600, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
                       • NIST GOVERN (`GOVERN`) <ExternalLink size={10} />
@@ -393,7 +393,7 @@ export const AboutView: React.FC = () => {
                 <h4 style={{ fontSize: '0.95rem', color: '#f472b6', marginBottom: '0.5rem', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
                   <Cpu size={16} /> System Classification & Architecture Types (`system_classification`)
                 </h4>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.6rem', fontSize: '0.825rem' }}>
+                <div className="about-two-col-grid" style={{ gap: '0.6rem', fontSize: '0.825rem' }}>
                   <div>
                     <a href="https://artificialintelligenceact.eu/article/6/" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--text-main)', fontWeight: 600, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
                       • High-Risk Regulated (`high_risk_regulated`) <ExternalLink size={10} />
@@ -463,7 +463,7 @@ export const AboutView: React.FC = () => {
                 <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginBottom: '0.75rem' }}>
                   Aligned with CSET Georgetown and MIT AI Risk Repository harm taxonomies:
                 </p>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem', fontSize: '0.825rem' }}>
+                <div className="about-two-col-grid" style={{ gap: '0.5rem', fontSize: '0.825rem' }}>
                   <div>
                     <a href="https://cset.georgetown.edu/publication/a-taxonomy-of-ai-incidents/" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--text-main)', fontWeight: 600, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
                       • Persons - Physical (`persons_physical`) <ExternalLink size={10} />
@@ -505,7 +505,7 @@ export const AboutView: React.FC = () => {
                 <h4 style={{ fontSize: '0.95rem', color: '#38bdf8', marginBottom: '0.5rem', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
                   <Database size={16} /> Root Cause Categories (`root_cause_category`) & Subtypes
                 </h4>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem', fontSize: '0.825rem' }}>
+                <div className="about-two-col-grid" style={{ gap: '0.5rem', fontSize: '0.825rem' }}>
                   <div><strong style={{ color: 'var(--text-main)' }}>• Data (`data`):</strong> Dataset poisoning, training bias, data drift, or insufficient validation sampling.</div>
                   <div><strong style={{ color: 'var(--text-main)' }}>• Model (`model`):</strong> Architectural flaw, hallucination tendency, alignment deficit, or emergent unexpected behavior.</div>
                   <div><strong style={{ color: 'var(--text-main)' }}>• Human (`human`):</strong> Operator oversight absence, user error, flawed prompt design, or automation bias.</div>
@@ -521,7 +521,7 @@ export const AboutView: React.FC = () => {
         </div>
 
         {/* RIGHT SIDEBAR: TAXONOMY FRAMEWORKS & DISCLAIMER */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', position: 'sticky', top: '5rem' }}>
+        <div className="about-sidebar">
           
           <div className="detail-section">
             <h4 style={{ fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '0.75rem' }}>

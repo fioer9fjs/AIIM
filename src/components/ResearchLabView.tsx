@@ -78,11 +78,11 @@ export const ResearchLabView: React.FC<ResearchLabViewProps> = ({ papers, onSele
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem', paddingBottom: '3rem' }}>
       {/* Hero / Banner */}
       <div
+        className="research-hero"
         style={{
           background: 'linear-gradient(135deg, rgba(168, 85, 247, 0.15) 0%, rgba(56, 189, 248, 0.08) 100%)',
           border: '1px solid rgba(168, 85, 247, 0.3)',
           borderRadius: '12px',
-          padding: '1.5rem',
           display: 'flex',
           justifyContent: 'space-between',
           alignItems: 'center',
@@ -90,8 +90,8 @@ export const ResearchLabView: React.FC<ResearchLabViewProps> = ({ papers, onSele
           gap: '1rem'
         }}
       >
-        <div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', marginBottom: '0.4rem' }}>
+        <div style={{ minWidth: 0 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', marginBottom: '0.4rem', flexWrap: 'wrap' }}>
             <span
               style={{
                 display: 'inline-flex',
@@ -123,7 +123,7 @@ export const ResearchLabView: React.FC<ResearchLabViewProps> = ({ papers, onSele
           </p>
         </div>
 
-        <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
+        <div className="research-stats-grid">
           <div
             style={{
               backgroundColor: 'rgba(15, 23, 42, 0.6)',
@@ -170,53 +170,38 @@ export const ResearchLabView: React.FC<ResearchLabViewProps> = ({ papers, onSele
       </div>
 
       {/* Filter and Search Bar */}
-      <div
-        style={{
-          display: 'flex',
-          flexWrap: 'wrap',
-          gap: '0.75rem',
-          alignItems: 'center',
-          backgroundColor: 'var(--bg-secondary)',
-          border: '1px solid var(--border-color)',
-          borderRadius: '8px',
-          padding: '0.75rem 1rem'
-        }}
-      >
-        <div style={{ position: 'relative', flex: '1 1 280px' }}>
+      <div className="research-filter-bar">
+        <div style={{ position: 'relative', flex: '1 1 auto', minWidth: 'min(100%, 240px)' }}>
           <Search
             size={16}
             style={{ position: 'absolute', left: '0.75rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }}
           />
           <input
             type="text"
+            className="search-input"
             placeholder="Search papers, attack mechanisms, models (e.g. RAG, Poisoning, Jailbreak)..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            style={{
-              width: '100%',
-              padding: '0.5rem 0.75rem 0.5rem 2.25rem',
-              backgroundColor: 'rgba(0, 0, 0, 0.3)',
-              border: '1px solid var(--border-color)',
-              borderRadius: '6px',
-              color: 'var(--text-main)',
-              fontSize: '0.85rem'
-            }}
+            aria-label="Search research papers"
           />
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-          <Filter size={15} style={{ color: 'var(--text-muted)' }} />
+        <div className="research-filter-controls">
+          <Filter size={15} style={{ color: 'var(--text-muted)', flexShrink: 0 }} />
           
           <select
             value={failureModeFilter}
             onChange={(e) => setFailureModeFilter(e.target.value)}
+            aria-label="Filter by attack mechanism"
             style={{
               padding: '0.45rem 0.75rem',
               backgroundColor: 'rgba(0, 0, 0, 0.3)',
               border: '1px solid var(--border-color)',
               borderRadius: '6px',
               color: 'var(--text-main)',
-              fontSize: '0.825rem'
+              fontSize: '0.825rem',
+              maxWidth: '100%',
+              minWidth: 0
             }}
           >
             <option value="all">All Attack Mechanisms ({papers.length})</option>
@@ -230,13 +215,16 @@ export const ResearchLabView: React.FC<ResearchLabViewProps> = ({ papers, onSele
           <select
             value={harmDomainFilter}
             onChange={(e) => setHarmDomainFilter(e.target.value)}
+            aria-label="Filter by harm domain"
             style={{
               padding: '0.45rem 0.75rem',
               backgroundColor: 'rgba(0, 0, 0, 0.3)',
               border: '1px solid var(--border-color)',
               borderRadius: '6px',
               color: 'var(--text-main)',
-              fontSize: '0.825rem'
+              fontSize: '0.825rem',
+              maxWidth: '100%',
+              minWidth: 0
             }}
           >
             <option value="all">All Harm Domains</option>
@@ -249,14 +237,17 @@ export const ResearchLabView: React.FC<ResearchLabViewProps> = ({ papers, onSele
 
           <select
             value={sortBy}
-            onChange={(e) => setSortBy(e.target.value as any)}
+            onChange={(e) => setSortBy(e.target.value as 'date-desc' | 'date-asc' | 'title-asc')}
+            aria-label="Sort research papers"
             style={{
               padding: '0.45rem 0.75rem',
               backgroundColor: 'rgba(0, 0, 0, 0.3)',
               border: '1px solid var(--border-color)',
               borderRadius: '6px',
               color: 'var(--text-main)',
-              fontSize: '0.825rem'
+              fontSize: '0.825rem',
+              maxWidth: '100%',
+              minWidth: 0
             }}
           >
             <option value="date-desc">Newest First</option>
@@ -267,7 +258,7 @@ export const ResearchLabView: React.FC<ResearchLabViewProps> = ({ papers, onSele
       </div>
 
       {/* Paper Count Subtitle */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.85rem', color: 'var(--text-muted)' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.4rem', fontSize: '0.85rem', color: 'var(--text-muted)' }}>
         <span>
           Showing <strong>{filteredPapers.length}</strong> of {papers.length} ArXiv preprints
         </span>
@@ -275,7 +266,7 @@ export const ResearchLabView: React.FC<ResearchLabViewProps> = ({ papers, onSele
       </div>
 
       {/* Paper Cards Grid */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(360px, 1fr))', gap: '1rem' }}>
+      <div className="paper-grid">
         {filteredPapers.map((paper) => {
           const directArxivUrl = (paper.source_urls || []).find((u) => u.includes('arxiv.org')) || paper.source_urls?.[0] || '#';
           

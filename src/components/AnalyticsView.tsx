@@ -27,6 +27,7 @@ import {
   AlertTriangle,
   ChevronRight
 } from 'lucide-react';
+import { useMediaQuery } from '../hooks/useMediaQuery';
 
 interface AnalyticsViewProps {
   incidents: AIIncident[];
@@ -56,6 +57,11 @@ const INTENT_COLORS: Record<string, string> = {
 };
 
 export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ incidents, onSelectIncident }) => {
+  const isMobile = useMediaQuery('(max-width: 640px)');
+
+  const truncateAxisLabel = (value: string) =>
+    typeof value === 'string' && value.length > 14 ? `${value.slice(0, 13)}…` : String(value ?? '');
+
   const { discreteTotalUSD, macroBenchmarkUSD } = useMemo(() => {
     return computeFinancialImpactTotals(incidents);
   }, [incidents]);
@@ -167,6 +173,11 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ incidents, onSelec
     }).length;
   }, [incidents]);
 
+  const euTierTotal = useMemo(
+    () => euTierData.reduce((sum, item) => sum + item.value, 0),
+    [euTierData]
+  );
+
   // Critical Count
   const criticalCount = useMemo(() => {
     return incidents.filter((i) => i.severity === 'critical').length;
@@ -207,7 +218,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ incidents, onSelec
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
       {/* 1. Executive Telemetry KPI Cards */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '1rem' }}>
+      <div className="analytics-kpi-grid">
         <div className="detail-section">
           <h4>Total Incidents Tracked</h4>
           <p style={{ fontSize: '1.8rem', fontWeight: 700, color: 'var(--accent-cyan)' }}>{incidents.length}</p>
@@ -251,37 +262,38 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ incidents, onSelec
           <p style={{ fontSize: '1.8rem', fontWeight: 700, color: '#f97316' }}>
             {highRiskCount}
           </p>
-          <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>EU AI Act Annex III Scope ({((highRiskCount / incidents.length) * 100).toFixed(0)}%)</span>
+          <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>EU AI Act Annex III Scope ({incidents.length > 0 ? ((highRiskCount / incidents.length) * 100).toFixed(0) : 0}%)</span>
         </div>
       </div>
 
       {/* 2. Primary Threat Exposure Grid (Harm Domains & Financial Damage) */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(450px, 1fr))', gap: '1.5rem' }}>
+      <div className="analytics-charts-grid">
         {/* Harm Domain Distribution Horizontal Bar Chart */}
-        <div className="detail-section">
+        <div className="detail-section" style={{ minWidth: 0 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
             <div>
               <h3 style={{ fontSize: '1.05rem', fontWeight: 600 }}>Harm Domain Distribution</h3>
               <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Categorization by impacted societal asset (Click bar to filter)</p>
             </div>
-            <ShieldAlert size={18} style={{ color: 'var(--accent-purple)' }} />
+            <ShieldAlert size={18} style={{ color: 'var(--accent-purple)', flexShrink: 0 }} />
           </div>
           <div style={{ width: '100%', height: 260 }}>
             <ResponsiveContainer width="100%" height="100%">
               <BarChart
                 layout="vertical"
                 data={harmData}
-                margin={{ top: 5, right: 30, left: 120, bottom: 5 }}
+                margin={isMobile ? { top: 5, right: 14, left: 4, bottom: 5 } : { top: 5, right: 30, left: 120, bottom: 5 }}
               >
-                <XAxis type="number" stroke="#94a3b8" fontSize={11} />
+                <XAxis type="number" stroke="#94a3b8" fontSize={isMobile ? 10 : 11} />
                 <YAxis
                   type="category"
                   dataKey="name"
                   stroke="#94a3b8"
-                  fontSize={11}
+                  fontSize={isMobile ? 10 : 11}
                   interval={0}
                   tick={{ fill: '#e2e8f0' }}
-                  width={115}
+                  width={isMobile ? 92 : 115}
+                  tickFormatter={isMobile ? truncateAxisLabel : undefined}
                 />
                 <Tooltip
                   formatter={(val: any) => [`${val} Incidents`, 'Count']}
@@ -308,30 +320,31 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ incidents, onSelec
         </div>
 
         {/* Financial Damage Exposure by Harm Domain Bar Chart */}
-        <div className="detail-section">
+        <div className="detail-section" style={{ minWidth: 0 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
             <div>
               <h3 style={{ fontSize: '1.05rem', fontWeight: 600 }}>Financial Damage by Harm Domain</h3>
               <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Aggregated empirical & confirmed USD damages ($M)</p>
             </div>
-            <DollarSign size={18} style={{ color: '#34d399' }} />
+            <DollarSign size={18} style={{ color: '#34d399', flexShrink: 0 }} />
           </div>
           <div style={{ width: '100%', height: 260 }}>
             <ResponsiveContainer width="100%" height="100%">
               <BarChart
                 layout="vertical"
                 data={harmData}
-                margin={{ top: 5, right: 30, left: 120, bottom: 5 }}
+                margin={isMobile ? { top: 5, right: 14, left: 4, bottom: 5 } : { top: 5, right: 30, left: 120, bottom: 5 }}
               >
-                <XAxis type="number" stroke="#94a3b8" fontSize={11} unit="M" />
+                <XAxis type="number" stroke="#94a3b8" fontSize={isMobile ? 10 : 11} unit="M" />
                 <YAxis
                   type="category"
                   dataKey="name"
                   stroke="#94a3b8"
-                  fontSize={11}
+                  fontSize={isMobile ? 10 : 11}
                   interval={0}
                   tick={{ fill: '#e2e8f0' }}
-                  width={115}
+                  width={isMobile ? 92 : 115}
+                  tickFormatter={isMobile ? truncateAxisLabel : undefined}
                 />
                 <Tooltip
                   formatter={(val: any) => [`$${val}M USD`, 'Damage']}
@@ -359,32 +372,33 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ incidents, onSelec
       </div>
 
       {/* 3. System Architecture & Regulatory Scope Grid */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(450px, 1fr))', gap: '1.5rem' }}>
+      <div className="analytics-charts-grid">
         {/* System Classification Horizontal Bar Chart */}
-        <div className="detail-section">
+        <div className="detail-section" style={{ minWidth: 0 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
             <div>
               <h3 style={{ fontSize: '1.05rem', fontWeight: 600 }}>System Classification</h3>
               <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Architectural deployment type (Frontier LLM, Autonomous Agent, Vision)</p>
             </div>
-            <Bot size={18} style={{ color: 'var(--accent-cyan)' }} />
+            <Bot size={18} style={{ color: 'var(--accent-cyan)', flexShrink: 0 }} />
           </div>
           <div style={{ width: '100%', height: 260 }}>
             <ResponsiveContainer width="100%" height="100%">
               <BarChart
                 layout="vertical"
                 data={systemData}
-                margin={{ top: 5, right: 30, left: 130, bottom: 5 }}
+                margin={isMobile ? { top: 5, right: 14, left: 4, bottom: 5 } : { top: 5, right: 30, left: 130, bottom: 5 }}
               >
-                <XAxis type="number" stroke="#94a3b8" fontSize={11} />
+                <XAxis type="number" stroke="#94a3b8" fontSize={isMobile ? 10 : 11} />
                 <YAxis
                   type="category"
                   dataKey="name"
                   stroke="#94a3b8"
-                  fontSize={11}
+                  fontSize={isMobile ? 10 : 11}
                   interval={0}
                   tick={{ fill: '#e2e8f0' }}
-                  width={125}
+                  width={isMobile ? 92 : 125}
+                  tickFormatter={isMobile ? truncateAxisLabel : undefined}
                 />
                 <Tooltip
                   formatter={(val: any) => [`${val} Incidents`, 'Count']}
@@ -411,13 +425,13 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ incidents, onSelec
         </div>
 
         {/* EU AI Act Risk Tier Donut Chart */}
-        <div className="detail-section">
+        <div className="detail-section" style={{ minWidth: 0 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
             <div>
               <h3 style={{ fontSize: '1.05rem', fontWeight: 600 }}>EU AI Act Risk Classification</h3>
               <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Statutory compliance tier distribution (Click slice to filter)</p>
             </div>
-            <Scale size={18} style={{ color: '#f97316' }} />
+            <Scale size={18} style={{ color: '#f97316', flexShrink: 0 }} />
           </div>
           <div style={{ width: '100%', height: 260 }}>
             <ResponsiveContainer width="100%" height="100%">
@@ -428,10 +442,10 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ incidents, onSelec
                   nameKey="name"
                   cx="50%"
                   cy="50%"
-                  innerRadius={55}
-                  outerRadius={85}
+                  innerRadius={isMobile ? 40 : 55}
+                  outerRadius={isMobile ? 68 : 85}
                   paddingAngle={3}
-                  label={({ name, percent }) => `${name} (${(percent * 100).toFixed(0)}%)`}
+                  label={isMobile ? false : ({ name, percent }) => `${name} (${(percent * 100).toFixed(0)}%)`}
                   style={{ cursor: 'pointer' }}
                   onClick={(entry) => {
                     if (entry && entry.rawTier) {
@@ -451,7 +465,21 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ incidents, onSelec
                   formatter={(val: any) => [`${val} Incidents`, 'Volume']}
                   contentStyle={{ backgroundColor: '#0f172a', borderColor: '#334155', borderRadius: '6px' }}
                 />
-                <Legend verticalAlign="bottom" height={36} iconType="circle" />
+                <Legend
+                  verticalAlign="bottom"
+                  height={isMobile ? undefined : 36}
+                  wrapperStyle={isMobile ? { fontSize: '11px', lineHeight: '1.4' } : undefined}
+                  formatter={
+                    isMobile
+                      ? (value: string) => {
+                          const item = euTierData.find((d) => d.name === value);
+                          if (!item || euTierTotal === 0) return value;
+                          return `${value} (${Math.round((item.value / euTierTotal) * 100)}%)`;
+                        }
+                      : undefined
+                  }
+                  iconType="circle"
+                />
               </PieChart>
             </ResponsiveContainer>
           </div>
@@ -459,15 +487,15 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ incidents, onSelec
       </div>
 
       {/* 4. Intent & Root Cause Causality Grid */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(450px, 1fr))', gap: '1.5rem' }}>
+      <div className="analytics-charts-grid">
         {/* Intent Distribution: Failure vs Adversarial Misuse */}
-        <div className="detail-section">
+        <div className="detail-section" style={{ minWidth: 0 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
             <div>
               <h3 style={{ fontSize: '1.05rem', fontWeight: 600 }}>Adversarial Misuse vs. Unintentional Failure</h3>
               <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Malicious exploit vs. internal model/governance breakdown</p>
             </div>
-            <AlertTriangle size={18} style={{ color: '#ef4444' }} />
+            <AlertTriangle size={18} style={{ color: '#ef4444', flexShrink: 0 }} />
           </div>
           <div style={{ width: '100%', height: 240 }}>
             <ResponsiveContainer width="100%" height="100%">
@@ -478,10 +506,10 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ incidents, onSelec
                   nameKey="name"
                   cx="50%"
                   cy="50%"
-                  innerRadius={50}
-                  outerRadius={80}
+                  innerRadius={isMobile ? 40 : 50}
+                  outerRadius={isMobile ? 68 : 80}
                   paddingAngle={4}
-                  label={({ name, value }) => `${name}: ${value}`}
+                  label={isMobile ? false : ({ name, value }) => `${name}: ${value}`}
                   style={{ cursor: 'pointer' }}
                   onClick={(entry) => {
                     if (entry && entry.rawIntent) {
@@ -498,37 +526,51 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ incidents, onSelec
                   ))}
                 </Pie>
                 <Tooltip contentStyle={{ backgroundColor: '#0f172a', borderColor: '#334155', borderRadius: '6px' }} />
-                <Legend verticalAlign="bottom" height={36} iconType="circle" />
+                <Legend
+                  verticalAlign="bottom"
+                  height={isMobile ? undefined : 36}
+                  wrapperStyle={isMobile ? { fontSize: '11px', lineHeight: '1.4' } : undefined}
+                  formatter={
+                    isMobile
+                      ? (value: string) => {
+                          const item = intentData.find((d) => d.name === value);
+                          return item ? `${value}: ${item.value}` : value;
+                        }
+                      : undefined
+                  }
+                  iconType="circle"
+                />
               </PieChart>
             </ResponsiveContainer>
           </div>
         </div>
 
         {/* Root Cause Category Horizontal Bar Chart */}
-        <div className="detail-section">
+        <div className="detail-section" style={{ minWidth: 0 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
             <div>
               <h3 style={{ fontSize: '1.05rem', fontWeight: 600 }}>Root Cause Drivers</h3>
               <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Originating fault mechanism (Model, Human, Governance, External)</p>
             </div>
-            <Scale size={18} style={{ color: '#38bdf8' }} />
+            <Scale size={18} style={{ color: '#38bdf8', flexShrink: 0 }} />
           </div>
           <div style={{ width: '100%', height: 240 }}>
             <ResponsiveContainer width="100%" height="100%">
               <BarChart
                 layout="vertical"
                 data={rootCauseData}
-                margin={{ top: 5, right: 30, left: 100, bottom: 5 }}
+                margin={isMobile ? { top: 5, right: 14, left: 4, bottom: 5 } : { top: 5, right: 30, left: 100, bottom: 5 }}
               >
-                <XAxis type="number" stroke="#94a3b8" fontSize={11} />
+                <XAxis type="number" stroke="#94a3b8" fontSize={isMobile ? 10 : 11} />
                 <YAxis
                   type="category"
                   dataKey="name"
                   stroke="#94a3b8"
-                  fontSize={11}
+                  fontSize={isMobile ? 10 : 11}
                   interval={0}
                   tick={{ fill: '#e2e8f0' }}
-                  width={95}
+                  width={isMobile ? 92 : 95}
+                  tickFormatter={isMobile ? truncateAxisLabel : undefined}
                 />
                 <Tooltip
                   formatter={(val: any) => [`${val} Incidents`, 'Count']}
@@ -558,7 +600,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ incidents, onSelec
       {/* 5. Interactive Drill-Down Filtered Incidents Explorer */}
       <div className="detail-section" style={{ marginTop: '1rem', borderTop: '2px solid var(--border-light)' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem', flexWrap: 'wrap', gap: '0.5rem' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
             <Filter size={18} style={{ color: 'var(--accent-cyan)' }} />
             <h3 style={{ fontSize: '1.1rem', fontWeight: 600 }}>
               Filtered Incident List: <span style={{ color: 'var(--accent-purple)' }}>{selectedFilter.label}</span>
@@ -643,7 +685,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ incidents, onSelec
                         </span>
                       )}
                     </div>
-                    <span style={{ fontWeight: 600, fontSize: '0.95rem', color: '#f8fafc', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                    <span className="analytics-drilldown-title" style={{ fontWeight: 600, fontSize: '0.95rem', color: '#f8fafc' }}>
                       {inc.title}
                     </span>
                     <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>

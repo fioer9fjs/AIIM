@@ -1,10 +1,13 @@
 import React, { useState, useMemo } from 'react';
 import { AIIncident, formatFinancialDamage, computeFinancialImpactTotals } from '../types/incident';
 import { FileText, ShieldAlert, DollarSign, TrendingUp, Copy, Check, ExternalLink, ArrowUpDown, Globe } from 'lucide-react';
+import { DateRangeSlider } from './DateRangeSlider';
 
 interface DailyBriefingViewProps {
   incidents: AIIncident[];
   dateRange?: [string, string];
+  availableDates?: string[];
+  onRangeChange?: (range: [string, string]) => void;
   onSelectIncident: (incident: AIIncident) => void;
 }
 
@@ -15,7 +18,20 @@ const SEVERITY_RANK: Record<string, number> = {
   low: 1
 };
 
-export const DailyBriefingView: React.FC<DailyBriefingViewProps> = ({ incidents, dateRange, onSelectIncident }) => {
+const SEVERITY_SYMBOL: Record<string, string> = {
+  critical: '‼',
+  high: '▲',
+  medium: '◆',
+  low: '●'
+};
+
+export const DailyBriefingView: React.FC<DailyBriefingViewProps> = ({
+  incidents,
+  dateRange,
+  availableDates,
+  onRangeChange,
+  onSelectIncident
+}) => {
   const [copied, setCopied] = useState<boolean>(false);
   const [briefingSort, setBriefingSort] = useState<'criticality' | 'damage'>('criticality');
   const [showDiscrete, setShowDiscrete] = useState<boolean>(true);
@@ -101,9 +117,9 @@ export const DailyBriefingView: React.FC<DailyBriefingViewProps> = ({ incidents,
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem', maxWidth: '1200px', margin: '0 auto' }}>
       {/* Top Editorial Banner */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '1rem', borderBottom: '1px solid var(--border-color)', paddingBottom: '1rem' }}>
+      <div className="briefing-header-banner">
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-          <FileText size={28} style={{ color: 'var(--accent-purple)' }} />
+          <FileText size={28} style={{ color: 'var(--accent-purple)', flexShrink: 0 }} />
           <div>
             <h2 style={{ fontSize: '1.4rem', fontWeight: 700, color: 'var(--text-main)' }}>
               Executive Intelligence Synthesis — {dateText}
@@ -116,6 +132,7 @@ export const DailyBriefingView: React.FC<DailyBriefingViewProps> = ({ incidents,
 
         {/* Copy Export Button */}
         <button
+          type="button"
           onClick={handleCopyBriefing}
           className="button button-primary"
           style={{ fontSize: '0.8rem', padding: '0.4rem 0.75rem', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}
@@ -125,36 +142,47 @@ export const DailyBriefingView: React.FC<DailyBriefingViewProps> = ({ incidents,
         </button>
       </div>
 
+      {/* Mobile-only Date Range Slider (CSS hides on desktop > 768px) */}
+      {availableDates && availableDates.length > 0 && dateRange && onRangeChange && (
+        <div className="mobile-briefing-daterange">
+          <DateRangeSlider
+            availableDates={availableDates}
+            selectedRange={dateRange}
+            onRangeChange={onRangeChange}
+          />
+        </div>
+      )}
+
       {/* 2-COLUMN EDITORIAL LAYOUT */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 340px', gap: '1.5rem', alignItems: 'start' }}>
+      <div className="briefing-layout">
         
         {/* LEFT COLUMN: Executive Briefing Column (Optimal Typographic Measure max-width: 68ch) */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem', minWidth: 0 }}>
           
           {/* Main Briefing Article Panel */}
           <article
-            className="detail-section"
+            className="detail-section briefing-article"
             style={{
               background: 'linear-gradient(135deg, rgba(30, 41, 59, 0.5) 0%, rgba(15, 23, 42, 0.85) 100%)',
               borderLeft: '4px solid var(--accent-purple)',
-              padding: '2rem',
               borderRadius: '12px'
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.25rem', flexWrap: 'wrap', gap: '0.5rem' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <ShieldAlert size={18} style={{ color: 'var(--accent-purple)' }} />
+                <ShieldAlert size={18} style={{ color: 'var(--accent-purple)', flexShrink: 0 }} />
                 <h3 style={{ fontSize: '1.1rem', fontWeight: 600, color: 'var(--text-main)' }}>
                   Daily AI Safety & Incident Synthesis
                 </h3>
               </div>
               
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+              <div className="briefing-controls-bar">
                 {/* Event Scope Filter Controls (Discrete vs Macro) */}
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', background: 'rgba(0,0,0,0.4)', padding: '0.2rem 0.4rem', borderRadius: '6px', border: '1px solid var(--border-color)' }}>
                   <span style={{ fontSize: '0.725rem', color: 'var(--text-muted)', fontWeight: 600, paddingRight: '0.2rem' }}>Scope:</span>
                   
                   <label
+                    className="briefing-scope-chip"
                     style={{
                       display: 'inline-flex',
                       alignItems: 'center',
@@ -186,6 +214,7 @@ export const DailyBriefingView: React.FC<DailyBriefingViewProps> = ({ incidents,
                   </label>
 
                   <label
+                    className="briefing-scope-chip"
                     style={{
                       display: 'inline-flex',
                       alignItems: 'center',
@@ -221,37 +250,43 @@ export const DailyBriefingView: React.FC<DailyBriefingViewProps> = ({ incidents,
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', background: 'rgba(0,0,0,0.4)', padding: '0.2rem', borderRadius: '6px', border: '1px solid var(--border-color)' }}>
                   <ArrowUpDown size={12} style={{ color: 'var(--text-muted)', marginLeft: '0.2rem' }} />
                   <button
+                    type="button"
+                    className="briefing-sort-btn"
+                    aria-pressed={briefingSort === 'criticality'}
                     onClick={() => setBriefingSort('criticality')}
-                  style={{
-                    border: 'none',
-                    background: briefingSort === 'criticality' ? 'var(--accent-purple)' : 'transparent',
-                    color: briefingSort === 'criticality' ? '#ffffff' : 'var(--text-muted)',
-                    fontSize: '0.725rem',
-                    padding: '0.2rem 0.5rem',
-                    borderRadius: '4px',
-                    cursor: 'pointer',
-                    fontWeight: 600
-                  }}
-                  title="Sort by Incident Criticality"
-                >
-                  Criticality
-                </button>
-                <button
-                  onClick={() => setBriefingSort('damage')}
-                  style={{
-                    border: 'none',
-                    background: briefingSort === 'damage' ? '#10b981' : 'transparent',
-                    color: briefingSort === 'damage' ? '#ffffff' : 'var(--text-muted)',
-                    fontSize: '0.725rem',
-                    padding: '0.2rem 0.5rem',
-                    borderRadius: '4px',
-                    cursor: 'pointer',
-                    fontWeight: 600
-                  }}
-                  title="Sort by Highest Financial Impact ($ USD)"
-                >
-                  Financial Impact ($)
-                </button>
+                    style={{
+                      border: briefingSort === 'criticality' ? '1px solid rgba(216, 180, 254, 0.85)' : '1px solid transparent',
+                      background: briefingSort === 'criticality' ? 'var(--accent-purple)' : 'transparent',
+                      color: briefingSort === 'criticality' ? '#ffffff' : 'var(--text-muted)',
+                      fontSize: '0.725rem',
+                      padding: '0.2rem 0.5rem',
+                      borderRadius: '4px',
+                      cursor: 'pointer',
+                      fontWeight: briefingSort === 'criticality' ? 700 : 500
+                    }}
+                    title="Sort by Incident Criticality"
+                  >
+                    Criticality
+                  </button>
+                  <button
+                    type="button"
+                    className="briefing-sort-btn"
+                    aria-pressed={briefingSort === 'damage'}
+                    onClick={() => setBriefingSort('damage')}
+                    style={{
+                      border: briefingSort === 'damage' ? '1px solid rgba(110, 231, 183, 0.85)' : '1px solid transparent',
+                      background: briefingSort === 'damage' ? '#047857' : 'transparent',
+                      color: briefingSort === 'damage' ? '#ffffff' : 'var(--text-muted)',
+                      fontSize: '0.725rem',
+                      padding: '0.2rem 0.5rem',
+                      borderRadius: '4px',
+                      cursor: 'pointer',
+                      fontWeight: briefingSort === 'damage' ? 700 : 500
+                    }}
+                    title="Sort by Highest Financial Impact ($ USD)"
+                  >
+                    Financial Impact ($)
+                  </button>
               </div>
             </div>
           </div>
@@ -307,7 +342,18 @@ export const DailyBriefingView: React.FC<DailyBriefingViewProps> = ({ incidents,
                         >
                           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem' }}>
                             <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap' }}>
-                              <span className={`severity-badge severity-${inc.severity}`} style={{ fontSize: '0.65rem', padding: '0.1rem 0.35rem', textTransform: 'uppercase', fontWeight: 700 }}>
+                              <span
+                                className={`badge badge-${inc.severity}`}
+                                style={{
+                                  fontSize: '0.65rem',
+                                  padding: '0.15rem 0.4rem',
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: '0.25rem',
+                                  fontWeight: 700
+                                }}
+                              >
+                                <span aria-hidden="true">{SEVERITY_SYMBOL[inc.severity] || '•'}</span>
                                 {inc.severity}
                               </span>
                               {isMacro ? (
@@ -345,7 +391,8 @@ export const DailyBriefingView: React.FC<DailyBriefingViewProps> = ({ incidents,
         </div>
 
         {/* RIGHT SIDEBAR: Daily Aggregated Metrics Panel */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', position: 'sticky', top: '5rem' }}>
+        <aside className="briefing-sidebar">
+          <div className="briefing-kpi-cards">
           
           <div className="detail-section">
             <h4 style={{ fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '0.75rem' }}>
@@ -405,7 +452,8 @@ export const DailyBriefingView: React.FC<DailyBriefingViewProps> = ({ incidents,
             </div>
           </div>
 
-        </div>
+          </div>
+        </aside>
 
       </div>
     </div>

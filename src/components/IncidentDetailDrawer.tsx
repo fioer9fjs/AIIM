@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { X, ExternalLink, AlertTriangle, ShieldAlert, DollarSign, ChevronLeft, ChevronRight, GitCommit } from 'lucide-react';
 import { AIIncident, GraphEdge, formatFinancialDamage, sanitizeExternalUrl, formatSourceType } from '../types/incident';
 
@@ -17,6 +17,25 @@ export const IncidentDetailDrawer: React.FC<IncidentDetailDrawerProps> = ({
   onClose,
   onSelectRelated
 }) => {
+  useEffect(() => {
+    if (!incident) return;
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        onClose();
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [incident, onClose]);
+
   if (!incident) return null;
 
   const incidentMap = new Map(allIncidents.map((i) => [i.incident_id, i]));
@@ -40,10 +59,16 @@ export const IncidentDetailDrawer: React.FC<IncidentDetailDrawerProps> = ({
 
   return (
     <div className="drawer-backdrop" onClick={onClose}>
-      <div className="drawer-panel" onClick={(e) => e.stopPropagation()}>
+      <div
+        className="drawer-panel"
+        role="dialog"
+        aria-modal="true"
+        aria-label={incident.title}
+        onClick={(e) => e.stopPropagation()}
+      >
         {/* Drawer Header with Stepper Buttons */}
         <div className="drawer-header">
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap', minWidth: 0 }}>
             <span style={{ fontFamily: 'monospace', fontSize: '0.85rem', color: 'var(--accent-cyan)', fontWeight: 600 }}>
               {incident.incident_id}
             </span>
@@ -52,32 +77,39 @@ export const IncidentDetailDrawer: React.FC<IncidentDetailDrawerProps> = ({
             </span>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexShrink: 0 }}>
             {/* Feed Navigation Buttons */}
             <button
+              type="button"
               onClick={handlePrev}
               disabled={currentIndex <= 0}
-              className="button button-outline"
-              style={{ padding: '0.25rem 0.5rem', opacity: currentIndex <= 0 ? 0.4 : 1 }}
+              className="button button-outline drawer-nav-btn"
+              style={{ opacity: currentIndex <= 0 ? 0.4 : 1 }}
               title="Previous Incident"
+              aria-label="Previous incident"
             >
-              <ChevronLeft size={16} />
+              <ChevronLeft size={16} aria-hidden="true" />
             </button>
             <button
+              type="button"
               onClick={handleNext}
               disabled={currentIndex >= allIncidents.length - 1}
-              className="button button-outline"
-              style={{ padding: '0.25rem 0.5rem', opacity: currentIndex >= allIncidents.length - 1 ? 0.4 : 1 }}
+              className="button button-outline drawer-nav-btn"
+              style={{ opacity: currentIndex >= allIncidents.length - 1 ? 0.4 : 1 }}
               title="Next Incident"
+              aria-label="Next incident"
             >
-              <ChevronRight size={16} />
+              <ChevronRight size={16} aria-hidden="true" />
             </button>
 
             <button
+              type="button"
               onClick={onClose}
-              style={{ background: 'transparent', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', marginLeft: '0.5rem' }}
+              className="drawer-close-btn"
+              title="Close"
+              aria-label="Close incident details"
             >
-              <X size={22} />
+              <X size={22} aria-hidden="true" />
             </button>
           </div>
         </div>
@@ -151,7 +183,7 @@ export const IncidentDetailDrawer: React.FC<IncidentDetailDrawerProps> = ({
 
           {incident.timeline && incident.timeline.length > 1 && (
             <div className="detail-section" style={{ borderColor: 'rgba(56, 189, 248, 0.3)', backgroundColor: 'rgba(15, 23, 42, 0.35)' }}>
-              <h4 style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', color: 'var(--accent-cyan)' }}>
+              <h4 style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.35rem', color: 'var(--accent-cyan)' }}>
                 <span style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
                   <GitCommit size={15} /> Incident Evolution & Event Chain
                 </span>
@@ -250,7 +282,7 @@ export const IncidentDetailDrawer: React.FC<IncidentDetailDrawerProps> = ({
 
           <div className="detail-section">
             <h4>MIT AI Risk & Regulatory Taxonomy</h4>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem', fontSize: '0.825rem' }}>
+            <div className="drawer-taxonomy-grid">
               <div>
                 <span style={{ color: 'var(--text-muted)' }}>Lifecycle Phase:</span>
                 <p style={{ fontWeight: 500 }}>{incident.lifecycle_phase?.replace(/_/g, ' ')}</p>

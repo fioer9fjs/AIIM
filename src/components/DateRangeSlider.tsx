@@ -45,9 +45,14 @@ export const DateRangeSlider: React.FC<DateRangeSliderProps> = ({
   };
 
   // Calculate percentages for visual track bar
-  const startPercent = (startIndex / maxIndex) * 100;
-  const endPercent = (endIndex / maxIndex) * 100;
+  const startPercent = maxIndex > 0 ? (startIndex / maxIndex) * 100 : 0;
+  const endPercent = maxIndex > 0 ? (endIndex / maxIndex) * 100 : 100;
   const activeWidth = Math.max(0, endPercent - startPercent);
+
+  const isLatestDayActive = isSingleDay && selectedRange[0] === availableDates[maxIndex];
+  const isLast7DaysActive = !isSingleDay && endIndex === maxIndex && startIndex === Math.max(0, maxIndex - 6);
+  const isLast30DaysActive = !isSingleDay && endIndex === maxIndex && startIndex === Math.max(0, maxIndex - 29);
+  const isAllTimeActive = maxIndex > 0 && startIndex === 0 && endIndex === maxIndex;
 
   // Handlers for Slider Range Inputs
   const handleStartSlider = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -102,49 +107,33 @@ export const DateRangeSlider: React.FC<DateRangeSliderProps> = ({
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem', background: 'rgba(15, 23, 42, 0.9)', padding: '0.45rem 0.85rem', borderRadius: '8px', border: '1px solid var(--border-color)', minWidth: '340px', flexShrink: 0 }}>
-      
+    <div className="date-range-slider">
+
       {/* TOP ROW: Explicit Date Picker Inputs with 1-Day Arrow Controls + Presets */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem' }}>
-        
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
+      <div className="date-range-top-row">
+
+        <div className="date-range-controls">
           {/* Step 1 Day Backward Arrow */}
           <button
+            type="button"
             onClick={stepPreviousDay}
             disabled={startIndex === 0}
+            className="date-range-step-btn"
             style={{
-              border: '1px solid var(--border-color)',
-              background: 'rgba(0,0,0,0.4)',
-              color: startIndex === 0 ? 'rgba(255,255,255,0.2)' : 'var(--accent-cyan)',
-              borderRadius: '5px',
-              padding: '0.2rem 0.35rem',
-              cursor: startIndex === 0 ? 'not-allowed' : 'pointer',
-              display: 'inline-flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              transition: 'all 0.15s ease'
+              color: startIndex === 0 ? 'rgba(255,255,255,0.25)' : 'var(--accent-cyan)',
+              cursor: startIndex === 0 ? 'not-allowed' : 'pointer'
             }}
             title="Step 1 day backward (<)"
+            aria-label="Step 1 day backward"
           >
-            <ChevronLeft size={14} />
+            <ChevronLeft size={14} aria-hidden="true" />
           </button>
 
           {/* Start Date Input Box with Strict YYYY-MM-DD Text Overlay */}
           <div style={{ position: 'relative', display: 'inline-flex', alignItems: 'center' }}>
             <span
-              style={{
-                background: 'rgba(0,0,0,0.5)',
-                border: '1px solid var(--border-color)',
-                borderRadius: '5px',
-                color: 'var(--accent-cyan)',
-                padding: '0.2rem 0.45rem',
-                fontSize: '0.775rem',
-                fontWeight: 600,
-                fontFamily: 'monospace',
-                letterSpacing: '0.03em',
-                pointerEvents: 'none',
-                userSelect: 'none'
-              }}
+              className="date-range-date-pill"
+              style={{ color: 'var(--accent-cyan)' }}
             >
               {selectedRange[0]}
             </span>
@@ -154,6 +143,7 @@ export const DateRangeSlider: React.FC<DateRangeSliderProps> = ({
               min={availableDates[0]}
               max={selectedRange[1]}
               onChange={handleStartDatePicker}
+              aria-label="Start date"
               style={{
                 position: 'absolute',
                 top: 0,
@@ -167,24 +157,13 @@ export const DateRangeSlider: React.FC<DateRangeSliderProps> = ({
             />
           </div>
 
-          <span style={{ fontSize: '0.75rem', color: 'var(--text-dim)', fontWeight: 600 }}>to</span>
+          <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 600 }}>to</span>
 
           {/* End Date Input Box with Strict YYYY-MM-DD Text Overlay */}
           <div style={{ position: 'relative', display: 'inline-flex', alignItems: 'center' }}>
             <span
-              style={{
-                background: 'rgba(0,0,0,0.5)',
-                border: '1px solid var(--border-color)',
-                borderRadius: '5px',
-                color: 'var(--accent-purple)',
-                padding: '0.2rem 0.45rem',
-                fontSize: '0.775rem',
-                fontWeight: 600,
-                fontFamily: 'monospace',
-                letterSpacing: '0.03em',
-                pointerEvents: 'none',
-                userSelect: 'none'
-              }}
+              className="date-range-date-pill"
+              style={{ color: 'var(--accent-purple)' }}
             >
               {selectedRange[1]}
             </span>
@@ -194,6 +173,7 @@ export const DateRangeSlider: React.FC<DateRangeSliderProps> = ({
               min={selectedRange[0]}
               max={availableDates[maxIndex]}
               onChange={handleEndDatePicker}
+              aria-label="End date"
               style={{
                 position: 'absolute',
                 top: 0,
@@ -209,56 +189,55 @@ export const DateRangeSlider: React.FC<DateRangeSliderProps> = ({
 
           {/* Step 1 Day Forward Arrow */}
           <button
+            type="button"
             onClick={stepNextDay}
             disabled={endIndex === maxIndex}
+            className="date-range-step-btn"
             style={{
-              border: '1px solid var(--border-color)',
-              background: 'rgba(0,0,0,0.4)',
-              color: endIndex === maxIndex ? 'rgba(255,255,255,0.2)' : 'var(--accent-purple)',
-              borderRadius: '5px',
-              padding: '0.2rem 0.35rem',
-              cursor: endIndex === maxIndex ? 'not-allowed' : 'pointer',
-              display: 'inline-flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              transition: 'all 0.15s ease'
+              color: endIndex === maxIndex ? 'rgba(255,255,255,0.25)' : 'var(--accent-purple)',
+              cursor: endIndex === maxIndex ? 'not-allowed' : 'pointer'
             }}
             title="Step 1 day forward (>)"
+            aria-label="Step 1 day forward"
           >
-            <ChevronRight size={14} />
+            <ChevronRight size={14} aria-hidden="true" />
           </button>
         </div>
 
         {/* Quick Presets Buttons */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.2rem' }}>
+        <div className="date-range-presets">
           <button
+            type="button"
             onClick={setLatestDay}
-            className="tab-button"
-            style={{ padding: '0.15rem 0.4rem', fontSize: '0.7rem', height: 'auto', background: isSingleDay && selectedRange[0] === availableDates[maxIndex] ? 'rgba(56, 189, 248, 0.2)' : 'transparent' }}
+            className={`tab-button date-range-preset-btn ${isLatestDayActive ? 'active' : ''}`}
+            aria-pressed={isLatestDayActive}
             title="Jump to latest completed day (Yesterday)"
           >
             Yesterday
           </button>
           <button
+            type="button"
             onClick={setLast7Days}
-            className="tab-button"
-            style={{ padding: '0.15rem 0.4rem', fontSize: '0.7rem', height: 'auto' }}
+            className={`tab-button date-range-preset-btn ${isLast7DaysActive ? 'active' : ''}`}
+            aria-pressed={isLast7DaysActive}
             title="Select last 7 days"
           >
             7D
           </button>
           <button
+            type="button"
             onClick={setLast30Days}
-            className="tab-button"
-            style={{ padding: '0.15rem 0.4rem', fontSize: '0.7rem', height: 'auto' }}
+            className={`tab-button date-range-preset-btn ${isLast30DaysActive ? 'active' : ''}`}
+            aria-pressed={isLast30DaysActive}
             title="Select last 30 days"
           >
             30D
           </button>
           <button
+            type="button"
             onClick={setAllTime}
-            className="tab-button"
-            style={{ padding: '0.15rem 0.4rem', fontSize: '0.7rem', height: 'auto' }}
+            className={`tab-button date-range-preset-btn ${isAllTimeActive ? 'active' : ''}`}
+            aria-pressed={isAllTimeActive}
             title="Show all time"
           >
             All
@@ -268,10 +247,10 @@ export const DateRangeSlider: React.FC<DateRangeSliderProps> = ({
       </div>
 
       {/* BOTTOM ROW: Visual Double-Slider Timeline Track */}
-      <div style={{ position: 'relative', width: '100%', height: '14px', display: 'flex', alignItems: 'center' }}>
+      <div className="date-range-track">
         {/* Background Track Line */}
         <div style={{ position: 'absolute', width: '100%', height: '4px', background: 'rgba(255,255,255,0.1)', borderRadius: '2px' }} />
-        
+
         {/* Highlighted Active Range Bar */}
         <div
           style={{
@@ -292,6 +271,7 @@ export const DateRangeSlider: React.FC<DateRangeSliderProps> = ({
           max={maxIndex}
           value={startIndex}
           onChange={handleStartSlider}
+          aria-label="Start date range handle"
           style={{
             position: 'absolute',
             width: '100%',
@@ -311,6 +291,7 @@ export const DateRangeSlider: React.FC<DateRangeSliderProps> = ({
           max={maxIndex}
           value={endIndex}
           onChange={handleEndSlider}
+          aria-label="End date range handle"
           style={{
             position: 'absolute',
             width: '100%',

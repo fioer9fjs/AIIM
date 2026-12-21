@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import {
   Search,
   ArrowUpDown,
@@ -17,6 +17,7 @@ import {
   Table as TableIcon
 } from 'lucide-react';
 import { AIIncident, SourceType, SOURCE_TYPE_LABELS, formatFinancialDamage, formatSourceType } from '../types/incident';
+import { useMediaQuery } from '../hooks/useMediaQuery';
 
 interface ExplorerViewProps {
   incidents: AIIncident[];
@@ -28,6 +29,13 @@ const SEVERITY_RANK: Record<string, number> = {
   high: 3,
   medium: 2,
   low: 1
+};
+
+const SEVERITY_SYMBOL: Record<string, string> = {
+  critical: '‼',
+  high: '▲',
+  medium: '◆',
+  low: '●'
 };
 
 export const ExplorerView: React.FC<ExplorerViewProps> = ({ incidents, onSelectIncident }) => {
@@ -62,6 +70,34 @@ export const ExplorerView: React.FC<ExplorerViewProps> = ({ incidents, onSelectI
   const [showRegFilters, setShowRegFilters] = useState<boolean>(false);
   const [showSystemFilters, setShowSystemFilters] = useState<boolean>(false);
   const [showHarmFilters, setShowHarmFilters] = useState<boolean>(false);
+
+  // Mobile Filter Drawer State
+  const isMobileFilterViewport = useMediaQuery('(max-width: 900px)');
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState<boolean>(false);
+
+  useEffect(() => {
+    if (!isMobileFilterViewport) {
+      setMobileFiltersOpen(false);
+    }
+  }, [isMobileFilterViewport]);
+
+  useEffect(() => {
+    if (!mobileFiltersOpen || !isMobileFilterViewport) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setMobileFiltersOpen(false);
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [mobileFiltersOpen, isMobileFilterViewport]);
 
   const uniqueCountries = useMemo(() => {
     const set = new Set<string>();
@@ -280,11 +316,33 @@ export const ExplorerView: React.FC<ExplorerViewProps> = ({ incidents, onSelectI
 
   return (
     <div className="explorer-layout">
+      {/* Mobile Filter Drawer Backdrop */}
+      {mobileFiltersOpen && (
+        <div
+          className="mobile-filter-backdrop"
+          onClick={() => setMobileFiltersOpen(false)}
+          aria-hidden="true"
+        />
+      )}
+
       {/* 2-TIER LEFT SIDEBAR FILTERS */}
-      <aside className="filters-sidebar">
+      <aside
+        id="explorer-filters-drawer"
+        className={`filters-sidebar ${mobileFiltersOpen ? 'mobile-open' : ''}`}
+      >
         <div className="sidebar-header">
-          <Filter size={18} />
-          <h3>Filter & Sort Controls</h3>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+            <Filter size={18} />
+            <h3>Filter & Sort Controls</h3>
+          </div>
+          <button
+            type="button"
+            className="mobile-filter-close-btn"
+            onClick={() => setMobileFiltersOpen(false)}
+            aria-label="Close filters"
+          >
+            <X size={20} />
+          </button>
         </div>
 
         {/* --- TIER 1: PRIMARY FILTERS (ALWAYS VISIBLE ON LEFT) --- */}
@@ -402,39 +460,12 @@ export const ExplorerView: React.FC<ExplorerViewProps> = ({ incidents, onSelectI
           </select>
         </div>
 
-        {/* Source Origin Filter */}
-        <div className="filter-group">
-          <label>Data Provider / Source</label>
-          <select
-            className="filter-select"
-            value={sourceFilter}
-            onChange={(e) => setSourceFilter(e.target.value)}
-          >
-            <option value="all">All Data Sources</option>
-            {(Object.entries(SOURCE_TYPE_LABELS) as [SourceType, string][]).map(([value, label]) => (
-              <option key={value} value={value}>{label}</option>
-            ))}
-          </select>
-        </div>
-
-        {/* Country / Region Filter */}
-        <div className="filter-group">
-          <label>Geographic Scope / Country</label>
-          <select
-            className="filter-select"
-            value={countryFilter}
-            onChange={(e) => setCountryFilter(e.target.value)}
-          >
-            <option value="all">All Countries / Global</option>
-            {uniqueCountries.map((c) => (
-              <option key={c} value={c}>{c}</option>
-            ))}
-          </select>
-        </div>
-
         {/* --- SECTION 2: ADVANCED REGULATORY TAXONOMY ACCORDION --- */}
         <div style={{ borderTop: '1px solid var(--border-color)', paddingTop: '0.75rem', marginTop: '0.5rem' }}>
           <button
+            type="button"
+            aria-expanded={showRegFilters}
+            className="explorer-accordion-btn"
             onClick={() => setShowRegFilters(!showRegFilters)}
             style={{
               width: '100%',
@@ -539,6 +570,9 @@ export const ExplorerView: React.FC<ExplorerViewProps> = ({ incidents, onSelectI
         {/* --- SECTION 3: MIT AI RISK & SYSTEM TAXONOMY ACCORDION --- */}
         <div style={{ borderTop: '1px solid var(--border-color)', paddingTop: '0.75rem', marginTop: '0.5rem' }}>
           <button
+            type="button"
+            aria-expanded={showSystemFilters}
+            className="explorer-accordion-btn"
             onClick={() => setShowSystemFilters(!showSystemFilters)}
             style={{
               width: '100%',
@@ -637,6 +671,9 @@ export const ExplorerView: React.FC<ExplorerViewProps> = ({ incidents, onSelectI
         {/* --- SECTION 4: HARM & ROOT CAUSE ANALYSIS ACCORDION --- */}
         <div style={{ borderTop: '1px solid var(--border-color)', paddingTop: '0.75rem', marginTop: '0.5rem' }}>
           <button
+            type="button"
+            aria-expanded={showHarmFilters}
+            className="explorer-accordion-btn"
             onClick={() => setShowHarmFilters(!showHarmFilters)}
             style={{
               width: '100%',
@@ -735,6 +772,7 @@ export const ExplorerView: React.FC<ExplorerViewProps> = ({ incidents, onSelectI
 
         {/* Reset Button */}
         <button
+          type="button"
           onClick={handleResetFilters}
           className="button button-outline"
           style={{
@@ -749,10 +787,64 @@ export const ExplorerView: React.FC<ExplorerViewProps> = ({ incidents, onSelectI
         >
           <RotateCcw size={14} /> Reset All Filters
         </button>
+
+        {/* Mobile-only Sticky Footer (Hidden on desktop > 900px) */}
+        <div className="mobile-filter-footer">
+          <button
+            type="button"
+            onClick={handleResetFilters}
+            className="button button-outline"
+            style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '0.35rem' }}
+          >
+            <RotateCcw size={14} /> Reset
+          </button>
+          <button
+            type="button"
+            onClick={() => setMobileFiltersOpen(false)}
+            className="button button-primary"
+            style={{ flex: 1 }}
+          >
+            Show {filteredAndSortedIncidents.length} Incidents
+          </button>
+        </div>
       </aside>
 
       {/* MAIN CONTENT AREA */}
       <section className="explorer-content">
+        {/* Mobile Quick Search & Filter Drawer Trigger (Hidden on desktop > 900px) */}
+        <div className="mobile-filter-bar">
+          <div className="search-input-wrapper" style={{ flex: 1, minWidth: 0 }}>
+            <Search className="search-icon" />
+            <input
+              type="text"
+              className="search-input"
+              placeholder="Search incidents..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              aria-label="Search incidents"
+            />
+          </div>
+          <button
+            type="button"
+            className={`button ${activeChips.length > 0 ? 'button-primary' : 'button-outline'}`}
+            onClick={() => setMobileFiltersOpen(true)}
+            aria-expanded={mobileFiltersOpen}
+            aria-controls="explorer-filters-drawer"
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '0.4rem',
+              whiteSpace: 'nowrap',
+              flexShrink: 0,
+              minHeight: '40px',
+              padding: '0.5rem 0.85rem'
+            }}
+          >
+            <Filter size={15} />
+            <span>{activeChips.length > 0 ? `Filters (${activeChips.length})` : 'Filters'}</span>
+          </button>
+        </div>
+
         {/* Active Filter Chips Bar */}
         {activeChips.length > 0 && (
           <div className="active-chips-container">
@@ -772,7 +864,7 @@ export const ExplorerView: React.FC<ExplorerViewProps> = ({ incidents, onSelectI
         )}
 
         {/* TOOLBAR: Count + Export Buttons + View Mode Switcher */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem', background: 'var(--bg-secondary)', padding: '0.75rem 1rem', borderRadius: '8px', border: '1px solid var(--border-color)' }}>
+        <div className="explorer-toolbar">
           <div style={{ fontSize: '0.875rem', color: 'var(--text-muted)' }}>
             Showing <strong style={{ color: 'var(--accent-cyan)' }}>{filteredAndSortedIncidents.length}</strong> of {incidents.length} AI Incidents
           </div>
@@ -800,9 +892,11 @@ export const ExplorerView: React.FC<ExplorerViewProps> = ({ incidents, onSelectI
             {/* View Mode Toggle: Grid Cards vs Compact Table */}
             <div style={{ display: 'flex', background: 'rgba(0,0,0,0.3)', padding: '0.15rem', borderRadius: '6px', border: '1px solid var(--border-color)' }}>
               <button
+                type="button"
+                aria-pressed={viewMode === 'grid'}
                 onClick={() => setViewMode('grid')}
                 style={{
-                  border: 'none',
+                  border: viewMode === 'grid' ? '1px solid rgba(147, 197, 253, 0.85)' : '1px solid transparent',
                   background: viewMode === 'grid' ? 'var(--accent-blue)' : 'transparent',
                   color: viewMode === 'grid' ? '#ffffff' : 'var(--text-muted)',
                   fontSize: '0.75rem',
@@ -812,16 +906,18 @@ export const ExplorerView: React.FC<ExplorerViewProps> = ({ incidents, onSelectI
                   display: 'flex',
                   alignItems: 'center',
                   gap: '0.3rem',
-                  fontWeight: 600
+                  fontWeight: viewMode === 'grid' ? 700 : 500
                 }}
                 title="Cards Grid View"
               >
                 <LayoutGrid size={13} /> Cards
               </button>
               <button
+                type="button"
+                aria-pressed={viewMode === 'table'}
                 onClick={() => setViewMode('table')}
                 style={{
-                  border: 'none',
+                  border: viewMode === 'table' ? '1px solid rgba(147, 197, 253, 0.85)' : '1px solid transparent',
                   background: viewMode === 'table' ? 'var(--accent-blue)' : 'transparent',
                   color: viewMode === 'table' ? '#ffffff' : 'var(--text-muted)',
                   fontSize: '0.75rem',
@@ -831,7 +927,7 @@ export const ExplorerView: React.FC<ExplorerViewProps> = ({ incidents, onSelectI
                   display: 'flex',
                   alignItems: 'center',
                   gap: '0.3rem',
-                  fontWeight: 600
+                  fontWeight: viewMode === 'table' ? 700 : 500
                 }}
                 title="Compact Table View"
               >
@@ -906,7 +1002,7 @@ export const ExplorerView: React.FC<ExplorerViewProps> = ({ incidents, onSelectI
 
         {/* RENDER MODE 2: HIGH-DENSITY COMPACT TABLE VIEW */}
         {viewMode === 'table' && (
-          <div style={{ marginTop: '1rem', overflowX: 'auto', border: '1px solid var(--border-color)', borderRadius: '8px', background: 'var(--bg-secondary)' }}>
+          <div className="explorer-table-wrap" style={{ marginTop: '1rem', overflowX: 'auto', border: '1px solid var(--border-color)', borderRadius: '8px', background: 'var(--bg-secondary)' }}>
             <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.85rem', textAlign: 'left' }}>
               <thead>
                 <tr style={{ background: 'rgba(0,0,0,0.4)', borderBottom: '1px solid var(--border-color)', color: 'var(--accent-cyan)' }}>
@@ -947,7 +1043,18 @@ export const ExplorerView: React.FC<ExplorerViewProps> = ({ incidents, onSelectI
                       </td>
                       <td style={{ padding: '0.65rem 1rem', whiteSpace: 'nowrap', color: 'var(--text-muted)' }}>{countryStr}</td>
                       <td style={{ padding: '0.65rem 1rem', whiteSpace: 'nowrap' }}>
-                        <span className={`severity-badge severity-${inc.severity}`} style={{ fontSize: '0.65rem', padding: '0.1rem 0.35rem', textTransform: 'uppercase', fontWeight: 700 }}>
+                        <span
+                          className={`badge badge-${inc.severity}`}
+                          style={{
+                            fontSize: '0.65rem',
+                            padding: '0.15rem 0.4rem',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '0.25rem',
+                            fontWeight: 700
+                          }}
+                        >
+                          <span aria-hidden="true">{SEVERITY_SYMBOL[inc.severity] || '•'}</span>
                           {inc.severity}
                         </span>
                       </td>

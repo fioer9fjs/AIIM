@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState, useMemo } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { AIIncident, formatFinancialDamage, escapeHtml, formatSourceType } from '../types/incident';
-import { Globe, DollarSign, MapPin, ChevronRight, ShieldAlert } from 'lucide-react';
+import { Globe, DollarSign, MapPin, ChevronRight, ShieldAlert, Check } from 'lucide-react';
 
 interface GeoMapViewProps {
   incidents: AIIncident[];
@@ -81,15 +81,65 @@ export const GeoMapView: React.FC<GeoMapViewProps> = ({ incidents, onSelectIncid
     const normalizedSelected = selectedCountry.trim().toLowerCase();
     const regionObj = REGION_COORDINATES[normalizedSelected];
     const targetName = regionObj ? regionObj.name.toLowerCase() : normalizedSelected;
+    const matchingKeys = new Set<string>([normalizedSelected, targetName]);
+
+    if (regionObj) {
+      Object.entries(REGION_COORDINATES).forEach(([aliasKey, coords]) => {
+        if (coords.name === regionObj.name) {
+          matchingKeys.add(aliasKey);
+        }
+      });
+    }
 
     return incidents.filter((inc) => {
       const scopes = normalizeGeographicScope(inc.geographic_scope);
-      return scopes.some((s) => {
-        const lower = s.toLowerCase();
-        return lower === normalizedSelected || lower === targetName;
-      });
+      return scopes.some((s) => matchingKeys.has(s.toLowerCase()));
     });
   }, [selectedCountry, incidents]);
+
+  // Active canonical regions present in REGION_COORDINATES with count > 0, sorted descending
+  const activeRegionChips = useMemo(() => {
+    const grouped = new Map<
+      string,
+      { key: string; name: string; lat: number; lng: number; aliases: Set<string> }
+    >();
+
+    Object.entries(REGION_COORDINATES).forEach(([key, coords]) => {
+      const existing = grouped.get(coords.name);
+      if (existing) {
+        existing.aliases.add(key);
+      } else {
+        grouped.set(coords.name, {
+          key,
+          name: coords.name,
+          lat: coords.lat,
+          lng: coords.lng,
+          aliases: new Set([key, coords.name.toLowerCase()])
+        });
+      }
+    });
+
+    return Array.from(grouped.values())
+      .map((region) => {
+        const count = incidents.reduce((total, inc) => {
+          const scopes = normalizeGeographicScope(inc.geographic_scope);
+          return total + (scopes.some((s) => region.aliases.has(s.toLowerCase())) ? 1 : 0);
+        }, 0);
+        return {
+          key: region.key,
+          name: region.name,
+          lat: region.lat,
+          lng: region.lng,
+          count
+        };
+      })
+      .filter((region) => region.count > 0)
+      .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+  }, [incidents]);
+
+  const selectedCanonicalName = selectedCountry
+    ? REGION_COORDINATES[selectedCountry.toLowerCase()]?.name ?? selectedCountry
+    : null;
 
   // Initialize Leaflet Map instance with Esri World Dark Gray Canvas tile layer (100% Free, Keyless, Dark Theme)
   useEffect(() => {
@@ -120,7 +170,20 @@ export const GeoMapView: React.FC<GeoMapViewProps> = ({ incidents, onSelectIncid
       mapInstanceRef.current = map;
     }
 
+    const handleResize = () => {
+      mapInstanceRef.current?.invalidateSize({ animate: false });
+    };
+
+    window.addEventListener('resize', handleResize);
+    let resizeObserver: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined' && mapContainerRef.current) {
+      resizeObserver = new ResizeObserver(handleResize);
+      resizeObserver.observe(mapContainerRef.current);
+    }
+
     return () => {
+      window.removeEventListener('resize', handleResize);
+      resizeObserver?.disconnect();
       if (mapInstanceRef.current) {
         mapInstanceRef.current.remove();
         mapInstanceRef.current = null;
@@ -138,7 +201,7 @@ export const GeoMapView: React.FC<GeoMapViewProps> = ({ incidents, onSelectIncid
       const regionIncidents = regionMap.get(key) || [];
       if (regionIncidents.length === 0) return;
 
-      const isSelected = selectedCountry?.toLowerCase() === key;
+      const isSelected = selectedCanonicalName === coords.name;
       const criticalCount = regionIncidents.filter((i) => i.severity === 'critical').length;
       const markerColor = criticalCount > 0 ? '#ef4444' : '#38bdf8';
       const count = regionIncidents.length;
@@ -204,7 +267,7 @@ export const GeoMapView: React.FC<GeoMapViewProps> = ({ incidents, onSelectIncid
 
       markersGroupRef.current?.addLayer(marker);
     });
-  }, [regionMap, selectedCountry]);
+  }, [regionMap, selectedCanonicalName]);
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
@@ -230,16 +293,50 @@ export const GeoMapView: React.FC<GeoMapViewProps> = ({ incidents, onSelectIncid
         )}
       </div>
 
+      {/* Quick Region Filter Chips */}
+      <div className="geo-region-chips" role="group" aria-label="Filter incidents by region">
+        <button
+          type="button"
+          className={`geo-region-chip ${!selectedCountry ? 'active' : ''}`}
+          aria-pressed={!selectedCountry}
+          onClick={() => setSelectedCountry(null)}
+        >
+          {!selectedCountry && <Check size={12} aria-hidden="true" />}
+          <span>All Regions ({incidents.length})</span>
+        </button>
+        {activeRegionChips.map((region) => {
+          const isSelected = selectedCanonicalName === region.name;
+          return (
+            <button
+              key={region.key}
+              type="button"
+              className={`geo-region-chip ${isSelected ? 'active' : ''}`}
+              aria-pressed={isSelected}
+              onClick={() => {
+                if (isSelected) {
+                  setSelectedCountry(null);
+                } else {
+                  setSelectedCountry(region.key);
+                  mapInstanceRef.current?.panTo([region.lat, region.lng], { animate: true });
+                }
+              }}
+            >
+              {isSelected && <Check size={12} aria-hidden="true" />}
+              <span>{region.name} ({region.count})</span>
+            </button>
+          );
+        })}
+      </div>
+
       {/* Leaflet Map Viewport Container */}
       <div
-        className="detail-section"
+        className="detail-section geo-map-container"
         style={{
           position: 'relative',
           padding: 0,
           borderRadius: '12px',
           overflow: 'hidden',
-          border: '1px solid var(--border-color)',
-          height: '520px'
+          border: '1px solid var(--border-color)'
         }}
       >
         <div ref={mapContainerRef} style={{ width: '100%', height: '100%', background: '#090d16' }} />
@@ -247,7 +344,7 @@ export const GeoMapView: React.FC<GeoMapViewProps> = ({ incidents, onSelectIncid
 
       {/* Region Incident Feed Grid */}
       <div className="detail-section">
-        <h3 style={{ fontSize: '1rem', marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+        <h3 style={{ fontSize: '1rem', marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
           <MapPin size={16} style={{ color: 'var(--accent-cyan)' }} />
           Filtered Region: <span style={{ color: 'var(--accent-purple)' }}>{selectedCountry ? REGION_COORDINATES[selectedCountry.toLowerCase()]?.name || selectedCountry : 'All Global Regions'}</span>
           <span className="badge" style={{ backgroundColor: 'rgba(56, 189, 248, 0.2)', color: 'var(--accent-cyan)' }}>{activeIncidents.length} Events</span>
