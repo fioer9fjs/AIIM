@@ -43,7 +43,7 @@ def fetch_supabase_incidents(url: str, key: str) -> List[Dict[str, Any]]:
         headers={"apikey": key, "Authorization": f"Bearer {key}"}
     )
     try:
-        with urllib.request.urlopen(req) as resp:
+        with urllib.request.urlopen(req, timeout=30) as resp:
             return json.loads(resp.read().decode("utf-8"))
     except Exception as e:
         print(f"Error fetching from Supabase: {e}")
@@ -52,14 +52,15 @@ def fetch_supabase_incidents(url: str, key: str) -> List[Dict[str, Any]]:
 def delete_supabase_incident(url: str, key: str, incident_id: str):
     if not url or not key or not incident_id:
         return
-    endpoint = f"{url.rstrip('/')}/rest/v1/incidents?incident_id=eq.{incident_id}"
+    encoded_id = urllib.parse.quote(str(incident_id), safe="")
+    endpoint = f"{url.rstrip('/')}/rest/v1/incidents?incident_id=eq.{encoded_id}"
     req = urllib.request.Request(
         endpoint,
         headers={"apikey": key, "Authorization": f"Bearer {key}"},
         method="DELETE"
     )
     try:
-        with urllib.request.urlopen(req) as resp:
+        with urllib.request.urlopen(req, timeout=30) as resp:
             pass
     except Exception as e:
         print(f"Error deleting {incident_id} from Supabase: {e}")

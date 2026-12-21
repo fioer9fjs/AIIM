@@ -220,8 +220,13 @@ export function formatFinancialDamage(usd?: number): string {
 export function sanitizeExternalUrl(url: string): string {
   if (!url || typeof url !== 'string') return '#';
   const trimmed = url.trim();
-  if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
-    return trimmed;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+      return parsed.href;
+    }
+  } catch {
+    return '#';
   }
   return '#';
 }

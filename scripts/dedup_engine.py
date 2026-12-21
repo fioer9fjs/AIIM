@@ -148,9 +148,10 @@ def normalize_url(url: str) -> str:
     url = url.strip()
     parsed = urllib.parse.urlparse(url)
     
-    scheme = (parsed.scheme or "https").lower()
-    if scheme == "http":
-        scheme = "https"
+    raw_scheme = (parsed.scheme or "").lower()
+    if raw_scheme and raw_scheme not in ("http", "https"):
+        return ""
+    scheme = "https" if raw_scheme in ("", "http") else raw_scheme
     netloc = parsed.netloc.lower()
     if netloc.startswith("www."):
         netloc = netloc[4:]

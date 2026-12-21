@@ -14,7 +14,15 @@ from scripts.ingest import (
     is_safe_public_url,
     safe_requests_get,
     sanitize_text_for_llm,
+    unwrap_google_news_link,
+    validate_stage3_incident_payload,
+    _dedupe_candidate_urls,
+    fetch_arxiv,
+    fetch_google_news,
 )
+from scripts.dedup_engine import normalize_url
+from scripts.additional_sources import _parse_xml_safely, _local_is_safe_public_url
+from scripts.llm_gateway import format_concise_llm_error
 
 
 class TestSSRFValidation(unittest.TestCase):
@@ -201,6 +209,141 @@ class TestInfrastructureSecurityHeaders(unittest.TestCase):
         self.assertEqual(headers.get("X-Frame-Options"), "DENY")
         self.assertEqual(headers.get("X-Content-Type-Options"), "nosniff")
         self.assertIn("max-age=63072000", headers.get("Strict-Transport-Security", ""))
+        self.assertEqual(headers.get("Cross-Origin-Opener-Policy"), "same-origin")
+        self.assertNotIn("X-XSS-Protection", headers)
+        self.assertIn("object-src 'none'", csp)
+        self.assertIn("base-uri 'self'", csp)
+        self.assertIn("form-action 'self'", csp)
+        self.assertIn("upgrade-insecure-requests", csp)
+        self.assertNotIn("img-src 'self' data: https:", csp)
+        self.assertIn("https://services.arcgisonline.com", csp)
+
+
+class TestSecurityHardeningRegressions(unittest.TestCase):
+    """Regression tests for 2026-12-21 security assessment fixes (H-1..H-3, M-2..M-4)."""
+
+    def test_blocks_cgnat_and_ipv6_mapped_loopback_in_both_ssrf_guards(self):
+        unsafe_urls = [
+            "http://100.64.0.1/internal",
+            "http://100.100.100.200/latest/meta-data/",
+            "http://[::ffff:127.0.0.1]/admin",
+            "http://[::ffff:169.254.169.254]/latest/meta-data/",
+        ]
+        for url in unsafe_urls:
+            with self.subTest(url=url):
+                self.assertFalse(is_safe_public_url(url))
+                self.assertFalse(_local_is_safe_public_url(url))
+
+    def test_unwrap_google_news_link_rejects_spoofed_substring_host(self):
+        spoofed = "http://169.254.169.254/?news.google.com/articles/abc"
+        self.assertEqual(unwrap_google_news_link(spoofed), spoofed)
+
+    @patch("scripts.ingest.is_safe_public_url", return_value=True)
+    @patch("requests.get")
+    def test_safe_requests_get_strips_auth_headers_on_cross_host_and_verifies_tls(self, mock_get, _mock_safe):
+        r1 = MagicMock()
+        r1.is_redirect = True
+        r1.status_code = 302
+        r1.headers = {"Location": "https://other.example.org/final"}
+
+        r2 = MagicMock()
+        r2.is_redirect = False
+        r2.status_code = 200
+        r2.headers = {}
+
+        mock_get.side_effect = [r1, r2]
+        resp = safe_requests_get(
+            "https://origin.example.com/start",
+            headers={"Authorization": "Bearer secret-tok", "Cookie": "sid=1", "User-Agent": "AIIM"},
+            timeout=2,
+            max_redirects=2,
+        )
+        self.assertIs(resp, r2)
+        self.assertEqual(mock_get.call_count, 2)
+        self.assertTrue(mock_get.call_args_list[0].kwargs.get("verify"))
+        self.assertTrue(mock_get.call_args_list[1].kwargs.get("verify"))
+        second_headers = mock_get.call_args_list[1].kwargs.get("headers", {})
+        self.assertNotIn("Authorization", second_headers)
+        self.assertNotIn("Cookie", second_headers)
+        self.assertEqual(second_headers.get("User-Agent"), "AIIM")
+
+    def test_url_normalization_and_stage3_pydantic_validator_reject_javascript_urls(self):
+        self.assertEqual(normalize_url("javascript:alert(1)"), "")
+        self.assertEqual(normalize_url("data:text/html,<script>alert(1)</script>"), "")
+        self.assertEqual(
+            _dedupe_candidate_urls(["javascript:alert(1)", "https://example.com/a", "file:///etc/passwd"]),
+            ["https://example.com/a"],
+        )
+
+        validated = validate_stage3_incident_payload(
+            {
+                "title": "  AI Model Outage  ",
+                "summary": "Service disrupted.",
+                "severity": "INVALID_LEVEL",
+                "verification_status": "BOGUS",
+                "source_urls": ["javascript:alert(1)", "https://example.com/report"],
+                "affected_parties": ["Acme Corp", ""],
+                "geographic_scope": ["United States"],
+            }
+        )
+        self.assertIsNotNone(validated)
+        self.assertEqual(validated["title"], "AI Model Outage")
+        self.assertEqual(validated["severity"], "medium")
+        self.assertEqual(validated["verification_status"], "alleged")
+        self.assertEqual(validated["source_urls"], ["https://example.com/report"])
+        self.assertEqual(validated["affected_parties"], ["Acme Corp"])
+        for valid_status in ("alleged", "confirmed", "disputed"):
+            preserved = validate_stage3_incident_payload(
+                {"title": "Valid Incident", "verification_status": valid_status}
+            )
+            self.assertEqual(preserved["verification_status"], valid_status)
+        self.assertIsNone(validate_stage3_incident_payload({"title": "   "}))
+
+    @patch("scripts.ingest.urllib.request.urlopen")
+    @patch("scripts.ingest.safe_requests_get")
+    def test_fetch_arxiv_never_falls_back_to_urlopen_and_blocks_non_arxiv_links(self, mock_safe_get, mock_urlopen):
+        # 1. When safe_requests_get returns None (SSRF block/network fail), urlopen must never be called
+        mock_safe_get.return_value = None
+        self.assertEqual(fetch_arxiv(max_items=3), [])
+        self.assertEqual(mock_urlopen.call_count, 0)
+
+        # 2. Malicious non-arxiv href in listing HTML is ignored
+        listing_html = (
+            "<dl>"
+            '<dt><a title="Abstract" href="http://169.254.169.254/latest/meta-data/">evil</a></dt>'
+            '<dd><div class="list-title">Title: Prompt Injection Attack on LLM</div>'
+            '<div class="list-subjects">cs.AI</div><p class="mathjax">Prompt injection failure.</p></dd>'
+            "</dl>"
+        )
+        mock_resp = MagicMock()
+        mock_resp.status_code = 200
+        mock_resp.content = listing_html.encode("utf-8")
+        mock_resp.headers = {"Content-Type": "text/html; charset=utf-8"}
+        mock_resp.iter_content.return_value = [listing_html.encode("utf-8")]
+        mock_safe_get.return_value = mock_resp
+
+        self.assertEqual(fetch_arxiv(max_items=3), [])
+        self.assertEqual(mock_urlopen.call_count, 0)
+
+    @patch("scripts.ingest.urllib.request.urlopen")
+    def test_lowercase_and_utf16_xxe_rejected_by_defusedxml(self, mock_urlopen):
+        lowercase_xxe = b'<?xml version="1.0"?><!doctype foo [<!entity xxe "bar">]><rss><channel></channel></rss>'
+        utf16_xxe = '<?xml version="1.0" encoding="UTF-16"?><!DOCTYPE foo [<!ENTITY xxe "bar">]><rss></rss>'.encode("utf-16")
+
+        self.assertIsNone(_parse_xml_safely(lowercase_xxe))
+        self.assertIsNone(_parse_xml_safely(utf16_xxe))
+
+        mock_cm = MagicMock()
+        mock_resp = MagicMock()
+        mock_resp.read.return_value = utf16_xxe
+        mock_cm.__enter__.return_value = mock_resp
+        mock_urlopen.return_value = mock_cm
+        self.assertEqual(fetch_google_news("ai outage", max_items=3), [])
+
+    def test_format_concise_llm_error_redacts_aq_api_keys(self):
+        msg = format_concise_llm_error("HTTP 403 failed with key AQ.Ab8RN6L_test_secret_1234567890")
+        self.assertNotIn("AQ.Ab8RN6L_test_secret_1234567890", msg)
+        self.assertIn("[REDACTED_KEY]", msg)
 
 
 if __name__ == "__main__":

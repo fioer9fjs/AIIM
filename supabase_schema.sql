@@ -65,8 +65,11 @@ ALTER TABLE daily_source_stats ENABLE ROW LEVEL SECURITY;
 
 -- 5. Create RLS Policies & Column-Level Grants (Airtight & Idempotent)
 -- Public 'anon' users can ONLY perform SELECT queries on public UI columns (excluding raw full_text).
+-- Explicitly revoke all write/DDL/TRUNCATE privileges from anon and authenticated for defense-in-depth.
+REVOKE INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER ON TABLE incidents, edges, daily_source_stats FROM anon, authenticated;
+
 DROP POLICY IF EXISTS "Allow public read access to incidents" ON incidents;
-CREATE POLICY "Allow public read access to incidents" ON incidents FOR SELECT USING (true);
+CREATE POLICY "Allow public read access to incidents" ON incidents FOR SELECT TO anon, authenticated USING (true);
 
 -- Revoke whole-table SELECT on incidents and grant only UI columns
 REVOKE SELECT ON TABLE incidents FROM anon, authenticated;
@@ -89,7 +92,7 @@ GRANT SELECT (
 ) ON TABLE incidents TO anon, authenticated;
 
 DROP POLICY IF EXISTS "Allow public read access to edges" ON edges;
-CREATE POLICY "Allow public read access to edges" ON edges FOR SELECT USING (true);
+CREATE POLICY "Allow public read access to edges" ON edges FOR SELECT TO anon, authenticated USING (true);
 
 -- daily_source_stats is internal ingestion telemetry: Revoke public access
 DROP POLICY IF EXISTS "Allow public read access to daily_source_stats" ON daily_source_stats;

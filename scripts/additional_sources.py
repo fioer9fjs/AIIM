@@ -25,6 +25,10 @@ import re
 import socket
 import urllib.parse
 import xml.etree.ElementTree as ET
+try:
+    import defusedxml.ElementTree as _DEFUSED_ET
+except ImportError:  # pragma: no cover - defusedxml is pinned in requirements.txt
+    _DEFUSED_ET = None
 from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -88,12 +92,15 @@ def _local_is_safe_public_url(url: str) -> bool:
             return False
         for entry in addr_info:
             ip = ipaddress.ip_address(entry[4][0])
+            check_ip = ip.ipv4_mapped if isinstance(ip, ipaddress.IPv6Address) and ip.ipv4_mapped else ip
             if (
-                ip.is_private
-                or ip.is_loopback
-                or ip.is_link_local
-                or ip.is_reserved
-                or ip.is_multicast
+                not check_ip.is_global
+                or check_ip.is_private
+                or check_ip.is_loopback
+                or check_ip.is_link_local
+                or check_ip.is_reserved
+                or check_ip.is_multicast
+                or check_ip.is_unspecified
             ):
                 return False
         return True
@@ -189,8 +196,8 @@ def safe_requests_get(
                 next_host = (next_parsed.hostname or "").lower()
                 cur_scheme = (cur_parsed.scheme or "").lower()
                 next_scheme = (next_parsed.scheme or "").lower()
-                if next_host != cur_host or (cur_scheme == "https" and next_scheme == "http"):
-                    sensitive = {"authorization", "apikey", "cookie"}
+                if next_host != cur_host or (cur_scheme == "https" and next_scheme != "https"):
+                    sensitive = {"authorization", "apikey", "x-api-key", "cookie"}
                     hop_headers = {
                         k: v for k, v in hop_headers.items() if k.lower() not in sensitive
                     }
@@ -426,7 +433,7 @@ def _matches_keywords(text: str, keywords: List[str]) -> bool:
 
 
 def _parse_xml_safely(xml_bytes: bytes, max_bytes: int = _DEFAULT_MAX_XML_BYTES) -> Optional[ET.Element]:
-    """Parses XML with strict size ceiling and XXE (<!ENTITY / <!DOCTYPE) rejection."""
+    """Parses XML with strict size ceiling, defusedxml XXE/entity protection, and <!DOCTYPE/<!ENTITY rejection."""
     if not xml_bytes or not isinstance(xml_bytes, bytes):
         return None
     if len(xml_bytes) > max_bytes:
@@ -435,8 +442,12 @@ def _parse_xml_safely(xml_bytes: bytes, max_bytes: int = _DEFAULT_MAX_XML_BYTES)
         print("  [XXE BLOCKED] Rejected XML payload containing <!ENTITY or <!DOCTYPE.")
         return None
     try:
+        if _DEFUSED_ET is not None:
+            return _DEFUSED_ET.fromstring(xml_bytes)
         return ET.fromstring(xml_bytes)
-    except ET.ParseError:
+    except Exception as exc:
+        if exc.__class__.__name__ in ("DTDForbidden", "EntitiesForbidden", "ExternalReferenceForbidden"):
+            print("  [XXE BLOCKED] Rejected XML payload containing <!ENTITY or <!DOCTYPE.")
         return None
 
 
@@ -501,6 +512,9 @@ def _parse_feed_xml(
         raw_desc = _child_text(entry, ("encoded", "content", "description", "summary"))
         description = _strip_html(raw_desc)
         if not title or not link:
+            continue
+        parsed_link = urllib.parse.urlparse(link.strip())
+        if parsed_link.scheme.lower() not in ("http", "https") or not parsed_link.netloc:
             continue
         candidates.append(
             {

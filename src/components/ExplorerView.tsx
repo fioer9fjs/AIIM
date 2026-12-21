@@ -242,7 +242,13 @@ export const ExplorerView: React.FC<ExplorerViewProps> = ({ incidents, onSelectI
     });
   }, [incidents, search, severityFilter, statusFilter, systemFilter, intentFilter, euFilter, nistFilter, isoFilter, purposeFilter, natsecFilter, sourceFilter, countryFilter, lifecycleFilter, harmDomainFilter, harmTypeFilter, rootCauseFilter, impactFilter, financialFilter, temporalityFilter, sortBy]);
 
-  // CSV Export Handler
+  // CSV Export Handler (neutralizes CSV/Spreadsheet formula injection and applies RFC-4180 quoting)
+  const csvEscape = (value: unknown): string => {
+    const raw = value === null || value === undefined ? '' : String(value);
+    const neutralized = /^[\s]*[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
+    return `"${neutralized.replace(/"/g, '""')}"`;
+  };
+
   const handleExportCSV = () => {
     const headers = [
       'Incident ID',
@@ -268,29 +274,29 @@ export const ExplorerView: React.FC<ExplorerViewProps> = ({ incidents, onSelectI
     ];
 
     const rows = filteredAndSortedIncidents.map((inc) => [
-      `"${inc.incident_id}"`,
-      `"${inc.date || ''}"`,
-      `"${(inc.title || '').replace(/"/g, '""')}"`,
-      `"${inc.severity || ''}"`,
-      `"${inc.impact_scope || 'discrete_incident'}"`,
-      inc.financial_damage_usd || 0,
-      `"${(inc.geographic_scope || []).join('; ')}"`,
-      `"${inc.system_classification || ''}"`,
-      `"${inc.lifecycle_phase || ''}"`,
-      `"${inc.primary_purpose || ''}"`,
-      `"${inc.intent || ''}"`,
-      `"${inc.harm_domain || ''}"`,
-      `"${inc.harm_type || ''}"`,
-      `"${inc.root_cause_category || ''}"`,
-      `"${inc.eu_ai_act_tier || ''}"`,
-      `"${inc.nist_ai_rmf_function || (inc as any).taxonomy?.nist_ai_rmf_function || ''}"`,
-      `"${inc.iso_42001_category || (inc as any).taxonomy?.iso_42001_category || ''}"`,
-      `"${inc.natsec_impact ? 'Yes' : 'No'}"`,
-      `"${inc.verification_status || ''}"`,
-      `"${(inc.source_urls?.[0] || '').replace(/"/g, '""')}"`
+      csvEscape(inc.incident_id),
+      csvEscape(inc.date || ''),
+      csvEscape(inc.title || ''),
+      csvEscape(inc.severity || ''),
+      csvEscape(inc.impact_scope || 'discrete_incident'),
+      String(Number(inc.financial_damage_usd) || 0),
+      csvEscape((inc.geographic_scope || []).join('; ')),
+      csvEscape(inc.system_classification || ''),
+      csvEscape(inc.lifecycle_phase || ''),
+      csvEscape(inc.primary_purpose || ''),
+      csvEscape(inc.intent || ''),
+      csvEscape(inc.harm_domain || ''),
+      csvEscape(inc.harm_type || ''),
+      csvEscape(inc.root_cause_category || ''),
+      csvEscape(inc.eu_ai_act_tier || ''),
+      csvEscape(inc.nist_ai_rmf_function || (inc as any).taxonomy?.nist_ai_rmf_function || ''),
+      csvEscape(inc.iso_42001_category || (inc as any).taxonomy?.iso_42001_category || ''),
+      csvEscape(inc.natsec_impact ? 'Yes' : 'No'),
+      csvEscape(inc.verification_status || ''),
+      csvEscape(inc.source_urls?.[0] || '')
     ]);
 
-    const csvString = [headers.join(','), ...rows.map((row) => row.join(','))].join('\n');
+    const csvString = [headers.map(csvEscape).join(','), ...rows.map((row) => row.join(','))].join('\n');
     const blob = new Blob([csvString], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
@@ -299,6 +305,7 @@ export const ExplorerView: React.FC<ExplorerViewProps> = ({ incidents, onSelectI
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
   // JSON Export Handler

@@ -162,6 +162,7 @@ def format_concise_llm_error(err: Any, model_name: str = "", api_key: str = "") 
         raw_msg = raw_msg.replace(api_key, "[REDACTED_KEY]")
 
     raw_msg = re.sub(r'AIza[0-9A-Za-z\-_]{10,}', '[REDACTED_KEY]', raw_msg)
+    raw_msg = re.sub(r'AQ\.[0-9A-Za-z\-_.]{10,}', '[REDACTED_KEY]', raw_msg)
     raw_msg = re.sub(r'(?i)Authorization\s*:\s*Bearer\s+[^\s,;\'"&]+', 'Authorization: [REDACTED]', raw_msg)
     raw_msg = re.sub(r'(?i)\bBearer\s+[^\s,;\'"&]+', 'Bearer [REDACTED]', raw_msg)
     raw_msg = re.sub(

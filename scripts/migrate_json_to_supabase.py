@@ -130,7 +130,24 @@ def record_daily_source_stats(
     }]
     post_to_supabase_table(url, key, "daily_source_stats", record, "stat_date")
 
-def sync_supabase_records(url: str, key: str, table_name: str, records: List[Dict[str, Any]], primary_key: str) -> bool:
+def _quote_postgrest_in_value(val: str) -> str:
+    """Quotes and URL-encodes a value safely for PostgREST in.(...) filters."""
+    text = str(val)
+    if any(ch in text for ch in (",", "(", ")", '"', "\\", " ", "\t", "\n", "\r")):
+        escaped = text.replace("\\", "\\\\").replace('"', '\\"')
+        text = f'"{escaped}"'
+    return urllib.parse.quote(text, safe="-_.")
+
+
+def sync_supabase_records(
+    url: str,
+    key: str,
+    table_name: str,
+    records: List[Dict[str, Any]],
+    primary_key: str,
+    *,
+    allow_bulk_delete: bool = False,
+) -> bool:
     if not url or not key:
         print(f"Skipping {table_name}: Missing Supabase credentials.")
         return False
@@ -179,12 +196,19 @@ def sync_supabase_records(url: str, key: str, table_name: str, records: List[Dic
 
         obsolete_ids = sorted(remote_ids - valid_ids)
         if obsolete_ids:
+            max_safe_deletes = max(50, int(0.25 * len(remote_ids)))
+            if not allow_bulk_delete and len(obsolete_ids) > max_safe_deletes:
+                print(
+                    f"--> [SUPABASE SYNC ABORTED] Refusing to delete {len(obsolete_ids)}/{len(remote_ids)} "
+                    f"rows from '{table_name}' (exceeds safety limit {max_safe_deletes})."
+                )
+                return False
             print(f"--> Cleaning {len(obsolete_ids)} obsolete merged duplicates from Supabase table '{table_name}'...")
             for offset in range(0, len(obsolete_ids), DELETE_CHUNK_SIZE):
                 chunk = obsolete_ids[offset : offset + DELETE_CHUNK_SIZE]
-                in_expr = ",".join(urllib.parse.quote(str(oid), safe="-_.") for oid in chunk)
+                in_expr = ",".join(_quote_postgrest_in_value(str(oid)) for oid in chunk)
                 del_req = urllib.request.Request(
-                    f"{url.rstrip('/')}/rest/v1/{table_name}?{primary_key}=in.({in_expr})",
+                    f"{url.rstrip('/')}/rest/v1/{table_name}?{urllib.parse.quote(primary_key, safe='')}=in.({in_expr})",
                     headers={
                         "apikey": key,
                         "Authorization": f"Bearer {key}",

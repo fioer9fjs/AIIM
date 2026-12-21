@@ -25,7 +25,12 @@ import urllib.request
 import urllib.error
 import socket
 import ipaddress
+import tempfile
 import xml.etree.ElementTree as ET
+try:
+    import defusedxml.ElementTree as _DEFUSED_ET
+except ImportError:  # pragma: no cover - defusedxml is pinned in requirements.txt
+    _DEFUSED_ET = None
 import warnings
 from datetime import datetime, timedelta
 from typing import List, Dict, Any, Optional, Set, Tuple, Sequence
@@ -703,12 +708,19 @@ def _check_public_url(url: str) -> Tuple[bool, str]:
             literal_ip = None
 
         if literal_ip is not None:
+            check_ip = (
+                literal_ip.ipv4_mapped
+                if isinstance(literal_ip, ipaddress.IPv6Address) and literal_ip.ipv4_mapped
+                else literal_ip
+            )
             if (
-                literal_ip.is_private
-                or literal_ip.is_loopback
-                or literal_ip.is_link_local
-                or literal_ip.is_reserved
-                or literal_ip.is_multicast
+                not check_ip.is_global
+                or check_ip.is_private
+                or check_ip.is_loopback
+                or check_ip.is_link_local
+                or check_ip.is_reserved
+                or check_ip.is_multicast
+                or check_ip.is_unspecified
             ):
                 return False, "ssrf_blocked"
             return True, "ok"
@@ -728,8 +740,21 @@ def _check_public_url(url: str) -> Tuple[bool, str]:
         for entry in addr_info:
             ip_str = entry[4][0]
             ip = ipaddress.ip_address(ip_str)
-            # Block AWS/GCP/Azure link-local metadata (169.254.169.254) and all private/loopback/reserved/multicast ranges
-            if ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_reserved or ip.is_multicast:
+            check_ip = (
+                ip.ipv4_mapped
+                if isinstance(ip, ipaddress.IPv6Address) and ip.ipv4_mapped
+                else ip
+            )
+            # Block CGNAT (100.64.0.0/10), cloud metadata (169.254.169.254), and all non-global/private/loopback/reserved/multicast ranges
+            if (
+                not check_ip.is_global
+                or check_ip.is_private
+                or check_ip.is_loopback
+                or check_ip.is_link_local
+                or check_ip.is_reserved
+                or check_ip.is_multicast
+                or check_ip.is_unspecified
+            ):
                 return False, "ssrf_blocked"
 
         return True, "ok"
@@ -756,7 +781,10 @@ def unwrap_google_news_link(url: str, timeout: float = 2.5) -> str:
     Wrapped in a bounded timeout (max 2.5s) and cached in _URL_DECODE_CACHE to prevent
     unresponsive RPC hangs from blocking the pipeline.
     """
-    if not url or not isinstance(url, str) or "news.google.com" not in url:
+    if not url or not isinstance(url, str):
+        return url
+    parsed_in = urllib.parse.urlparse(url.strip())
+    if parsed_in.scheme.lower() != "https" or (parsed_in.hostname or "").lower() != "news.google.com":
         return url
 
     with _URL_DECODE_LOCK:
@@ -770,8 +798,13 @@ def unwrap_google_news_link(url: str, timeout: float = 2.5) -> str:
             future = executor.submit(new_decoderv1, url)
             res = future.result(timeout=timeout)
             if isinstance(res, dict) and res.get("status") and res.get("decoded_url"):
-                decoded = res["decoded_url"]
-                if "news.google.com" not in decoded:
+                decoded = str(res["decoded_url"]).strip()
+                parsed_dec = urllib.parse.urlparse(decoded)
+                if (
+                    parsed_dec.scheme.lower() in ("http", "https")
+                    and parsed_dec.netloc
+                    and (parsed_dec.hostname or "").lower() != "news.google.com"
+                ):
                     with _URL_DECODE_LOCK:
                         _URL_DECODE_CACHE[url] = decoded
                     return decoded
@@ -791,6 +824,7 @@ def safe_requests_get(url: str, headers: dict, timeout: Any = (1.5, 2.5), max_re
         return None
 
     current_url = url
+    hop_headers = dict(headers or {})
     deadline = time.time() + 4.0
 
     try:
@@ -824,10 +858,10 @@ def safe_requests_get(url: str, headers: dict, timeout: Any = (1.5, 2.5), max_re
 
         try:
             if Mock is not None and isinstance(requests.get, Mock):
-                resp = requests.get(current_url, headers=headers, timeout=hop_timeout, stream=True, allow_redirects=False)
+                resp = requests.get(current_url, headers=hop_headers, timeout=hop_timeout, stream=True, allow_redirects=False, verify=True)
             else:
                 s = session or _get_thread_session()
-                resp = s.get(current_url, headers=headers, timeout=hop_timeout, stream=True, allow_redirects=False)
+                resp = s.get(current_url, headers=hop_headers, timeout=hop_timeout, stream=True, allow_redirects=False, verify=True)
 
             if resp is None:
                 return None
@@ -838,7 +872,17 @@ def safe_requests_get(url: str, headers: dict, timeout: Any = (1.5, 2.5), max_re
                     resp.close()
                 if not location:
                     return None
-                current_url = urllib.parse.urljoin(current_url, location)
+                next_url = urllib.parse.urljoin(current_url, location)
+                prev_parsed = urllib.parse.urlparse(current_url)
+                next_parsed = urllib.parse.urlparse(next_url)
+                if (
+                    (prev_parsed.hostname or "").lower() != (next_parsed.hostname or "").lower()
+                    or (prev_parsed.scheme.lower() == "https" and next_parsed.scheme.lower() != "https")
+                ):
+                    for sensitive in list(hop_headers.keys()):
+                        if sensitive.lower() in ("authorization", "apikey", "x-api-key", "cookie"):
+                            hop_headers.pop(sensitive, None)
+                current_url = next_url
                 continue
 
             return resp
@@ -922,37 +966,43 @@ def _raw_scrape_url(target_url: str, timeout: Any = (1.5, 2.5), max_redirects: i
         
         # Enforce hop-by-hop SSRF safe request, bounded timeout and stream 500KB cap
         resp = safe_requests_get(real_url, headers=headers, timeout=timeout, max_redirects=max_redirects)
-        if resp and resp.status_code == 200:
-            content_type = resp.headers.get("Content-Type", "").lower()
-            if content_type and not any(ct in content_type for ct in ("text/html", "application/xhtml", "text/plain")):
-                return {"title": "", "full_text": ""}
+        if resp is None:
+            return {"title": "", "full_text": ""}
+        try:
+            if resp.status_code == 200:
+                content_type = resp.headers.get("Content-Type", "").lower()
+                if content_type and not any(ct in content_type for ct in ("text/html", "application/xhtml", "text/plain")):
+                    return {"title": "", "full_text": ""}
 
-            content_bytes = b""
-            for chunk in resp.iter_content(chunk_size=10240):
-                if isinstance(chunk, str):
-                    chunk = chunk.encode("utf-8", errors="replace")
-                content_bytes += chunk
-                if len(content_bytes) > 512000: # 500 KB limit
-                    break
+                content_bytes = b""
+                for chunk in resp.iter_content(chunk_size=10240):
+                    if isinstance(chunk, str):
+                        chunk = chunk.encode("utf-8", errors="replace")
+                    content_bytes += chunk
+                    if len(content_bytes) > 512000: # 500 KB limit
+                        break
 
-            html_content = _decode_html_bytes(
-                content_bytes,
-                content_type=resp.headers.get("Content-Type", ""),
-                resp_encoding=getattr(resp, "encoding", None),
-            )
-            soup = BeautifulSoup(html_content, 'html.parser')
-            html_title = (
-                soup.title.string.strip()
-                if soup.title and soup.title.string
-                else (soup.title.get_text().strip() if soup.title else "")
-            )
-            
-            for tag in soup(["script", "style", "nav", "header", "footer", "aside"]):
-                tag.extract()
-            paragraphs = [p.get_text().strip() for p in soup.find_all('p') if len(p.get_text().strip()) > 35]
-            full_text = "\n\n".join(paragraphs)
-            if len(full_text) > 150:
-                return {"title": html_title, "full_text": full_text}
+                html_content = _decode_html_bytes(
+                    content_bytes,
+                    content_type=resp.headers.get("Content-Type", ""),
+                    resp_encoding=getattr(resp, "encoding", None),
+                )
+                soup = BeautifulSoup(html_content, 'html.parser')
+                html_title = (
+                    soup.title.string.strip()
+                    if soup.title and soup.title.string
+                    else (soup.title.get_text().strip() if soup.title else "")
+                )
+                
+                for tag in soup(["script", "style", "nav", "header", "footer", "aside"]):
+                    tag.extract()
+                paragraphs = [p.get_text().strip() for p in soup.find_all('p') if len(p.get_text().strip()) > 35]
+                full_text = "\n\n".join(paragraphs)
+                if len(full_text) > 150:
+                    return {"title": html_title, "full_text": full_text}
+        finally:
+            if hasattr(resp, "close"):
+                resp.close()
     except Exception:
         pass
     return {"title": "", "full_text": ""}
@@ -1796,6 +1846,14 @@ def process_article_3stage_pipeline(article: Dict[str, Any], api_key: str) -> Op
     if real_text:
         data["full_text"] = real_text[:4000]
 
+    # Validate & sanitize Stage 3 LLM payload via Pydantic schema (H-3)
+    validated_data = validate_stage3_incident_payload(data)
+    if validated_data is None:
+        _THREAD_LOCAL_RATE_LIMIT.last_pipeline_outcome = "stage3_failed"
+        print(f"  [STAGE 3 FAILED] '{(real_title or '')[:45]}...' Reason: failed Pydantic incident schema validation")
+        return None
+    data = validated_data
+
     # Enforce strict English-only output across all user-facing fields while preserving original URLs
     try:
         from scripts.dedup_engine import ensure_english_incident_fields
@@ -1964,6 +2022,150 @@ def _record_gnews_error(err_msg: str, query: str, error_out: Optional[List[str]]
     print(f"  [GOOGLE NEWS WARN] Query failed ({err_msg}): {query[:80]}")
 
 
+_XXE_XML_PATTERN = re.compile(rb"<!\s*(?:ENTITY|DOCTYPE)\b", re.IGNORECASE)
+
+
+def _parse_xml_safely_ingest(xml_data: bytes) -> Optional[ET.Element]:
+    """Parses RSS/Atom XML with defusedxml and case-insensitive DOCTYPE/ENTITY rejection."""
+    if not xml_data or not isinstance(xml_data, bytes):
+        return None
+    if _XXE_XML_PATTERN.search(xml_data):
+        return None
+    try:
+        if _DEFUSED_ET is not None:
+            return _DEFUSED_ET.fromstring(xml_data)
+        return ET.fromstring(xml_data)
+    except ET.ParseError:
+        raise
+    except Exception as exc:
+        if exc.__class__.__name__ in ("DTDForbidden", "EntitiesForbidden", "ExternalReferenceForbidden"):
+            return None
+        raise
+
+
+def _is_valid_http_url(url: Any) -> bool:
+    """Returns True only for syntactically valid http/https URLs with a non-empty host."""
+    if not url or not isinstance(url, str):
+        return False
+    parsed = urllib.parse.urlparse(url.strip())
+    return parsed.scheme.lower() in ("http", "https") and bool(parsed.netloc)
+
+
+def validate_stage3_incident_payload(data: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    """Validates and normalizes Stage 3 LLM output with Pydantic v2 (types, enums, URLs, lengths)."""
+    if not isinstance(data, dict):
+        return None
+    from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+    valid_severities = set(STAGE3A_ALLOWED_ENUMS["severity"])
+    valid_statuses = set(STAGE3A_ALLOWED_ENUMS["verification_status"])
+
+    class _Stage3IncidentModel(BaseModel):
+        model_config = ConfigDict(extra="allow")
+
+        title: str = Field(min_length=1, max_length=400)
+        summary: str = Field(default="", max_length=4000)
+        severity: str = Field(default="medium")
+        verification_status: str = Field(default="alleged")
+        source_urls: List[str] = Field(default_factory=list)
+        affected_parties: List[str] = Field(default_factory=list)
+        geographic_scope: List[str] = Field(default_factory=list)
+
+        @field_validator("title", "summary", mode="before")
+        @classmethod
+        def _clean_text(cls, v: Any) -> str:
+            if v is None:
+                return ""
+            return str(v).strip()
+
+        @field_validator("severity", mode="before")
+        @classmethod
+        def _norm_severity(cls, v: Any) -> str:
+            val = str(v or "").strip().lower()
+            return val if val in valid_severities else "medium"
+
+        @field_validator("verification_status", mode="before")
+        @classmethod
+        def _norm_status(cls, v: Any) -> str:
+            val = str(v or "").strip().lower()
+            return val if val in valid_statuses else "alleged"
+
+        @field_validator("source_urls", mode="before")
+        @classmethod
+        def _norm_urls(cls, v: Any) -> List[str]:
+            if isinstance(v, str):
+                v = [v]
+            if not isinstance(v, list):
+                return []
+            return [str(u).strip() for u in v if _is_valid_http_url(str(u or "").strip())]
+
+        @field_validator("affected_parties", "geographic_scope", mode="before")
+        @classmethod
+        def _norm_str_list(cls, v: Any) -> List[str]:
+            if isinstance(v, str):
+                v = [v] if v.strip() else []
+            if not isinstance(v, list):
+                return []
+            cleaned = [str(item).strip()[:200] for item in v if item is not None and str(item).strip()]
+            return cleaned[:30]
+
+    candidate = dict(data)
+    if isinstance(candidate.get("title"), str):
+        candidate["title"] = candidate["title"].strip()[:400]
+    if isinstance(candidate.get("summary"), str):
+        candidate["summary"] = candidate["summary"].strip()[:4000]
+    try:
+        model = _Stage3IncidentModel.model_validate(candidate)
+        return model.model_dump()
+    except Exception:
+        return None
+
+
+def _read_bounded_html_response(resp: Any, max_bytes: int = 1048576) -> str:
+    """Reads an HTTP response body with a strict byte ceiling and closes the response."""
+    if resp is None or getattr(resp, "status_code", None) != 200:
+        if resp is not None and hasattr(resp, "close"):
+            try:
+                resp.close()
+            except Exception:
+                pass
+        return ""
+    try:
+        resp_headers = getattr(resp, "headers", None)
+        ct = resp_headers.get("Content-Type", "") if hasattr(resp_headers, "get") else ""
+        resp_enc = getattr(resp, "encoding", None)
+        raw_bytes = b""
+        iter_fn = getattr(resp, "iter_content", None)
+        if callable(iter_fn):
+            chunks = iter_fn(chunk_size=16384)
+            if chunks is not None:
+                for chunk in chunks:
+                    if not isinstance(chunk, (bytes, bytearray, str)):
+                        break
+                    if isinstance(chunk, str):
+                        chunk = chunk.encode("utf-8", errors="replace")
+                    raw_bytes += bytes(chunk)
+                    if len(raw_bytes) >= max_bytes:
+                        raw_bytes = raw_bytes[:max_bytes]
+                        break
+        if not raw_bytes:
+            resp_content = getattr(resp, "content", None)
+            if isinstance(resp_content, (bytes, bytearray)) and resp_content:
+                raw_bytes = bytes(resp_content[:max_bytes])
+        if raw_bytes:
+            return _decode_html_bytes(raw_bytes, content_type=ct, resp_encoding=resp_enc)
+        resp_text = getattr(resp, "text", None)
+        if isinstance(resp_text, str) and resp_text:
+            return resp_text[:max_bytes]
+        return ""
+    finally:
+        if hasattr(resp, "close"):
+            try:
+                resp.close()
+            except Exception:
+                pass
+
+
 def fetch_google_news(
     query: str,
     max_items: int = 12,
@@ -1987,16 +2189,18 @@ def fetch_google_news(
         req = urllib.request.Request(rss_url, headers={'User-Agent': 'Mozilla/5.0'})
         with urllib.request.urlopen(req, timeout=8) as response:
             xml_data = response.read(1048576) # Max 1MB RSS XML
-            if b'<!ENTITY' in xml_data or b'<!DOCTYPE' in xml_data:
+            root = _parse_xml_safely_ingest(xml_data)
+            if root is None:
                 _record_gnews_error("XXE/DOCTYPE payload rejected", effective_query, error_out)
                 return []
-            root = ET.fromstring(xml_data)
             
             for item in root.findall('./channel/item')[:max_items]:
                 raw_title = item.find('title').text if item.find('title') is not None else ""
                 title = re.sub(r' - [^-]+$', '', raw_title) if raw_title else ""
                 raw_link = item.find('link').text if item.find('link') is not None else ""
                 link = unwrap_google_news_link(raw_link)
+                if not _is_valid_http_url(link):
+                    continue
                 pub_date = item.find('pubDate').text if item.find('pubDate') is not None else ""
                 description = item.find('description').text if item.find('description') is not None else ""
                 
@@ -2427,28 +2631,8 @@ def fetch_arxiv(max_items: int = 15) -> List[Dict[str, Any]]:
 
         for cat in categories:
             recent_url = f"https://arxiv.org/list/{cat}/recent"
-            html_text = ""
             resp = safe_requests_get(recent_url, headers=headers, timeout=10, max_redirects=2)
-            if resp and getattr(resp, "status_code", None) == 200:
-                resp_content = getattr(resp, "content", None)
-                if isinstance(resp_content, bytes) and resp_content:
-                    resp_headers = getattr(resp, "headers", None)
-                    ct = resp_headers.get("Content-Type", "") if hasattr(resp_headers, "get") else ""
-                    html_text = _decode_html_bytes(
-                        resp_content,
-                        content_type=ct,
-                        resp_encoding=getattr(resp, "encoding", None),
-                    )
-                else:
-                    html_text = resp.text
-            else:
-                try:
-                    req = urllib.request.Request(recent_url, headers=headers)
-                    with urllib.request.urlopen(req, timeout=10) as url_resp:
-                        raw = url_resp.read()
-                        html_text = raw.decode("utf-8", errors="replace") if isinstance(raw, bytes) else str(raw)
-                except Exception:
-                    pass
+            html_text = _read_bounded_html_response(resp, max_bytes=1048576)
 
             if not html_text:
                 continue
@@ -2463,7 +2647,14 @@ def fetch_arxiv(max_items: int = 15) -> List[Dict[str, Any]]:
                 if not href:
                     continue
                 if not href.startswith("http"):
-                    href = f"https://arxiv.org{href}"
+                    href = urllib.parse.urljoin("https://arxiv.org", href)
+                parsed_href = urllib.parse.urlparse(href)
+                if (
+                    parsed_href.scheme.lower() != "https"
+                    or (parsed_href.hostname or "").lower() != "arxiv.org"
+                    or not parsed_href.path.startswith("/abs/")
+                ):
+                    continue
                 if href in seen_links:
                     continue
 
@@ -2521,39 +2712,28 @@ def fetch_arxiv(max_items: int = 15) -> List[Dict[str, Any]]:
             )
             if needs_abs_enrich:
                 abs_url = paper["link"]
-                try:
-                    abs_resp = safe_requests_get(abs_url, headers=headers, timeout=4, max_redirects=2)
-                    abs_html = ""
-                    if abs_resp and getattr(abs_resp, "status_code", None) == 200:
-                        abs_content = getattr(abs_resp, "content", None)
-                        if isinstance(abs_content, bytes) and abs_content:
-                            abs_headers = getattr(abs_resp, "headers", None)
-                            abs_ct = abs_headers.get("Content-Type", "") if hasattr(abs_headers, "get") else ""
-                            abs_html = _decode_html_bytes(
-                                abs_content,
-                                content_type=abs_ct,
-                                resp_encoding=getattr(abs_resp, "encoding", None),
-                            )
-                        else:
-                            abs_html = abs_resp.text
-                    if not abs_html:
-                        req = urllib.request.Request(abs_url, headers=headers)
-                        with urllib.request.urlopen(req, timeout=4) as url_resp:
-                            raw = url_resp.read()
-                            abs_html = raw.decode("utf-8", errors="replace") if isinstance(raw, bytes) else str(raw)
-                    if abs_html:
-                        abs_soup = BeautifulSoup(abs_html, "html.parser")
-                        abs_p = abs_soup.find("blockquote", class_="abstract")
-                        if abs_p:
-                            full_abs = re.sub(r'\s+', ' ', abs_p.text.replace("Abstract:", "")).strip()
-                            if full_abs:
-                                paper["description"] = full_abs
-                        if not paper.get("_subjects"):
-                            subj_td = abs_soup.find("td", class_="subjects")
-                            if subj_td:
-                                paper["_subjects"] = re.sub(r'\s+', ' ', subj_td.get_text()).strip()
-                except Exception:
-                    pass
+                parsed_abs = urllib.parse.urlparse(abs_url)
+                if (
+                    parsed_abs.scheme.lower() == "https"
+                    and (parsed_abs.hostname or "").lower() == "arxiv.org"
+                    and parsed_abs.path.startswith("/abs/")
+                ):
+                    try:
+                        abs_resp = safe_requests_get(abs_url, headers=headers, timeout=4, max_redirects=2)
+                        abs_html = _read_bounded_html_response(abs_resp, max_bytes=1048576)
+                        if abs_html:
+                            abs_soup = BeautifulSoup(abs_html, "html.parser")
+                            abs_p = abs_soup.find("blockquote", class_="abstract")
+                            if abs_p:
+                                full_abs = re.sub(r'\s+', ' ', abs_p.text.replace("Abstract:", "")).strip()
+                                if full_abs:
+                                    paper["description"] = full_abs
+                            if not paper.get("_subjects"):
+                                subj_td = abs_soup.find("td", class_="subjects")
+                                if subj_td:
+                                    paper["_subjects"] = re.sub(r'\s+', ' ', subj_td.get_text()).strip()
+                    except Exception:
+                        pass
 
             clean_title = (
                 paper.pop("_raw_title", "").strip()
@@ -2604,9 +2784,9 @@ def fetch_aiid_rss(max_items: int = 15) -> List[Dict[str, Any]]:
         req = urllib.request.Request(feed_url, headers=headers)
         with urllib.request.urlopen(req, timeout=10) as response:
             xml_data = response.read(1048576) # Max 1MB RSS XML
-            if b'<!ENTITY' in xml_data or b'<!DOCTYPE' in xml_data:
+            root = _parse_xml_safely_ingest(xml_data)
+            if root is None:
                 return []
-            root = ET.fromstring(xml_data)
             
             for item in root.findall("./channel/item")[:max_items]:
                 raw_title = item.find("title").text if item.find("title") is not None else ""
@@ -2614,6 +2794,8 @@ def fetch_aiid_rss(max_items: int = 15) -> List[Dict[str, Any]]:
                 
                 raw_link = item.find("link").text if item.find("link") is not None else ""
                 link = raw_link.strip() if raw_link else ""
+                if not _is_valid_http_url(link):
+                    continue
                 
                 raw_pub_date = item.find("pubDate").text if item.find("pubDate") is not None else ""
                 pub_date_clean = datetime.now().strftime("%Y-%m-%d")
@@ -2684,13 +2866,13 @@ _DEFAULT_SEEN_URLS_CACHE_PATH = os.path.join(
 
 
 def _atomic_write_json(path: str, payload: Any) -> None:
-    """Atomically writes JSON to disk via same-directory temp file and os.replace."""
+    """Atomically writes JSON to disk via unpredictable same-directory mkstemp file and os.replace."""
     parent = os.path.dirname(os.path.abspath(path))
     if parent:
         os.makedirs(parent, exist_ok=True)
-    tmp_path = f"{path}.tmp.{os.getpid()}.{threading.get_ident()}"
+    fd, tmp_path = tempfile.mkstemp(prefix=".tmp_", suffix=".json", dir=parent or None)
     try:
-        with open(tmp_path, "w", encoding="utf-8") as f:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
             json.dump(payload, f, indent=2, ensure_ascii=False)
             f.flush()
             try:
@@ -3010,7 +3192,7 @@ def _dedupe_candidate_urls(urls: List[Any]) -> List[str]:
     result: List[str] = []
     for raw_u in urls:
         u_str = str(raw_u or "").strip()
-        if not u_str:
+        if not _is_valid_http_url(u_str):
             continue
         norm_u = normalize_url(u_str) or u_str
         if norm_u in seen:

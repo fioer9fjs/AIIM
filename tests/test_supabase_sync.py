@@ -231,6 +231,60 @@ class TestSupabaseRecordSync(unittest.TestCase):
         self.assertIn("incident_id=in.(", del_calls[0][1])
         self.assertIn("incident_id=in.(", del_calls[1][1])
 
+    @patch("scripts.migrate_json_to_supabase.urllib.request.urlopen")
+    @patch("scripts.migrate_json_to_supabase.post_to_supabase_table", return_value=True)
+    def test_sync_supabase_records_aborts_mass_delete_without_override(
+        self, _mock_post, mock_urlopen
+    ):
+        # 1 local record vs 200 remote records -> 199 obsolete (> max(50, 25% of 200 = 50))
+        local_records = [{"incident_id": "INC-20261001-0000"}]
+        remote_rows = [{"incident_id": f"INC-20261001-{i:04d}"} for i in range(200)]
+
+        methods_called = []
+
+        def fake_urlopen(req, timeout=None):
+            methods_called.append(req.get_method())
+            cm = MagicMock()
+            resp = MagicMock()
+            resp.status = 200
+            resp.read.return_value = json.dumps(remote_rows).encode("utf-8")
+            cm.__enter__.return_value = resp
+            return cm
+
+        mock_urlopen.side_effect = fake_urlopen
+
+        ok = sync_supabase_records(
+            "https://xyz.supabase.co",
+            "sb_secret_test",
+            "incidents",
+            local_records,
+            "incident_id",
+        )
+        self.assertFalse(ok)
+        self.assertEqual(methods_called, ["GET"])
+
+        # With explicit allow_bulk_delete=True, DELETE proceeds
+        methods_called.clear()
+        ok_override = sync_supabase_records(
+            "https://xyz.supabase.co",
+            "sb_secret_test",
+            "incidents",
+            local_records,
+            "incident_id",
+            allow_bulk_delete=True,
+        )
+        self.assertTrue(ok_override)
+        self.assertIn("DELETE", methods_called)
+
+    def test_quote_postgrest_in_value_escapes_special_delimiters(self):
+        from scripts.migrate_json_to_supabase import _quote_postgrest_in_value
+
+        self.assertEqual(_quote_postgrest_in_value("INC-20261001-001"), "INC-20261001-001")
+        quoted = _quote_postgrest_in_value('INC,bad)id"1')
+        self.assertTrue(quoted.startswith("%22") and quoted.endswith("%22"))
+        self.assertNotIn(",", quoted)
+        self.assertNotIn(")", quoted)
+
 
 if __name__ == "__main__":
     unittest.main()
