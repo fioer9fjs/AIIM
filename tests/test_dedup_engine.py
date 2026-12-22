@@ -2146,6 +2146,49 @@ class TestStage4PairwiseDecider(unittest.TestCase):
         self.assertAlmostEqual(conf, 0.85, places=4)
         self.assertEqual(reason, "Distinct incidents.")
 
+    def test_verify_candidate_pair_llm_uses_gateway_decision2_to_decision1_chain(self):
+        inc1 = {"title": "AI Outage Alpha", "summary": "Production API failure at Vendor X.", "date": "2026-12-21"}
+        inc2 = {"title": "Vendor X AI Outage Follow-Up", "summary": "Vendor X confirms root cause.", "date": "2026-12-22"}
+        seen_models = []
+
+        def fake_post(*args, **kwargs):
+            m = kwargs["json"]["model"]
+            seen_models.append(m)
+            resp = MagicMock()
+            if m == "gemini-decision-2":
+                resp.status_code = 404
+                resp.is_redirect = False
+                resp.text = "NOT_FOUND"
+            else:
+                resp.status_code = 200
+                resp.is_redirect = False
+                resp.json.return_value = {
+                    "answers": {
+                        "is_same_incident": {"type": "noul", "noul": 0.91, "confidence": 0.91},
+                        "evolution_type": {"type": "choice", "choice": "new_milestone", "confidence": 0.89},
+                        "milestone_phase": {"type": "choice", "choice": "technical_disclosure", "confidence": 0.88},
+                    },
+                    "usage": {"total_input_tokens": 180},
+                }
+            return resp
+
+        llm_gateway.reset_llm_model_health()
+        try:
+            with patch.object(llm_gateway, "is_decision_api_enabled", return_value=True), \
+                 patch("scripts.llm_gateway.requests.post", side_effect=fake_post), \
+                 patch("scripts.llm_gateway.time.sleep"):
+                is_same, conf, _reason, milestone = verify_candidate_pair_llm(
+                    inc1, inc2, api_key="test-key"
+                )
+        finally:
+            llm_gateway.reset_llm_model_health()
+
+        self.assertEqual(seen_models, ["gemini-decision-2", "gemini-decision-1"])
+        self.assertTrue(is_same)
+        self.assertAlmostEqual(conf, 0.91, places=2)
+        self.assertEqual(milestone["evolution_type"], "new_milestone")
+        self.assertEqual(milestone["milestone_phase"], "technical_disclosure")
+
 
 class TestPreStage3RedundantCopyGate(unittest.TestCase):
     def test_catalog_redundant_copy_skipped_and_applied_preserving_id(self):

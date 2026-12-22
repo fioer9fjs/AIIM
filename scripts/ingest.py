@@ -320,7 +320,7 @@ Return ONLY a valid JSON object matching this exact schema:
 }
 """
 
-# STAGE 2 & STAGE 3A: GEMINI DECISIONS API (gemini-decision-1) THRESHOLDS & RUBRICS
+# STAGE 2 & STAGE 3A: GEMINI DECISIONS API (gemini-decision-2 -> gemini-decision-1) THRESHOLDS & RUBRICS
 STAGE2_DECIDER_INCIDENT_THRESHOLD = 0.65
 STAGE2_DECIDER_EXCLUSION_THRESHOLD = 0.75
 STAGE3A_NATSEC_THRESHOLD = 0.55
@@ -1169,12 +1169,13 @@ def stage2_decision_gatekeeper(
     deadline_monotonic: Optional[float] = None,
 ) -> Dict[str, Any]:
     """
-    STAGE 2 DECIDER GATEKEEPER (gemini-decision-1):
+    STAGE 2 DECIDER GATEKEEPER (gemini-decision-2 primary, gemini-decision-1 fallback):
     Evaluates 4 calibrated noul questions in a single Decisions API call.
     Pass rule: p(is_ai_incident_or_official_warning) >= 0.65 AND none of the 3 exclusions >= 0.75.
     Returns is_error=True on gateway/API failure so callers can transparently fall back to Flash-Lite
     without polluting seen_urls_cache.json.
     """
+    default_decider_model = str(getattr(llm_gateway, "DEFAULT_DECISION_MODEL", "gemini-decision-2"))
     if not api_key:
         return {
             "is_ai_incident": False,
@@ -1212,7 +1213,7 @@ def stage2_decision_gatekeeper(
             allow_all_open_wait=True,
         )
     except Exception as exc:
-        err_msg = _format_concise_llm_error(exc, model_name="gemini-decision-1", api_key=api_key)
+        err_msg = _format_concise_llm_error(exc, model_name=default_decider_model, api_key=api_key)
         return {
             "is_ai_incident": False,
             "confidence": 0.0,
@@ -1246,7 +1247,7 @@ def stage2_decision_gatekeeper(
             "is_ai_incident": False,
             "confidence": round(top_prob, 4),
             "rejection_reason": f"decider:{top_label}({top_prob:.2f})",
-            "decider_model": used_model or "gemini-decision-1",
+            "decider_model": used_model or default_decider_model,
         }
 
     if p_inc < STAGE2_DECIDER_INCIDENT_THRESHOLD:
@@ -1255,14 +1256,14 @@ def stage2_decision_gatekeeper(
             "is_ai_incident": False,
             "confidence": round(reject_conf, 4),
             "rejection_reason": f"decider:low_incident_prob({p_inc:.2f})",
-            "decider_model": used_model or "gemini-decision-1",
+            "decider_model": used_model or default_decider_model,
         }
 
     return {
         "is_ai_incident": True,
         "confidence": round(p_inc, 4),
         "rejection_reason": "",
-        "decider_model": used_model or "gemini-decision-1",
+        "decider_model": used_model or default_decider_model,
     }
 
 
@@ -1576,11 +1577,12 @@ def stage3a_classify_taxonomy_decider(
     deadline_monotonic: Optional[float] = None,
 ) -> Optional[Dict[str, Any]]:
     """
-    STAGE 3A CLOSED TAXONOMY & COMPLIANCE DECIDER (gemini-decision-1):
+    STAGE 3A CLOSED TAXONOMY & COMPLIANCE DECIDER (gemini-decision-2 primary, gemini-decision-1 fallback):
     Classifies all 15 closed taxonomy/compliance fields from src/types/incident.ts in a
     single Decisions API call and extracts calibrated probabilities for all 6 confidence_scores.
     Returns None on gateway error or disabled flag so Stage 3 seamlessly falls back to TAXONOMY_PROMPT.
     """
+    _THREAD_LOCAL_RATE_LIMIT.last_stage3a_model = ""
     if not api_key or not _is_decision_api_ready():
         return None
 
@@ -1596,7 +1598,7 @@ def stage3a_classify_taxonomy_decider(
     )
 
     try:
-        answers, _used_model, _last_error = call_fn(
+        answers, used_model, _last_error = call_fn(
             input_text,
             STAGE3A_DECIDER_QUESTIONS,
             api_key,
@@ -1612,6 +1614,10 @@ def stage3a_classify_taxonomy_decider(
 
     if not any(k in answers for k in STAGE3A_DECIDER_QUESTIONS):
         return None
+
+    _THREAD_LOCAL_RATE_LIMIT.last_stage3a_model = (
+        used_model or str(getattr(llm_gateway, "DEFAULT_DECISION_MODEL", "gemini-decision-2"))
+    )
 
     verification_status, conf_verification = _parse_choice_answer(
         answers, "verification_status", STAGE3A_ALLOWED_ENUMS["verification_status"], default="alleged"
@@ -1757,7 +1763,11 @@ ARTICLE FULL TEXT:
             merged = dict(data)
             merged.update(stage3a_data)
             data = merged
-            model_label = f"gemini-decision-1+{used_model}" if used_model else "gemini-decision-1"
+            stage3a_model = (
+                getattr(_THREAD_LOCAL_RATE_LIMIT, "last_stage3a_model", "")
+                or str(getattr(llm_gateway, "DEFAULT_DECISION_MODEL", "gemini-decision-2"))
+            )
+            model_label = f"{stage3a_model}+{used_model}" if used_model else stage3a_model
         else:
             model_label = used_model
         _THREAD_LOCAL_RATE_LIMIT.last_stage3_error = ""
@@ -3342,6 +3352,7 @@ def process_candidates_concurrently(
         decider_rejected: List[Dict[str, Any]] = []
         decider_error_fallback: List[Dict[str, Any]] = []
         decider_passed_count = 0
+        decider_models_used: List[str] = []
 
         for idx, cand in enumerate(candidates):
             if deadline_monotonic is not None and time.monotonic() >= deadline_monotonic:
@@ -3357,6 +3368,9 @@ def process_candidates_concurrently(
                 api_key,
                 deadline_monotonic=deadline_monotonic,
             )
+            used_dec_model = str(res.get("decider_model") or "").strip()
+            if used_dec_model and used_dec_model not in decider_models_used:
+                decider_models_used.append(used_dec_model)
             if res.get("is_error"):
                 cand_fb = dict(cand)
                 cand_fb["_resolved_title"] = real_title
@@ -3374,9 +3388,11 @@ def process_candidates_concurrently(
                 reason = str(res.get("rejection_reason") or "decider:rejected")
                 print(f"  [STAGE 2 REJECTED] '{real_title[:45]}...' Reason: {reason}")
 
+        default_dec_label = str(getattr(llm_gateway, "DEFAULT_DECISION_MODEL", "gemini-decision-2"))
+        decider_label = "+".join(decider_models_used) if decider_models_used else default_dec_label
         print(
             f"  [STAGE 2 DECIDER] Evaluated {len(candidates) - s2_deferred}/{len(candidates)} "
-            f"(gemini-decision-1): Passed={decider_passed_count}, Rejected={len(decider_rejected)}, "
+            f"({decider_label}): Passed={decider_passed_count}, Rejected={len(decider_rejected)}, "
             f"Fallback={len(decider_error_fallback)}"
         )
         counts["stage2_rejected"] += len(decider_rejected)

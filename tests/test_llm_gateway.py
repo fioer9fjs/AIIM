@@ -388,7 +388,11 @@ class TestDecisionGatewayAndEmbeddings(unittest.TestCase):
             llm_gateway.DECISION_API_URL,
             "https://generativelanguage.googleapis.com/v1beta/decisions",
         )
-        self.assertEqual(llm_gateway.DEFAULT_DECISION_MODEL, "gemini-decision-1")
+        self.assertEqual(llm_gateway.DEFAULT_DECISION_MODEL, "gemini-decision-2")
+        self.assertEqual(
+            llm_gateway.PREFERRED_DECISION_MODELS,
+            ("gemini-decision-2", "gemini-decision-1"),
+        )
         self.assertEqual(llm_gateway.DEFAULT_DECISION_TPM_LIMIT, 42_000)
         self.assertEqual(llm_gateway.DEFAULT_EMBEDDING_MODEL, "gemini-embedding-001")
         self.assertEqual(llm_gateway.DEFAULT_EMBEDDING_DIM, 256)
@@ -543,7 +547,7 @@ class TestDecisionGatewayAndEmbeddings(unittest.TestCase):
             )
 
         self.assertEqual(answers, payload["answers"])
-        self.assertEqual(used_model, "gemini-decision-1")
+        self.assertEqual(used_model, "gemini-decision-2")
         self.assertEqual(err, "")
 
         mock_post.assert_called_once()
@@ -556,7 +560,7 @@ class TestDecisionGatewayAndEmbeddings(unittest.TestCase):
                 "Content-Type": "application/json",
             },
         )
-        self.assertEqual(kwargs["json"]["model"], "gemini-decision-1")
+        self.assertEqual(kwargs["json"]["model"], "gemini-decision-2")
         self.assertEqual(kwargs["json"]["questions"], questions)
         self.assertTrue(kwargs["verify"])
         self.assertFalse(kwargs["allow_redirects"])
@@ -565,12 +569,12 @@ class TestDecisionGatewayAndEmbeddings(unittest.TestCase):
 
         # Reconciled TPM entry matches usage.total_input_tokens = 250
         with llm_gateway.LLM_RATE_LIMIT_LOCK:
-            window = list(llm_gateway.LLM_TPM_WINDOWS["gemini-decision-1"])
+            window = list(llm_gateway.LLM_TPM_WINDOWS["gemini-decision-2"])
         self.assertEqual(len(window), 1)
         self.assertEqual(window[0][1], 250)
 
         telemetry = llm_gateway.format_llm_model_telemetry()
-        self.assertIn("gemini-decision-1(ok=1,429=0,5xx=0,skip=0)", telemetry)
+        self.assertIn("gemini-decision-2(ok=1,429=0,5xx=0,skip=0)", telemetry)
 
     def test_call_decision_model_rejects_redirect_and_scrubs_api_key(self):
         secret_key = "AIzaSyVerySecretLeakTest999999"
@@ -639,14 +643,14 @@ class TestDecisionGatewayAndEmbeddings(unittest.TestCase):
             )
 
         self.assertEqual(answers, {"q": {"type": "noul", "noul": 0.9, "confidence": 0.9}})
-        self.assertEqual(used_model, "gemini-decision-1")
+        self.assertEqual(used_model, "gemini-decision-2")
         self.assertEqual(err, "")
         self.assertEqual(calls[0], 2)
         self.assertEqual(len(sleeps), 1)
         self.assertGreaterEqual(sleeps[0], 1.0)
         self.assertLessEqual(sleeps[0], 1.5)
 
-        # Sustained 504 caps at 2 attempts (1 retry) and records 5xx failure
+        # Sustained 504 on single pinned model caps at 2 attempts (1 retry) and records 5xx failure
         llm_gateway.reset_llm_model_health()
         sleeps.clear()
         resp_504 = Mock()
@@ -658,6 +662,7 @@ class TestDecisionGatewayAndEmbeddings(unittest.TestCase):
                 "Incident text",
                 questions,
                 "fake-key",
+                model="gemini-decision-2",
                 allow_all_open_wait=False,
             )
 
@@ -675,7 +680,7 @@ class TestDecisionGatewayAndEmbeddings(unittest.TestCase):
             call_count[0] += 1
             # Another thread trips breaker while attempt 0 is in flight
             llm_gateway.record_model_failure(
-                "gemini-decision-1",
+                "gemini-decision-2",
                 "429 RESOURCE_EXHAUSTED",
                 exhausted_retries=True,
             )
@@ -690,6 +695,7 @@ class TestDecisionGatewayAndEmbeddings(unittest.TestCase):
                 "Incident text",
                 questions,
                 "fake-key",
+                model="gemini-decision-2",
                 allow_all_open_wait=False,
             )
 
@@ -699,7 +705,7 @@ class TestDecisionGatewayAndEmbeddings(unittest.TestCase):
         # Aborts after attempt 0 because breaker opened mid-retry
         self.assertEqual(call_count[0], 1)
 
-        # Recovery wait with advancing monotonic clock
+        # Recovery wait with advancing monotonic clock (both decision models open -> waits and recovers)
         llm_gateway.reset_llm_model_health()
         now = [100.0]
 
@@ -720,6 +726,11 @@ class TestDecisionGatewayAndEmbeddings(unittest.TestCase):
              patch("scripts.llm_gateway.time.sleep", side_effect=fake_sleep), \
              patch("scripts.llm_gateway.requests.post", return_value=ok_resp):
             llm_gateway.record_model_failure(
+                "gemini-decision-2",
+                "429 RESOURCE_EXHAUSTED",
+                exhausted_retries=True,
+            )
+            llm_gateway.record_model_failure(
                 "gemini-decision-1",
                 "429 RESOURCE_EXHAUSTED",
                 exhausted_retries=True,
@@ -733,7 +744,7 @@ class TestDecisionGatewayAndEmbeddings(unittest.TestCase):
             )
 
         self.assertEqual(ans2, {"q": {"type": "noul", "noul": 0.85, "confidence": 0.85}})
-        self.assertEqual(m2, "gemini-decision-1")
+        self.assertEqual(m2, "gemini-decision-2")
         self.assertEqual(err2, "")
         self.assertGreaterEqual(now[0], 160.5)
 
@@ -756,21 +767,22 @@ class TestDecisionGatewayAndEmbeddings(unittest.TestCase):
             "usage": {"total_input_tokens": 300},
         }
 
-        # Limit = 350 TPM; first call reconciles to 300 tokens -> second call (est 100) must wait ~60s
+        # Limit = 350 TPM; first call reconciles to 300 tokens -> second call on pinned model (est 100) must wait ~60s
         with patch.dict(os.environ, {"DECISION_TPM_LIMIT": "350"}, clear=False), \
              patch("scripts.llm_gateway.time.monotonic", side_effect=fake_monotonic), \
              patch("scripts.llm_gateway.time.sleep", side_effect=fake_sleep), \
              patch("scripts.llm_gateway.requests.post", return_value=ok_resp) as mock_post:
-            ans1, _, err1 = llm_gateway.call_decision_model(
-                "Incident one", questions, "fake-key", deadline_monotonic=300.0
+            ans1, m1, err1 = llm_gateway.call_decision_model(
+                "Incident one", questions, "fake-key", model="gemini-decision-2", deadline_monotonic=300.0
             )
             self.assertIsNotNone(ans1)
+            self.assertEqual(m1, "gemini-decision-2")
             self.assertEqual(err1, "")
             self.assertEqual(len(sleeps), 0)
 
-            # Tight deadline (only 10s left) must abort cleanly WITHOUT sleeping
+            # Tight deadline (only 10s left) on pinned model must abort cleanly WITHOUT sleeping
             ans_abort, _, err_abort = llm_gateway.call_decision_model(
-                "Incident two", questions, "fake-key", deadline_monotonic=now[0] + 10.0
+                "Incident two", questions, "fake-key", model="gemini-decision-2", deadline_monotonic=now[0] + 10.0
             )
             self.assertIsNone(ans_abort)
             self.assertIn("deadline", err_abort.lower())
@@ -779,7 +791,7 @@ class TestDecisionGatewayAndEmbeddings(unittest.TestCase):
 
             # Generous deadline waits until 60s window clears and succeeds
             ans2, _, err2 = llm_gateway.call_decision_model(
-                "Incident three", questions, "fake-key", deadline_monotonic=now[0] + 120.0
+                "Incident three", questions, "fake-key", model="gemini-decision-2", deadline_monotonic=now[0] + 120.0
             )
             self.assertIsNotNone(ans2)
             self.assertEqual(err2, "")
@@ -1005,7 +1017,7 @@ class TestDecisionGatewayAndEmbeddings(unittest.TestCase):
         self.assertEqual(model, "")
         self.assertIn("answers", err.lower())
 
-        # Permanent 404 trips permanent breaker and does NOT trigger all-open wait
+        # Permanent 404 across decision-2 and decision-1 trips both permanent breakers and does NOT wait
         llm_gateway.reset_llm_model_health()
         not_found_resp = Mock()
         not_found_resp.status_code = 404
@@ -1018,8 +1030,11 @@ class TestDecisionGatewayAndEmbeddings(unittest.TestCase):
         self.assertIsNone(ans404)
         self.assertEqual(model404, "")
         self.assertIn("404", err404)
-        self.assertEqual(mock_post.call_count, 1)
+        self.assertEqual(mock_post.call_count, 2)
+        sent_models = [c.kwargs["json"]["model"] for c in mock_post.call_args_list]
+        self.assertEqual(sent_models, ["gemini-decision-2", "gemini-decision-1"])
         mock_sleep.assert_not_called()
+        self.assertTrue(llm_gateway.is_model_circuit_open("gemini-decision-2", count_skip=False)[0])
         self.assertTrue(llm_gateway.is_model_circuit_open("gemini-decision-1", count_skip=False)[0])
 
     def test_concurrent_tpm_pacer_enforces_window_limit_without_races(self):
@@ -1115,6 +1130,169 @@ class TestDecisionGatewayAndEmbeddings(unittest.TestCase):
         self.assertEqual(len(sleeps), 1)
         self.assertGreaterEqual(sleeps[0], 1.0)
         self.assertLessEqual(sleeps[0], 1.5)
+
+    def test_get_decision_models_default_env_override_and_explicit_pin(self):
+        with patch.dict(os.environ, {}, clear=False):
+            os.environ.pop("DECISION_MODEL", None)
+            self.assertEqual(
+                llm_gateway.get_decision_models(),
+                ["gemini-decision-2", "gemini-decision-1"],
+            )
+        with patch.dict(os.environ, {"DECISION_MODEL": "gemini-decision-1"}, clear=False):
+            self.assertEqual(
+                llm_gateway.get_decision_models(),
+                ["gemini-decision-1", "gemini-decision-2"],
+            )
+        with patch.dict(os.environ, {"DECISION_MODEL": "gemini-decision-3-preview"}, clear=False):
+            self.assertEqual(
+                llm_gateway.get_decision_models(),
+                ["gemini-decision-3-preview", "gemini-decision-2", "gemini-decision-1"],
+            )
+        self.assertEqual(
+            llm_gateway.get_decision_models(model="gemini-decision-1"),
+            ["gemini-decision-1"],
+        )
+        self.assertEqual(
+            llm_gateway.get_decision_models(
+                model="gemini-decision-2",
+                fallback_models=("gemini-decision-1", "gemini-decision-2"),
+            ),
+            ["gemini-decision-2", "gemini-decision-1"],
+        )
+
+    def test_call_decision_model_falls_back_from_decision2_to_decision1_on_404_429_503_and_tpm(self):
+        questions = {"q": {"type": "noul", "instructions": "Check incident"}}
+        ok_payload = {
+            "answers": {"q": {"type": "noul", "noul": 0.91, "confidence": 0.91}},
+            "usage": {"total_input_tokens": 120},
+        }
+
+        # 1) 404 on gemini-decision-2 -> immediate failover to gemini-decision-1, then next call skips decision-2
+        seen_models = []
+
+        def fake_post_404_then_ok(*args, **kwargs):
+            m = kwargs["json"]["model"]
+            seen_models.append(m)
+            resp = Mock()
+            if m == "gemini-decision-2":
+                resp.status_code = 404
+                resp.text = "NOT_FOUND: gemini-decision-2 unavailable"
+            else:
+                resp.status_code = 200
+                resp.json.return_value = ok_payload
+            return resp
+
+        with patch("scripts.llm_gateway.requests.post", side_effect=fake_post_404_then_ok), \
+             patch("scripts.llm_gateway.time.sleep") as mock_sleep:
+            ans1, used1, err1 = llm_gateway.call_decision_model("Incident A", questions, "fake-key")
+            ans2, used2, err2 = llm_gateway.call_decision_model("Incident B", questions, "fake-key")
+
+        self.assertEqual(ans1, ok_payload["answers"])
+        self.assertEqual(used1, "gemini-decision-1")
+        self.assertEqual(err1, "")
+        self.assertEqual(ans2, ok_payload["answers"])
+        self.assertEqual(used2, "gemini-decision-1")
+        self.assertEqual(err2, "")
+        # Call 1 tried decision-2 then decision-1; Call 2 skipped open decision-2 and hit decision-1 directly
+        self.assertEqual(seen_models, ["gemini-decision-2", "gemini-decision-1", "gemini-decision-1"])
+        mock_sleep.assert_not_called()
+
+        # 2) 429 exhaustion on gemini-decision-2 -> fails over immediately to gemini-decision-1 without 65s all-open wait
+        llm_gateway.reset_llm_model_health()
+        seen_429 = []
+
+        def fake_post_429_then_ok(*args, **kwargs):
+            m = kwargs["json"]["model"]
+            seen_429.append(m)
+            resp = Mock()
+            if m == "gemini-decision-2":
+                resp.status_code = 429
+                resp.text = "RESOURCE_EXHAUSTED"
+            else:
+                resp.status_code = 200
+                resp.json.return_value = ok_payload
+            return resp
+
+        sleeps_429 = []
+        with patch("scripts.llm_gateway.requests.post", side_effect=fake_post_429_then_ok), \
+             patch("scripts.llm_gateway.time.sleep", side_effect=sleeps_429.append):
+            ans3, used3, err3 = llm_gateway.call_decision_model(
+                "Incident C", questions, "fake-key", allow_all_open_wait=True
+            )
+
+        self.assertEqual(ans3, ok_payload["answers"])
+        self.assertEqual(used3, "gemini-decision-1")
+        self.assertEqual(err3, "")
+        self.assertEqual(seen_429, ["gemini-decision-2", "gemini-decision-2", "gemini-decision-2", "gemini-decision-1"])
+        # Only per-attempt 429 jitter sleeps (2 sleeps < 10s), never 60s all-open wait
+        self.assertTrue(all(s < 10.0 for s in sleeps_429))
+
+        # 3) TPM saturation on gemini-decision-2 with tight deadline -> fails over to fresh gemini-decision-1 TPM window
+        llm_gateway.reset_llm_model_health()
+        now = [200.0]
+        seen_tpm = []
+
+        def fake_post_tpm(*args, **kwargs):
+            m = kwargs["json"]["model"]
+            seen_tpm.append(m)
+            resp = Mock()
+            resp.status_code = 200
+            resp.json.return_value = {
+                "answers": ok_payload["answers"],
+                "usage": {"total_input_tokens": 300},
+            }
+            return resp
+
+        with patch.dict(os.environ, {"DECISION_TPM_LIMIT": "350"}, clear=False), \
+             patch("scripts.llm_gateway.time.monotonic", side_effect=lambda: now[0]), \
+             patch("scripts.llm_gateway.time.sleep") as mock_tpm_sleep, \
+             patch("scripts.llm_gateway.requests.post", side_effect=fake_post_tpm):
+            a_first, m_first, e_first = llm_gateway.call_decision_model(
+                "Incident 1", questions, "fake-key", deadline_monotonic=now[0] + 10.0
+            )
+            a_second, m_second, e_second = llm_gateway.call_decision_model(
+                "Incident 2", questions, "fake-key", deadline_monotonic=now[0] + 10.0
+            )
+
+        self.assertIsNotNone(a_first)
+        self.assertEqual(m_first, "gemini-decision-2")
+        self.assertEqual(e_first, "")
+        self.assertIsNotNone(a_second)
+        self.assertEqual(m_second, "gemini-decision-1")
+        self.assertEqual(e_second, "")
+        self.assertEqual(seen_tpm, ["gemini-decision-2", "gemini-decision-1"])
+        mock_tpm_sleep.assert_not_called()
+
+        # 4) Sustained HTTP 503 on gemini-decision-2 -> 1 jitter retry then failover to gemini-decision-1
+        llm_gateway.reset_llm_model_health()
+        seen_503 = []
+        sleeps_503 = []
+
+        def fake_post_503_then_ok(*args, **kwargs):
+            m = kwargs["json"]["model"]
+            seen_503.append(m)
+            resp = Mock()
+            if m == "gemini-decision-2":
+                resp.status_code = 503
+                resp.text = "Service Unavailable"
+            else:
+                resp.status_code = 200
+                resp.json.return_value = ok_payload
+            return resp
+
+        with patch("scripts.llm_gateway.requests.post", side_effect=fake_post_503_then_ok), \
+             patch("scripts.llm_gateway.time.sleep", side_effect=sleeps_503.append):
+            ans_503, used_503, err_503 = llm_gateway.call_decision_model(
+                "Incident D", questions, "fake-key", allow_all_open_wait=True
+            )
+
+        self.assertEqual(ans_503, ok_payload["answers"])
+        self.assertEqual(used_503, "gemini-decision-1")
+        self.assertEqual(err_503, "")
+        self.assertEqual(seen_503, ["gemini-decision-2", "gemini-decision-2", "gemini-decision-1"])
+        self.assertEqual(len(sleeps_503), 1)
+        self.assertGreaterEqual(sleeps_503[0], 1.0)
+        self.assertLessEqual(sleeps_503[0], 1.5)
 
 
 if __name__ == "__main__":

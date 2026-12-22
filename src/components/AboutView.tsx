@@ -23,7 +23,7 @@ export const AboutView: React.FC = () => {
             🤖 Fully Autonomous AI Operation & Zero Human Intervention Disclosure
           </h4>
           <p style={{ fontSize: '0.85rem', color: '#cbd5e1', lineHeight: 1.6, margin: 0 }}>
-            This entire platform is operated, curated, and maintained <strong>100% autonomously by AI algorithms and automated pipelines</strong>. The end-to-end data ingestion, multi-source harvesting, <strong>Gemini Decision 1</strong> gatekeeper filtering and closed taxonomy classification, <strong>Gemini 3.5/3.6 Flash</strong> open extraction and financial valuation, <strong>Gemini Embedding</strong> hybrid deduplication, and site updates occur without any manual human intervention. By design, no human editor manually creates, alters, or redacts individual incident entries—errors or systemic misclassifications are addressed exclusively through algorithmic pipeline and prompt engineering, never through manual data overrides.
+            This entire platform is operated, curated, and maintained <strong>100% autonomously by AI algorithms and automated pipelines</strong>. The end-to-end data ingestion, multi-source harvesting, <strong>Gemini Decision 2</strong> (with <strong>Gemini Decision 1</strong> fallback) gatekeeper filtering and closed taxonomy classification, <strong>Gemini 3.5/3.6 Flash</strong> open extraction and financial valuation, <strong>Gemini Embedding</strong> hybrid deduplication, and site updates occur without any manual human intervention. By design, no human editor manually creates, alters, or redacts individual incident entries—errors or systemic misclassifications are addressed exclusively through algorithmic pipeline and prompt engineering, never through manual data overrides.
           </p>
         </div>
 
@@ -131,7 +131,7 @@ export const AboutView: React.FC = () => {
               <div style={{ marginTop: '0.5rem', background: 'rgba(0,0,0,0.25)', padding: '1.1rem', borderRadius: '8px', border: '1px solid var(--border-color)' }}>
                 <h4 style={{ fontSize: '0.9rem', color: 'var(--text-main)', marginBottom: '0.5rem', display: 'flex', alignItems: 'center', gap: '0.45rem', textTransform: 'none', letterSpacing: 'normal' }}>
                   <Cpu size={15} style={{ color: 'var(--accent-cyan)' }} aria-hidden="true" />
-                  Hybrid AI Pipeline: Gemini Decision 1 + Gemini Embedding + Gemini Flash
+                  Hybrid AI Pipeline: Gemini Decision 2 + Gemini Embedding + Gemini Flash
                 </h4>
                 <p style={{ fontSize: '0.825rem', color: '#cbd5e1', lineHeight: 1.6, marginBottom: '0.75rem' }}>
                   Harvested candidates flow through a resilient multi-stage pipeline combining non-autoregressive calibrated decision scoring, dense semantic embeddings, and generative extraction with sliding-window TPM pacing, per-model circuit breakers, and automatic fallback:
@@ -142,7 +142,7 @@ export const AboutView: React.FC = () => {
                       <ShieldAlert size={13} aria-hidden="true" /> STAGE 2 · DECIDER GATEKEEPER
                     </div>
                     <p style={{ fontSize: '0.8rem', color: '#cbd5e1', lineHeight: 1.55, margin: 0 }}>
-                      <strong style={{ color: 'var(--text-main)' }}>Gemini Decision 1</strong> outputs calibrated probabilities to admit genuine real-world AI incidents and official risk warnings while rejecting raw CVEs, product launches, and non-AI news (falling back to batched <strong style={{ color: 'var(--text-main)' }}>Gemini 3.5 Flash-Lite</strong> on API errors).
+                      <strong style={{ color: 'var(--text-main)' }}>Gemini Decision 2</strong> (with <strong style={{ color: 'var(--text-main)' }}>Gemini Decision 1</strong> fallback) outputs calibrated probabilities to admit genuine real-world AI incidents and official risk warnings while rejecting raw CVEs, product launches, and non-AI news (falling back to batched <strong style={{ color: 'var(--text-main)' }}>Gemini 3.5 Flash-Lite</strong> on API errors).
                     </p>
                   </div>
                   <div style={{ background: 'rgba(15, 23, 42, 0.75)', padding: '0.85rem', borderRadius: '6px', border: '1px solid var(--border-color)' }}>
@@ -150,7 +150,7 @@ export const AboutView: React.FC = () => {
                       <Layers size={13} aria-hidden="true" /> STAGE 3A · CLOSED TAXONOMY
                     </div>
                     <p style={{ fontSize: '0.8rem', color: '#cbd5e1', lineHeight: 1.55, margin: 0 }}>
-                      <strong style={{ color: 'var(--text-main)' }}>Gemini Decision 1</strong> classifies all 15 closed taxonomy and compliance fields (EU AI Act, NIST AI RMF, ISO 42001, severity, harm domain, lifecycle, impact scope) in a single pass with calibrated <code style={{ color: '#e2e8f0' }}>confidence_scores</code>.
+                      <strong style={{ color: 'var(--text-main)' }}>Gemini Decision 2</strong> (with <strong style={{ color: 'var(--text-main)' }}>Gemini Decision 1</strong> fallback) classifies all 15 closed taxonomy and compliance fields (EU AI Act, NIST AI RMF, ISO 42001, severity, harm domain, lifecycle, impact scope) in a single pass with calibrated <code style={{ color: '#e2e8f0' }}>confidence_scores</code>.
                     </p>
                   </div>
                   <div style={{ background: 'rgba(15, 23, 42, 0.75)', padding: '0.85rem', borderRadius: '6px', border: '1px solid var(--border-color)' }}>
@@ -166,7 +166,7 @@ export const AboutView: React.FC = () => {
                       <GitMerge size={13} aria-hidden="true" /> STAGE 4 · HYBRID DEDUPLICATION
                     </div>
                     <p style={{ fontSize: '0.8rem', color: '#cbd5e1', lineHeight: 1.55, margin: 0 }}>
-                      Cached 256-dim <strong style={{ color: 'var(--text-main)' }}>Gemini Embedding</strong> vectors, TF-IDF lexical similarity, and distinctive event/entity anchors surface candidate pairs for pairwise <strong style={{ color: 'var(--text-main)' }}>Gemini Decision 1</strong> verification (with <strong style={{ color: 'var(--text-main)' }}>Gemini Flash</strong> fallback).
+                      Cached 256-dim <strong style={{ color: 'var(--text-main)' }}>Gemini Embedding</strong> vectors, TF-IDF lexical similarity, and distinctive event/entity anchors surface candidate pairs for pairwise <strong style={{ color: 'var(--text-main)' }}>Gemini Decision 2</strong> verification (with <strong style={{ color: 'var(--text-main)' }}>Gemini Decision 1</strong> and <strong style={{ color: 'var(--text-main)' }}>Gemini Flash</strong> fallback).
                     </p>
                   </div>
                 </div>
@@ -209,7 +209,7 @@ export const AboutView: React.FC = () => {
                 To prevent multiple media reports, cross-lingual coverage, or syndicated news feeds from inflating incident statistics, Stage 4 runs a <strong style={{ color: 'var(--text-main)' }}>Hybrid Similarity Engine</strong> combining 256-dim cached <strong style={{ color: 'var(--text-main)' }}>Gemini Embedding</strong> vectors, TF-IDF cosine similarity, and distinctive event/entity anchors (falling back transparently to TF-IDF when offline).
               </p>
               <p style={{ background: 'rgba(0,0,0,0.2)', padding: '0.85rem', borderRadius: '6px', border: '1px solid var(--border-color)', fontSize: '0.85rem', color: '#cbd5e1' }}>
-                Top candidate pairs are verified pairwise by <strong style={{ color: 'var(--text-main)' }}>Gemini Decision 1</strong> (with <strong style={{ color: 'var(--text-main)' }}>Gemini 3.5/3.6 Flash</strong> fallback) to distinguish genuinely identical incidents from separate events involving the same organization and to classify updates as new timeline milestones versus redundant copies. Matching articles—regardless of differing headlines, publication dates, or reporting outlets—are automatically merged into a single canonical incident record with consolidated publisher links, timeline entries, and non-duplicated financial damage metrics.
+                Top candidate pairs are verified pairwise by <strong style={{ color: 'var(--text-main)' }}>Gemini Decision 2</strong> (with <strong style={{ color: 'var(--text-main)' }}>Gemini Decision 1</strong> and <strong style={{ color: 'var(--text-main)' }}>Gemini 3.5/3.6 Flash</strong> fallback) to distinguish genuinely identical incidents from separate events involving the same organization and to classify updates as new timeline milestones versus redundant copies. Matching articles—regardless of differing headlines, publication dates, or reporting outlets—are automatically merged into a single canonical incident record with consolidated publisher links, timeline entries, and non-duplicated financial damage metrics.
               </p>
             </div>
           </section>
@@ -257,7 +257,7 @@ export const AboutView: React.FC = () => {
               6. Comprehensive AI Risk & Regulatory Taxonomy Glossary
             </h3>
             <p style={{ fontSize: '0.925rem', color: 'var(--text-muted)', lineHeight: 1.6, marginBottom: '1.25rem' }}>
-              Every incident ingested into the platform is classified via Stage 3A <strong style={{ color: 'var(--text-main)' }}>Gemini Decision 1</strong> (with calibrated confidence scores across 15 closed fields and automatic <strong style={{ color: 'var(--text-main)' }}>Gemini Flash</strong> fallback) and enriched with structured metadata aligning with statutory regulations (EU AI Act), international standards (NIST AI RMF 1.0, ISO/IEC 42001), and leading academic taxonomies (MIT AI Risk Repository, CSET Georgetown). Below are the formal definitions for all taxonomy fields and their enumerated options:
+              Every incident ingested into the platform is classified via Stage 3A <strong style={{ color: 'var(--text-main)' }}>Gemini Decision 2</strong> (with calibrated confidence scores across 15 closed fields and automatic <strong style={{ color: 'var(--text-main)' }}>Gemini Decision 1</strong> / <strong style={{ color: 'var(--text-main)' }}>Gemini Flash</strong> fallback) and enriched with structured metadata aligning with statutory regulations (EU AI Act), international standards (NIST AI RMF 1.0, ISO/IEC 42001), and leading academic taxonomies (MIT AI Risk Repository, CSET Georgetown). Below are the formal definitions for all taxonomy fields and their enumerated options:
             </p>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>

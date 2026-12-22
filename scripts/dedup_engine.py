@@ -1321,8 +1321,8 @@ def verify_candidate_pair_llm(
 ) -> Tuple[bool, float, str, Dict[str, Any]]:
     """
     Targeted LLM verification for high-probability candidate pairs.
-    Primary path: Gemini Decisions API (`gemini-decision-1`) evaluating `is_same_incident`,
-    `evolution_type`, and `milestone_phase` in 1 call.
+    Primary path: Gemini Decisions API (`gemini-decision-2` primary, `gemini-decision-1` fallback)
+    evaluating `is_same_incident`, `evolution_type`, and `milestone_phase` in 1 call.
     Fallback path: Generative Flash-Lite/Flash JSON verification via `PREFERRED_MODELS_DEDUP`.
     Returns (is_same_incident: bool, confidence: float, reasoning: str, milestone_info: Dict[str, Any]).
     """
@@ -1355,13 +1355,11 @@ def verify_candidate_pair_llm(
             f"Alleged Incident Event Date: {alleged_date_2}\n"
             f"Affected Parties: {inc2.get('affected_parties', [])}"
         )
-        dec_model = str(getattr(llm_gateway, "DEFAULT_DECISION_MODEL", "gemini-decision-1"))
         try:
             answers, _dec_used_model, _dec_err = call_decision_fn(
                 decision_input,
                 DEDUP_DECIDER_QUESTIONS,
                 api_key or "",
-                model=dec_model,
                 timeout_sec=10.0,
                 deadline_monotonic=deadline_monotonic,
                 allow_all_open_wait=True,
@@ -1873,7 +1871,7 @@ def consolidate_dataset_hybrid(
     4-Step Hybrid Catalog Consolidation Pipeline:
     Step 1: Exact Fingerprinting & URL/Title Match (0 LLM Calls)
     Step 2: Mean-Centered Semantic Embeddings + TF-IDF Hybrid Pairwise Scoring via `_score_candidate_against_pool`
-    Step 3: Global Score-Ranked Top-K Targeted LLM Verification (`gemini-decision-1` + fallback)
+    Step 3: Global Score-Ranked Top-K Targeted LLM Verification (`gemini-decision-2` -> `gemini-decision-1` + fallback)
     Step 4: Deterministic Union-Find Transitive Clustering, Single Synthesis Merge & Cache Pruning
     """
     if not incidents:
@@ -2329,7 +2327,7 @@ def prefilter_redundant_copies_before_stage3(
     """
     Pre-Stage-3 Deduplication Gate (Alternative 1):
     Runs after Stage 2 and before Stage 3A/3B using cached mean-centered semantic embeddings +
-    TF-IDF + `gemini-decision-1`. Only confident `redundant_copy` matches (against the existing
+    TF-IDF + `gemini-decision-2` (with `gemini-decision-1` fallback). Only confident `redundant_copy` matches (against the existing
     canonical catalog OR an earlier accepted item in the current batch) bypass Stage 3 via light
     URL merging; `new_milestone` matches and novel incidents continue to Stage 3.
     """

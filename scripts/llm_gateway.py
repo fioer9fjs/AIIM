@@ -3,9 +3,9 @@ Unified LLM Gateway for Global AI Incident Monitor (AIIM).
 Provides thread-safe GenAI client reuse, isolated per-model cooldowns,
 double-trip-safe per-model circuit breakers, bounded all-models-open RPM wait,
 adaptive RPM pacing, 60s sliding-window TPM pacing, Google Gemini Decisions API
-(`gemini-decision-1`) REST client + typed answer parsers, `gemini-embedding-001`
-batch embeddings, and per-model health telemetry across Stage 2, Stage 3,
-and Stage 4 deduplication.
+(`gemini-decision-2` primary with `gemini-decision-1` fallback) REST client + typed
+answer parsers, `gemini-embedding-001` batch embeddings, and per-model health telemetry
+across Stage 2, Stage 3, and Stage 4 deduplication.
 """
 
 from collections import deque
@@ -36,7 +36,11 @@ except ImportError:
 
 
 DECISION_API_URL = "https://generativelanguage.googleapis.com/v1beta/decisions"
-DEFAULT_DECISION_MODEL = "gemini-decision-1"
+DEFAULT_DECISION_MODEL = "gemini-decision-2"
+PREFERRED_DECISION_MODELS = (
+    "gemini-decision-2",
+    "gemini-decision-1",
+)
 DEFAULT_DECISION_TPM_LIMIT = 42_000
 DEFAULT_EMBEDDING_MODEL = "gemini-embedding-001"
 DEFAULT_EMBEDDING_DIM = 256
@@ -240,6 +244,10 @@ def record_model_failure(model_name: str, err_str: str, exhausted_retries: bool 
                     max(2.5, round(ADAPTIVE_MIN_INTERVAL_SEC * 1.5, 3)),
                 )
                 CONSECUTIVE_SUCCESS_COUNT = 0
+        elif is_permanent_model_error(err_str):
+            stats["err_other"] += 1
+            breaker["open_until"] = now + 3600.0
+            breaker["reason"] = "permanent_error"
         elif is_transient_server_error(err_str):
             stats["err_5xx"] += 1
             if breaker.get("reason") == "503_504_overload" and 0.0 < existing_open_until <= now:
@@ -253,10 +261,6 @@ def record_model_failure(model_name: str, err_str: str, exhausted_retries: bool 
                 trips = breaker["trips"]
                 breaker["open_until"] = now + min(240.0, 60.0 * (2 ** min(trips - 1, 2)))
                 breaker["reason"] = "503_504_overload"
-        elif is_permanent_model_error(err_str):
-            stats["err_other"] += 1
-            breaker["open_until"] = now + 3600.0
-            breaker["reason"] = "permanent_error"
         else:
             stats["err_other"] += 1
 
@@ -777,23 +781,67 @@ def _extract_http_error_snippet(resp: Any) -> str:
     return ""
 
 
+def get_decision_models(
+    model: Optional[str] = None,
+    fallback_models: Optional[Sequence[str]] = None,
+) -> List[str]:
+    """
+    Resolves the ordered, deduplicated Gemini Decisions API model chain.
+    - When `model` is explicitly passed (non-empty), pins to `[model]` plus any
+      explicit `fallback_models`.
+    - When `model` is omitted (`None` or blank), honors optional `DECISION_MODEL`
+      env override first, followed by `fallback_models` if given or
+      `PREFERRED_DECISION_MODELS` (`gemini-decision-2` -> `gemini-decision-1`).
+    """
+    ordered: List[str] = []
+
+    def _add(name: Any) -> None:
+        cleaned = str(name or "").strip()
+        if cleaned and cleaned not in ordered:
+            ordered.append(cleaned)
+
+    explicit_model = str(model or "").strip()
+    if explicit_model:
+        _add(explicit_model)
+        if fallback_models is not None:
+            for fb in fallback_models:
+                _add(fb)
+    else:
+        env_model = (os.environ.get("DECISION_MODEL") or "").strip()
+        if env_model:
+            _add(env_model)
+        if fallback_models is not None:
+            for fb in fallback_models:
+                _add(fb)
+        else:
+            for pref in PREFERRED_DECISION_MODELS:
+                _add(pref)
+
+    if not ordered:
+        _add(DEFAULT_DECISION_MODEL)
+    return ordered
+
+
 def call_decision_model(
     input_text: str,
     questions: Dict[str, Dict[str, Any]],
     api_key: str,
     *,
-    model: str = DEFAULT_DECISION_MODEL,
+    model: Optional[str] = None,
+    fallback_models: Optional[Sequence[str]] = None,
     timeout_sec: float = 10.0,
     deadline_monotonic: Optional[float] = None,
     allow_all_open_wait: bool = True,
 ) -> Tuple[Optional[Dict[str, Any]], str, str]:
     """
-    Calls the Google Gemini Decisions API (`gemini-decision-1`) REST endpoint with:
+    Calls the Google Gemini Decisions API REST endpoint (`gemini-decision-2` primary
+    with automatic `gemini-decision-1` fallback by default) with:
     - Feature-flag and input validation
     - Strict TLS (`verify=True`) and redirect rejection (`allow_redirects=False`)
-    - Thread-safe 60s sliding-window TPM pacing with `usage.total_input_tokens` reconciliation
-    - Per-model circuit breaker integration, bounded cooldown recovery wait,
-      1 short jitter retry on transient 503/504, and API-key-scrubbed error reporting
+    - Thread-safe 60s sliding-window per-model TPM pacing with `usage.total_input_tokens` reconciliation
+    - Per-model circuit breaker integration, immediate failover to fallback decision models,
+      bounded all-open cooldown recovery wait, 1 short jitter retry on transient 503/504,
+      and API-key-scrubbed error reporting
 
     Returns `(answers_dict_or_None, used_model_or_empty, last_error_str)`.
     """
@@ -808,13 +856,14 @@ def call_decision_model(
     if requests is None:
         return None, "", "requests library unavailable"
 
-    model_name = (model or DEFAULT_DECISION_MODEL).strip() or DEFAULT_DECISION_MODEL
+    candidate_models = get_decision_models(model=model, fallback_models=fallback_models)
+    primary_model = candidate_models[0]
     try:
         questions_json = json.dumps(questions)
     except (TypeError, ValueError) as ser_err:
         return None, "", format_concise_llm_error(
             f"Unserializable questions payload: {ser_err}",
-            model_name=model_name,
+            model_name=primary_model,
             api_key=api_key,
         )
     estimated_tokens = max(100, (len(input_text) + len(questions_json)) // 3)
@@ -822,11 +871,6 @@ def call_decision_model(
     headers = {
         "x-goog-api-key": api_key,
         "Content-Type": "application/json",
-    }
-    request_body = {
-        "model": model_name,
-        "input": input_text,
-        "questions": questions,
     }
 
     try:
@@ -836,11 +880,18 @@ def call_decision_model(
 
     last_error = ""
     for pass_idx in range(2):
-        is_open, remaining = is_model_circuit_open(model_name, count_skip=True)
-        if is_open:
-            if not last_error:
-                last_error = f"{model_name}: circuit open ({remaining:.0f}s remaining)"
-        else:
+        for model_name in candidate_models:
+            request_body = {
+                "model": model_name,
+                "input": input_text,
+                "questions": questions,
+            }
+            is_open, remaining = is_model_circuit_open(model_name, count_skip=True)
+            if is_open:
+                if not last_error:
+                    last_error = f"{model_name}: circuit open ({remaining:.0f}s remaining)"
+                continue
+
             for attempt in range(3):
                 if attempt > 0:
                     still_open, rem_retry = is_model_circuit_open(model_name, count_skip=False)
@@ -871,7 +922,9 @@ def call_decision_model(
                         model_name=model_name,
                         api_key=api_key,
                     )
-                    return None, "", last_error
+                    if deadline_monotonic is not None and (deadline_monotonic - time.monotonic()) <= 0.25:
+                        return None, "", last_error
+                    break
 
                 req_timeout = max(0.5, float(timeout_sec))
                 if deadline_monotonic is not None:
@@ -1004,24 +1057,25 @@ def call_decision_model(
         if (
             pass_idx == 0
             and allow_all_open_wait
-            and is_model_circuit_open(model_name, count_skip=False)[0]
+            and all(is_model_circuit_open(m, count_skip=False)[0] for m in candidate_models)
         ):
             wait_sec = get_soonest_recoverable_wait(
-                [model_name],
+                candidate_models,
                 max_wait_sec=65.0,
                 deadline_monotonic=deadline_monotonic,
             )
             if wait_sec is not None and wait_sec > 0.0:
+                models_label = ", ".join(candidate_models)
                 print(
-                    f"  [LLM GATEWAY WAIT] {model_name} in temporary cooldown; "
+                    f"  [LLM GATEWAY WAIT] {models_label} in temporary cooldown; "
                     f"waiting {wait_sec:.1f}s for RPM window reset..."
                 )
                 time.sleep(wait_sec)
-                if not is_model_circuit_open(model_name, count_skip=False)[0]:
+                if any(not is_model_circuit_open(m, count_skip=False)[0] for m in candidate_models):
                     continue
         break
 
-    return None, "", last_error or f"{model_name}: decision request failed"
+    return None, "", last_error or f"{primary_model}: decision request failed"
 
 
 def _normalize_embedding_vector(raw_values: Any) -> Optional[List[float]]:

@@ -997,6 +997,86 @@ class TestStage23DeciderConcurrency(unittest.TestCase):
         self.assertIn("[STAGE 2/3 DEADLINE]", output)
         self.assertIn("Deferred (Deadline): 4", output)
 
+    def test_process_candidates_concurrently_decider_logs_decision2_and_decision1_fallback_models(self):
+        candidates = [
+            {
+                "title": "Primary Decision2 Incident",
+                "link": "https://example.com/decider-d2",
+                "scraped_title": "Primary Decision2 Incident",
+                "scraped_text": "Operational AI model failure in production served by Decision 2.",
+            },
+            {
+                "title": "Fallback Decision1 Incident",
+                "link": "https://example.com/decider-d1",
+                "scraped_title": "Fallback Decision1 Incident",
+                "scraped_text": "Operational AI outage served after failover to Decision 1.",
+            },
+        ]
+
+        def fake_call_decision(input_text, questions, api_key, **kwargs):
+            used_model = "gemini-decision-2" if "Decision2" in input_text else "gemini-decision-1"
+            if "is_ai_incident_or_official_warning" in questions:
+                return (
+                    {
+                        "is_ai_incident_or_official_warning": {"type": "noul", "noul": 0.92, "confidence": 0.92},
+                        "is_raw_cve_or_theoretical_only": {"type": "noul", "noul": 0.04, "confidence": 0.96},
+                        "is_product_launch_or_market_news": {"type": "noul", "noul": 0.03, "confidence": 0.97},
+                        "is_non_ai_incident": {"type": "noul", "noul": 0.02, "confidence": 0.98},
+                    },
+                    used_model,
+                    "",
+                )
+            return (
+                {
+                    "verification_status": {"type": "choice", "choice": "confirmed", "confidence": 0.94},
+                    "lifecycle_phase": {"type": "choice", "choice": "operation_and_monitoring", "confidence": 0.91},
+                    "system_classification": {"type": "choice", "choice": "autonomous_agent", "confidence": 0.88},
+                    "intent": {"type": "choice", "choice": "unintentional_failure", "confidence": 0.90},
+                    "primary_purpose": {"type": "choice", "choice": "financial_fintech", "confidence": 0.85},
+                    "root_cause_category": {"type": "choice", "choice": "model", "confidence": 0.82},
+                    "harm_domain": {"type": "choice", "choice": "systemic_integrity", "confidence": 0.89},
+                    "harm_type": {"type": "choice", "choice": "economic_labor", "confidence": 0.80},
+                    "impact_scope": {"type": "choice", "choice": "discrete_incident", "confidence": 0.93},
+                    "eu_ai_act_tier": {"type": "choice", "choice": "high_risk", "confidence": 0.87},
+                    "nist_ai_rmf_function": {"type": "choice", "choice": "MANAGE", "confidence": 0.90},
+                    "iso_42001_category": {"type": "choice", "choice": "Operational_Security", "confidence": 0.92},
+                    "temporality": {"type": "choice", "choice": "actual", "confidence": 0.96},
+                    "severity": {"type": "choice", "choice": "high", "confidence": 0.89},
+                    "natsec_impact": {"type": "noul", "noul": 0.15, "confidence": 0.85},
+                },
+                used_model,
+                "",
+            )
+
+        def fake_generate_json(prompt, models, api_key, **kwargs):
+            return (
+                {
+                    "title": "Extracted Incident Title",
+                    "summary": "Concise operational incident summary.",
+                    "alleged_incident_date": None,
+                    "root_cause_subtype": "runtime_loop",
+                    "failure_mode": "Agent failed during live execution.",
+                    "financial_damage_usd": 0,
+                    "geographic_scope": ["Global"],
+                    "affected_parties": ["Enterprise Customers"],
+                },
+                "gemini-3.6-flash",
+                "",
+            )
+
+        buf = io.StringIO()
+        with patch.dict(os.environ, {"USE_DECISION_API": "true"}), \
+             patch.object(ingest_mod.llm_gateway, "is_decision_api_enabled", return_value=True), \
+             patch.object(ingest_mod.llm_gateway, "call_decision_model", side_effect=fake_call_decision), \
+             patch("scripts.ingest.llm_gateway.generate_json_with_fallback", side_effect=fake_generate_json), \
+             patch("scripts.ingest._pace_llm_request"):
+            with redirect_stdout(buf):
+                results = process_candidates_concurrently(candidates, api_key="test-key", max_workers=2)
+
+        output = buf.getvalue()
+        self.assertEqual(len(results), 2)
+        self.assertIn("[STAGE 2 DECIDER] Evaluated 2/2 (gemini-decision-2+gemini-decision-1): Passed=2, Rejected=0, Fallback=0", output)
+
 
 if __name__ == "__main__":
     unittest.main()
