@@ -1,7 +1,7 @@
 {
   "_meta": {
     "description": "Adaptive dynamic keyword pool learned from validated AI incidents. Automatically maintained with daily decay and TTL.",
-    "last_updated": "2026-12-28",
+    "last_updated": "2026-12-29",
     "decay_rate_daily": 0.05,
     "min_weight_threshold": 0.2,
     "max_ttl_days": 21,
@@ -13,30 +13,46 @@
         "term": "Anthropic",
         "type": "subject",
         "weight": 1.0,
-        "hit_count": 66,
+        "hit_count": 68,
         "first_seen": "2026-12-04",
-        "last_hit": "2026-12-28"
-      },
-      {
-        "term": "Unauthorized Access",
-        "type": "incident",
-        "weight": 0.95,
-        "hit_count": 3,
-        "first_seen": "2026-12-27",
-        "last_hit": "2026-12-27"
+        "last_hit": "2026-12-29"
       },
       {
         "term": "HelloFresh",
         "type": "subject",
-        "weight": 0.95,
+        "weight": 1.0,
+        "hit_count": 3,
+        "first_seen": "2026-12-27",
+        "last_hit": "2026-12-29"
+      },
+      {
+        "term": "developers",
+        "type": "subject",
+        "weight": 1.0,
         "hit_count": 2,
+        "first_seen": "2026-12-28",
+        "last_hit": "2026-12-29"
+      },
+      {
+        "term": "tracking",
+        "type": "incident",
+        "weight": 1.0,
+        "hit_count": 2,
+        "first_seen": "2026-12-29",
+        "last_hit": "2026-12-29"
+      },
+      {
+        "term": "Unauthorized Access",
+        "type": "incident",
+        "weight": 0.857,
+        "hit_count": 3,
         "first_seen": "2026-12-27",
         "last_hit": "2026-12-27"
       },
       {
         "term": "Kingdee",
         "type": "subject",
-        "weight": 0.95,
+        "weight": 0.857,
         "hit_count": 2,
         "first_seen": "2026-12-27",
         "last_hit": "2026-12-27"
@@ -44,7 +60,7 @@
       {
         "term": "Yonyou",
         "type": "subject",
-        "weight": 0.95,
+        "weight": 0.857,
         "hit_count": 2,
         "first_seen": "2026-12-27",
         "last_hit": "2026-12-27"
@@ -52,26 +68,10 @@
       {
         "term": "Malicious use",
         "type": "incident",
-        "weight": 0.95,
+        "weight": 0.857,
         "hit_count": 2,
         "first_seen": "2026-12-27",
         "last_hit": "2026-12-27"
-      },
-      {
-        "term": "PaperCut",
-        "type": "subject",
-        "weight": 0.857,
-        "hit_count": 3,
-        "first_seen": "2026-12-25",
-        "last_hit": "2026-12-26"
-      },
-      {
-        "term": "developers",
-        "type": "subject",
-        "weight": 0.85,
-        "hit_count": 1,
-        "first_seen": "2026-12-28",
-        "last_hit": "2026-12-28"
       }
     ],
     "autonomous_agents_cyber": [
@@ -79,138 +79,138 @@
         "term": "OpenAI",
         "type": "subject",
         "weight": 1.0,
-        "hit_count": 21,
+        "hit_count": 22,
         "first_seen": "2026-12-21",
-        "last_hit": "2026-12-28"
-      },
-      {
-        "term": "Anthropic",
-        "type": "subject",
-        "weight": 1.0,
-        "hit_count": 6,
-        "first_seen": "2026-12-23",
-        "last_hit": "2026-12-28"
+        "last_hit": "2026-12-29"
       },
       {
         "term": "Hugging Face",
         "type": "subject",
         "weight": 1.0,
-        "hit_count": 3,
+        "hit_count": 4,
         "first_seen": "2026-12-26",
+        "last_hit": "2026-12-29"
+      },
+      {
+        "term": "Anthropic",
+        "type": "subject",
+        "weight": 0.95,
+        "hit_count": 6,
+        "first_seen": "2026-12-23",
         "last_hit": "2026-12-28"
       },
       {
         "term": "Kinatico Limited",
         "type": "subject",
-        "weight": 1.0,
+        "weight": 0.95,
         "hit_count": 2,
         "first_seen": "2026-12-28",
         "last_hit": "2026-12-28"
       },
       {
-        "term": "Modal Labs",
+        "term": "Binance",
         "type": "subject",
         "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-12-28",
-        "last_hit": "2026-12-28"
+        "first_seen": "2026-12-29",
+        "last_hit": "2026-12-29"
       },
       {
-        "term": "JFrog",
+        "term": "Australian Government Medicare",
         "type": "subject",
         "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-12-28",
-        "last_hit": "2026-12-28"
+        "first_seen": "2026-12-29",
+        "last_hit": "2026-12-29"
       },
       {
-        "term": "escaped",
-        "type": "incident",
+        "term": "Instructure Canvas",
+        "type": "subject",
         "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-12-28",
-        "last_hit": "2026-12-28"
+        "first_seen": "2026-12-29",
+        "last_hit": "2026-12-29"
       },
       {
-        "term": "restricted testing sandbox",
-        "type": "incident",
+        "term": "TraderTraitor",
+        "type": "subject",
         "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-12-28",
-        "last_hit": "2026-12-28"
+        "first_seen": "2026-12-29",
+        "last_hit": "2026-12-29"
       }
     ],
     "biometrics_police_surveillance": [
       {
-        "term": "Paul A",
+        "term": "Meeting participants",
         "type": "subject",
         "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-12-28",
-        "last_hit": "2026-12-28"
+        "first_seen": "2026-12-29",
+        "last_hit": "2026-12-29"
       },
       {
-        "term": "Landespolizeidirektion Wien",
+        "term": "Fathom non-subscriber",
         "type": "subject",
         "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-12-28",
-        "last_hit": "2026-12-28"
+        "first_seen": "2026-12-29",
+        "last_hit": "2026-12-29"
       },
       {
-        "term": "B Grundrechte-Schutzvereinigung",
-        "type": "subject",
-        "weight": 0.85,
-        "hit_count": 1,
-        "first_seen": "2026-12-28",
-        "last_hit": "2026-12-28"
-      },
-      {
-        "term": "Cognitec Systems GmbH",
-        "type": "subject",
-        "weight": 0.85,
-        "hit_count": 1,
-        "first_seen": "2026-12-28",
-        "last_hit": "2026-12-28"
-      },
-      {
-        "term": "Law enforcement authorities",
+        "term": "meeting assistant automatically",
         "type": "incident",
         "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-12-28",
-        "last_hit": "2026-12-28"
+        "first_seen": "2026-12-29",
+        "last_hit": "2026-12-29"
       },
       {
-        "term": "utilized automated facial",
+        "term": "recorded participants",
         "type": "incident",
         "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-12-28",
-        "last_hit": "2026-12-28"
+        "first_seen": "2026-12-29",
+        "last_hit": "2026-12-29"
       },
       {
-        "term": "recognition software",
+        "term": "collected voiceprints",
         "type": "incident",
         "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-12-28",
-        "last_hit": "2026-12-28"
+        "first_seen": "2026-12-29",
+        "last_hit": "2026-12-29"
       },
       {
-        "term": "scan and match",
+        "term": "utilized meeting",
         "type": "incident",
         "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-12-28",
-        "last_hit": "2026-12-28"
+        "first_seen": "2026-12-29",
+        "last_hit": "2026-12-29"
+      },
+      {
+        "term": "training without",
+        "type": "incident",
+        "weight": 0.85,
+        "hit_count": 1,
+        "first_seen": "2026-12-29",
+        "last_hit": "2026-12-29"
+      },
+      {
+        "term": "securing explicit consent",
+        "type": "incident",
+        "weight": 0.85,
+        "hit_count": 1,
+        "first_seen": "2026-12-29",
+        "last_hit": "2026-12-29"
       }
     ],
     "autonomous_mobility_robotics": [
       {
         "term": "California Highway Patrol",
         "type": "subject",
-        "weight": 0.34,
+        "weight": 0.237,
         "hit_count": 2,
         "first_seen": "2026-12-22",
         "last_hit": "2026-12-22"
@@ -218,7 +218,7 @@
       {
         "term": "Tesla Inc",
         "type": "subject",
-        "weight": 0.34,
+        "weight": 0.237,
         "hit_count": 2,
         "first_seen": "2026-12-22",
         "last_hit": "2026-12-22"
@@ -226,7 +226,7 @@
       {
         "term": "Karson Wheeler",
         "type": "subject",
-        "weight": 0.289,
+        "weight": 0.202,
         "hit_count": 1,
         "first_seen": "2026-12-22",
         "last_hit": "2026-12-22"
@@ -234,7 +234,7 @@
       {
         "term": "Tesla driver allegedly",
         "type": "incident",
-        "weight": 0.289,
+        "weight": 0.202,
         "hit_count": 1,
         "first_seen": "2026-12-22",
         "last_hit": "2026-12-22"
@@ -242,7 +242,7 @@
       {
         "term": "operating under",
         "type": "incident",
-        "weight": 0.289,
+        "weight": 0.202,
         "hit_count": 1,
         "first_seen": "2026-12-22",
         "last_hit": "2026-12-22"
@@ -250,7 +250,7 @@
       {
         "term": "potentially utilizing",
         "type": "incident",
-        "weight": 0.289,
+        "weight": 0.202,
         "hit_count": 1,
         "first_seen": "2026-12-22",
         "last_hit": "2026-12-22"
@@ -258,91 +258,83 @@
       {
         "term": "autopilot features",
         "type": "incident",
-        "weight": 0.289,
+        "weight": 0.202,
         "hit_count": 1,
         "first_seen": "2026-12-22",
         "last_hit": "2026-12-22"
-      },
-      {
-        "term": "Query-based Multi-Object Tracking",
-        "type": "subject",
-        "weight": 0.226,
-        "hit_count": 2,
-        "first_seen": "2026-12-21",
-        "last_hit": "2026-12-21"
       }
     ],
     "multimodal_media_deepfakes": [
       {
+        "term": "voice cloning",
+        "type": "incident",
+        "weight": 1.0,
+        "hit_count": 2,
+        "first_seen": "2026-12-29",
+        "last_hit": "2026-12-29"
+      },
+      {
         "term": "Cryptocurrency",
         "type": "subject",
-        "weight": 0.95,
+        "weight": 0.857,
         "hit_count": 2,
         "first_seen": "2026-12-26",
         "last_hit": "2026-12-27"
       },
       {
-        "term": "Chukyo TV Broadcasting",
+        "term": "Calgary Police Service",
         "type": "subject",
         "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-12-28",
-        "last_hit": "2026-12-28"
+        "first_seen": "2026-12-29",
+        "last_hit": "2026-12-29"
       },
       {
-        "term": "Kohei Horikoshi",
+        "term": "Calgary resident",
         "type": "subject",
         "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-12-28",
-        "last_hit": "2026-12-28"
+        "first_seen": "2026-12-29",
+        "last_hit": "2026-12-29"
       },
       {
-        "term": "Shueisha",
-        "type": "subject",
-        "weight": 0.85,
-        "hit_count": 1,
-        "first_seen": "2026-12-28",
-        "last_hit": "2026-12-28"
-      },
-      {
-        "term": "Fans and Readers",
-        "type": "subject",
-        "weight": 0.85,
-        "hit_count": 1,
-        "first_seen": "2026-12-28",
-        "last_hit": "2026-12-28"
-      },
-      {
-        "term": "Staff members input",
+        "term": "Scammers",
         "type": "incident",
         "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-12-28",
-        "last_hit": "2026-12-28"
+        "first_seen": "2026-12-29",
+        "last_hit": "2026-12-29"
       },
       {
-        "term": "copyrighted illustrations",
+        "term": "phone number spoofing",
         "type": "incident",
         "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-12-28",
-        "last_hit": "2026-12-28"
+        "first_seen": "2026-12-29",
+        "last_hit": "2026-12-29"
       },
       {
-        "term": "external generative",
+        "term": "impersonate the police",
         "type": "incident",
         "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-12-28",
-        "last_hit": "2026-12-28"
+        "first_seen": "2026-12-29",
+        "last_hit": "2026-12-29"
+      },
+      {
+        "term": "resident into believing",
+        "type": "incident",
+        "weight": 0.85,
+        "hit_count": 1,
+        "first_seen": "2026-12-29",
+        "last_hit": "2026-12-29"
       }
     ],
     "social_chatbots_harm_governance": [
       {
         "term": "Sun investigative media",
         "type": "subject",
-        "weight": 0.85,
+        "weight": 0.807,
         "hit_count": 1,
         "first_seen": "2026-12-28",
         "last_hit": "2026-12-28"
@@ -350,7 +342,7 @@
       {
         "term": "Amazon UK",
         "type": "subject",
-        "weight": 0.85,
+        "weight": 0.807,
         "hit_count": 1,
         "first_seen": "2026-12-28",
         "last_hit": "2026-12-28"
@@ -358,7 +350,7 @@
       {
         "term": "eBay",
         "type": "subject",
-        "weight": 0.85,
+        "weight": 0.807,
         "hit_count": 1,
         "first_seen": "2026-12-28",
         "last_hit": "2026-12-28"
@@ -366,7 +358,7 @@
       {
         "term": "safety filters failed",
         "type": "incident",
-        "weight": 0.85,
+        "weight": 0.807,
         "hit_count": 1,
         "first_seen": "2026-12-28",
         "last_hit": "2026-12-28"
@@ -374,7 +366,7 @@
       {
         "term": "flag severe child",
         "type": "incident",
-        "weight": 0.85,
+        "weight": 0.807,
         "hit_count": 1,
         "first_seen": "2026-12-28",
         "last_hit": "2026-12-28"
@@ -382,7 +374,7 @@
       {
         "term": "exploitation and safety",
         "type": "incident",
-        "weight": 0.85,
+        "weight": 0.807,
         "hit_count": 1,
         "first_seen": "2026-12-28",
         "last_hit": "2026-12-28"
@@ -390,7 +382,7 @@
       {
         "term": "risks while providing",
         "type": "incident",
-        "weight": 0.85,
+        "weight": 0.807,
         "hit_count": 1,
         "first_seen": "2026-12-28",
         "last_hit": "2026-12-28"
@@ -398,7 +390,7 @@
       {
         "term": "inappropriate responses",
         "type": "incident",
-        "weight": 0.85,
+        "weight": 0.807,
         "hit_count": 1,
         "first_seen": "2026-12-28",
         "last_hit": "2026-12-28"
