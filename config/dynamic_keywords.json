@@ -1,7 +1,7 @@
 {
   "_meta": {
     "description": "Adaptive dynamic keyword pool learned from validated AI incidents. Automatically maintained with daily decay and TTL.",
-    "last_updated": "2026-12-30",
+    "last_updated": "2026-12-31",
     "decay_rate_daily": 0.05,
     "min_weight_threshold": 0.2,
     "max_ttl_days": 21,
@@ -12,7 +12,7 @@
       {
         "term": "Anthropic",
         "type": "subject",
-        "weight": 1.0,
+        "weight": 0.95,
         "hit_count": 71,
         "first_seen": "2026-12-04",
         "last_hit": "2026-12-30"
@@ -20,7 +20,7 @@
       {
         "term": "Norce",
         "type": "subject",
-        "weight": 1.0,
+        "weight": 0.95,
         "hit_count": 2,
         "first_seen": "2026-12-30",
         "last_hit": "2026-12-30"
@@ -28,7 +28,7 @@
       {
         "term": "HelloFresh",
         "type": "subject",
-        "weight": 0.95,
+        "weight": 0.857,
         "hit_count": 3,
         "first_seen": "2026-12-27",
         "last_hit": "2026-12-29"
@@ -36,7 +36,7 @@
       {
         "term": "developers",
         "type": "subject",
-        "weight": 0.95,
+        "weight": 0.857,
         "hit_count": 2,
         "first_seen": "2026-12-28",
         "last_hit": "2026-12-29"
@@ -44,166 +44,166 @@
       {
         "term": "tracking",
         "type": "incident",
-        "weight": 0.95,
+        "weight": 0.857,
         "hit_count": 2,
         "first_seen": "2026-12-29",
         "last_hit": "2026-12-29"
       },
       {
-        "term": "Claude app",
-        "type": "subject",
-        "weight": 0.85,
-        "hit_count": 1,
-        "first_seen": "2026-12-30",
-        "last_hit": "2026-12-30"
-      },
-      {
-        "term": "Software developers",
-        "type": "subject",
-        "weight": 0.85,
-        "hit_count": 1,
-        "first_seen": "2026-12-30",
-        "last_hit": "2026-12-30"
-      },
-      {
-        "term": "Implementing hidden device-checking",
+        "term": "Inadequate input sanitization",
         "type": "incident",
         "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-12-30",
-        "last_hit": "2026-12-30"
+        "first_seen": "2026-12-31",
+        "last_hit": "2026-12-31"
+      },
+      {
+        "term": "prompt protection",
+        "type": "incident",
+        "weight": 0.85,
+        "hit_count": 1,
+        "first_seen": "2026-12-31",
+        "last_hit": "2026-12-31"
+      },
+      {
+        "term": "allowed external",
+        "type": "incident",
+        "weight": 0.85,
+        "hit_count": 1,
+        "first_seen": "2026-12-31",
+        "last_hit": "2026-12-31"
       }
     ],
     "autonomous_agents_cyber": [
       {
         "term": "OpenAI",
         "type": "subject",
-        "weight": 0.95,
-        "hit_count": 22,
+        "weight": 1.0,
+        "hit_count": 24,
         "first_seen": "2026-12-21",
-        "last_hit": "2026-12-29"
-      },
-      {
-        "term": "Hugging Face",
-        "type": "subject",
-        "weight": 0.95,
-        "hit_count": 4,
-        "first_seen": "2026-12-26",
-        "last_hit": "2026-12-29"
+        "last_hit": "2026-12-31"
       },
       {
         "term": "Anthropic",
         "type": "subject",
-        "weight": 0.857,
-        "hit_count": 6,
+        "weight": 1.0,
+        "hit_count": 7,
         "first_seen": "2026-12-23",
-        "last_hit": "2026-12-28"
+        "last_hit": "2026-12-31"
       },
       {
-        "term": "Kinatico Limited",
+        "term": "Hugging Face",
         "type": "subject",
-        "weight": 0.857,
+        "weight": 1.0,
+        "hit_count": 6,
+        "first_seen": "2026-12-26",
+        "last_hit": "2026-12-31"
+      },
+      {
+        "term": "autonomous",
+        "type": "incident",
+        "weight": 1.0,
         "hit_count": 2,
-        "first_seen": "2026-12-28",
-        "last_hit": "2026-12-28"
+        "first_seen": "2026-12-31",
+        "last_hit": "2026-12-31"
       },
       {
-        "term": "leveraged agentic",
-        "type": "incident",
-        "weight": 0.85,
-        "hit_count": 1,
-        "first_seen": "2026-12-30",
-        "last_hit": "2026-12-30"
+        "term": "Waymo",
+        "type": "subject",
+        "weight": 1.0,
+        "hit_count": 2,
+        "first_seen": "2026-12-31",
+        "last_hit": "2026-12-31"
       },
       {
-        "term": "offensive frameworks",
+        "term": "operational transparency",
         "type": "incident",
-        "weight": 0.85,
-        "hit_count": 1,
-        "first_seen": "2026-12-30",
-        "last_hit": "2026-12-30"
+        "weight": 1.0,
+        "hit_count": 2,
+        "first_seen": "2026-12-31",
+        "last_hit": "2026-12-31"
       },
       {
-        "term": "rapidly scan",
-        "type": "incident",
+        "term": "Norce",
+        "type": "subject",
         "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-12-30",
-        "last_hit": "2026-12-30"
+        "first_seen": "2026-12-31",
+        "last_hit": "2026-12-31"
       },
       {
-        "term": "select attack",
-        "type": "incident",
+        "term": "Babyshop",
+        "type": "subject",
         "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-12-30",
-        "last_hit": "2026-12-30"
+        "first_seen": "2026-12-31",
+        "last_hit": "2026-12-31"
       }
     ],
     "biometrics_police_surveillance": [
       {
-        "term": "Facewatch Limited",
+        "term": "Angela Lipps",
         "type": "subject",
         "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-12-30",
-        "last_hit": "2026-12-30"
+        "first_seen": "2026-12-31",
+        "last_hit": "2026-12-31"
       },
       {
-        "term": "Byron Long",
+        "term": "City of Fargo",
         "type": "subject",
         "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-12-30",
-        "last_hit": "2026-12-30"
+        "first_seen": "2026-12-31",
+        "last_hit": "2026-12-31"
       },
       {
-        "term": "Big Brother Watch",
+        "term": "Fargo Police Department",
         "type": "subject",
         "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-12-30",
-        "last_hit": "2026-12-30"
+        "first_seen": "2026-12-31",
+        "last_hit": "2026-12-31"
       },
       {
-        "term": "erroneous manual entry",
+        "term": "Law enforcement relied",
         "type": "incident",
         "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-12-30",
-        "last_hit": "2026-12-30"
+        "first_seen": "2026-12-31",
+        "last_hit": "2026-12-31"
       },
       {
-        "term": "facial recognition watchlist",
+        "term": "erroneous facial recognition",
         "type": "incident",
         "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-12-30",
-        "last_hit": "2026-12-30"
+        "first_seen": "2026-12-31",
+        "last_hit": "2026-12-31"
       },
       {
-        "term": "false positive match",
+        "term": "match without sufficient",
         "type": "incident",
         "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-12-30",
-        "last_hit": "2026-12-30"
+        "first_seen": "2026-12-31",
+        "last_hit": "2026-12-31"
       },
       {
-        "term": "causing store personnel",
+        "term": "corroborating evidence",
         "type": "incident",
         "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-12-30",
-        "last_hit": "2026-12-30"
+        "first_seen": "2026-12-31",
+        "last_hit": "2026-12-31"
       },
       {
-        "term": "falsely accuse",
+        "term": "wrongful arrest",
         "type": "incident",
         "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-12-30",
-        "last_hit": "2026-12-30"
+        "first_seen": "2026-12-31",
+        "last_hit": "2026-12-31"
       }
     ],
     "autonomous_mobility_robotics": [],
@@ -211,132 +211,132 @@
       {
         "term": "voice cloning",
         "type": "incident",
-        "weight": 0.95,
+        "weight": 0.857,
         "hit_count": 2,
         "first_seen": "2026-12-29",
         "last_hit": "2026-12-29"
       },
       {
-        "term": "Calgary Police Service",
+        "term": "Banks",
         "type": "subject",
-        "weight": 0.807,
+        "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-12-29",
-        "last_hit": "2026-12-29"
+        "first_seen": "2026-12-31",
+        "last_hit": "2026-12-31"
       },
       {
-        "term": "Calgary resident",
-        "type": "subject",
-        "weight": 0.807,
-        "hit_count": 1,
-        "first_seen": "2026-12-29",
-        "last_hit": "2026-12-29"
-      },
-      {
-        "term": "Scammers",
+        "term": "Malicious actors utilized",
         "type": "incident",
-        "weight": 0.807,
+        "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-12-29",
-        "last_hit": "2026-12-29"
+        "first_seen": "2026-12-31",
+        "last_hit": "2026-12-31"
       },
       {
-        "term": "phone number spoofing",
+        "term": "deepfake",
         "type": "incident",
-        "weight": 0.807,
+        "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-12-29",
-        "last_hit": "2026-12-29"
+        "first_seen": "2026-12-31",
+        "last_hit": "2026-12-31"
       },
       {
-        "term": "impersonate the police",
+        "term": "conduct cyberattacks",
         "type": "incident",
-        "weight": 0.807,
+        "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-12-29",
-        "last_hit": "2026-12-29"
+        "first_seen": "2026-12-31",
+        "last_hit": "2026-12-31"
       },
       {
-        "term": "resident into believing",
+        "term": "fraudulent activities against",
         "type": "incident",
-        "weight": 0.807,
+        "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-12-29",
-        "last_hit": "2026-12-29"
+        "first_seen": "2026-12-31",
+        "last_hit": "2026-12-31"
       },
       {
-        "term": "Cryptocurrency",
-        "type": "subject",
-        "weight": 0.735,
-        "hit_count": 2,
-        "first_seen": "2026-12-26",
-        "last_hit": "2026-12-27"
+        "term": "banking institutions",
+        "type": "incident",
+        "weight": 0.85,
+        "hit_count": 1,
+        "first_seen": "2026-12-31",
+        "last_hit": "2026-12-31"
+      },
+      {
+        "term": "reported financial losses",
+        "type": "incident",
+        "weight": 0.85,
+        "hit_count": 1,
+        "first_seen": "2026-12-31",
+        "last_hit": "2026-12-31"
       }
     ],
     "social_chatbots_harm_governance": [
       {
-        "term": "Federal Trade Commission",
+        "term": "Students",
         "type": "subject",
         "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-12-30",
-        "last_hit": "2026-12-30"
+        "first_seen": "2026-12-31",
+        "last_hit": "2026-12-31"
       },
       {
-        "term": "Character Technologies",
+        "term": "Schools",
         "type": "subject",
         "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-12-30",
-        "last_hit": "2026-12-30"
+        "first_seen": "2026-12-31",
+        "last_hit": "2026-12-31"
       },
       {
-        "term": "Instagram",
-        "type": "subject",
-        "weight": 0.85,
-        "hit_count": 1,
-        "first_seen": "2026-12-30",
-        "last_hit": "2026-12-30"
-      },
-      {
-        "term": "OpenAI",
-        "type": "subject",
-        "weight": 0.85,
-        "hit_count": 1,
-        "first_seen": "2026-12-30",
-        "last_hit": "2026-12-30"
-      },
-      {
-        "term": "Snap",
-        "type": "subject",
-        "weight": 0.85,
-        "hit_count": 1,
-        "first_seen": "2026-12-30",
-        "last_hit": "2026-12-30"
-      },
-      {
-        "term": "xAI",
-        "type": "subject",
-        "weight": 0.85,
-        "hit_count": 1,
-        "first_seen": "2026-12-30",
-        "last_hit": "2026-12-30"
-      },
-      {
-        "term": "Children and teenagers",
-        "type": "subject",
-        "weight": 0.85,
-        "hit_count": 1,
-        "first_seen": "2026-12-30",
-        "last_hit": "2026-12-30"
-      },
-      {
-        "term": "Inadequate safeguards",
+        "term": "Deploying sensitive",
         "type": "incident",
         "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2026-12-30",
-        "last_hit": "2026-12-30"
+        "first_seen": "2026-12-31",
+        "last_hit": "2026-12-31"
+      },
+      {
+        "term": "children without adequate",
+        "type": "incident",
+        "weight": 0.85,
+        "hit_count": 1,
+        "first_seen": "2026-12-31",
+        "last_hit": "2026-12-31"
+      },
+      {
+        "term": "parental consent led",
+        "type": "incident",
+        "weight": 0.85,
+        "hit_count": 1,
+        "first_seen": "2026-12-31",
+        "last_hit": "2026-12-31"
+      },
+      {
+        "term": "regulatory enforcement action",
+        "type": "incident",
+        "weight": 0.85,
+        "hit_count": 1,
+        "first_seen": "2026-12-31",
+        "last_hit": "2026-12-31"
+      },
+      {
+        "term": "billion financial settlement",
+        "type": "incident",
+        "weight": 0.85,
+        "hit_count": 1,
+        "first_seen": "2026-12-31",
+        "last_hit": "2026-12-31"
+      },
+      {
+        "term": "parental consent",
+        "type": "incident",
+        "weight": 0.85,
+        "hit_count": 1,
+        "first_seen": "2026-12-31",
+        "last_hit": "2026-12-31"
       }
     ]
   }
