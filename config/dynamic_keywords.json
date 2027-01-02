@@ -1,7 +1,7 @@
 {
   "_meta": {
     "description": "Adaptive dynamic keyword pool learned from validated AI incidents. Automatically maintained with daily decay and TTL.",
-    "last_updated": "2027-01-01",
+    "last_updated": "2027-01-02",
     "decay_rate_daily": 0.05,
     "min_weight_threshold": 0.2,
     "max_ttl_days": 21,
@@ -10,9 +10,25 @@
   "lanes": {
     "frontier_llms_leaks": [
       {
+        "term": "Security Vulnerability",
+        "type": "incident",
+        "weight": 1.0,
+        "hit_count": 3,
+        "first_seen": "2027-01-02",
+        "last_hit": "2027-01-02"
+      },
+      {
+        "term": "Malicious use",
+        "type": "incident",
+        "weight": 1.0,
+        "hit_count": 2,
+        "first_seen": "2027-01-02",
+        "last_hit": "2027-01-02"
+      },
+      {
         "term": "Anthropic",
         "type": "subject",
-        "weight": 1.0,
+        "weight": 0.95,
         "hit_count": 73,
         "first_seen": "2026-12-04",
         "last_hit": "2027-01-01"
@@ -20,7 +36,7 @@
       {
         "term": "ChatGPT Work",
         "type": "subject",
-        "weight": 1.0,
+        "weight": 0.95,
         "hit_count": 2,
         "first_seen": "2027-01-01",
         "last_hit": "2027-01-01"
@@ -28,50 +44,34 @@
       {
         "term": "Vimms Lair",
         "type": "subject",
-        "weight": 1.0,
+        "weight": 0.95,
         "hit_count": 2,
         "first_seen": "2027-01-01",
         "last_hit": "2027-01-01"
       },
       {
-        "term": "Norce",
-        "type": "subject",
-        "weight": 0.857,
-        "hit_count": 2,
-        "first_seen": "2026-12-30",
-        "last_hit": "2026-12-30"
-      },
-      {
-        "term": "Sift",
+        "term": "OpenAI",
         "type": "subject",
         "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2027-01-01",
-        "last_hit": "2027-01-01"
+        "first_seen": "2027-01-02",
+        "last_hit": "2027-01-02"
       },
       {
-        "term": "Claude",
+        "term": "ChatGPT desktop app",
         "type": "subject",
         "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2027-01-01",
-        "last_hit": "2027-01-01"
+        "first_seen": "2027-01-02",
+        "last_hit": "2027-01-02"
       },
       {
-        "term": "improper integration resulted",
+        "term": "desktop application",
         "type": "incident",
         "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2027-01-01",
-        "last_hit": "2027-01-01"
-      },
-      {
-        "term": "sensitive user interaction",
-        "type": "incident",
-        "weight": 0.85,
-        "hit_count": 1,
-        "first_seen": "2027-01-01",
-        "last_hit": "2027-01-01"
+        "first_seen": "2027-01-02",
+        "last_hit": "2027-01-02"
       }
     ],
     "autonomous_agents_cyber": [
@@ -79,22 +79,30 @@
         "term": "OpenAI",
         "type": "subject",
         "weight": 1.0,
-        "hit_count": 25,
+        "hit_count": 26,
         "first_seen": "2026-12-21",
-        "last_hit": "2027-01-01"
+        "last_hit": "2027-01-02"
       },
       {
         "term": "Waymo",
         "type": "subject",
         "weight": 1.0,
-        "hit_count": 3,
+        "hit_count": 5,
         "first_seen": "2026-12-31",
-        "last_hit": "2027-01-01"
+        "last_hit": "2027-01-02"
+      },
+      {
+        "term": "Tesla Inc",
+        "type": "subject",
+        "weight": 1.0,
+        "hit_count": 2,
+        "first_seen": "2027-01-02",
+        "last_hit": "2027-01-02"
       },
       {
         "term": "Anthropic",
         "type": "subject",
-        "weight": 0.95,
+        "weight": 0.857,
         "hit_count": 7,
         "first_seen": "2026-12-23",
         "last_hit": "2026-12-31"
@@ -102,7 +110,7 @@
       {
         "term": "Hugging Face",
         "type": "subject",
-        "weight": 0.95,
+        "weight": 0.857,
         "hit_count": 6,
         "first_seen": "2026-12-26",
         "last_hit": "2026-12-31"
@@ -110,7 +118,7 @@
       {
         "term": "autonomous",
         "type": "incident",
-        "weight": 0.95,
+        "weight": 0.857,
         "hit_count": 2,
         "first_seen": "2026-12-31",
         "last_hit": "2026-12-31"
@@ -118,33 +126,25 @@
       {
         "term": "operational transparency",
         "type": "incident",
-        "weight": 0.95,
+        "weight": 0.857,
         "hit_count": 2,
         "first_seen": "2026-12-31",
         "last_hit": "2026-12-31"
       },
       {
-        "term": "Avride",
+        "term": "Services Australia",
         "type": "subject",
         "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2027-01-01",
-        "last_hit": "2027-01-01"
-      },
-      {
-        "term": "Tesla",
-        "type": "subject",
-        "weight": 0.85,
-        "hit_count": 1,
-        "first_seen": "2027-01-01",
-        "last_hit": "2027-01-01"
+        "first_seen": "2027-01-02",
+        "last_hit": "2027-01-02"
       }
     ],
     "biometrics_police_surveillance": [
       {
         "term": "Angela Lipps",
         "type": "subject",
-        "weight": 1.0,
+        "weight": 0.95,
         "hit_count": 2,
         "first_seen": "2026-12-31",
         "last_hit": "2027-01-01"
@@ -152,7 +152,7 @@
       {
         "term": "City of Fargo",
         "type": "subject",
-        "weight": 1.0,
+        "weight": 0.95,
         "hit_count": 2,
         "first_seen": "2026-12-31",
         "last_hit": "2027-01-01"
@@ -160,7 +160,7 @@
       {
         "term": "wrongful arrest",
         "type": "incident",
-        "weight": 1.0,
+        "weight": 0.95,
         "hit_count": 2,
         "first_seen": "2026-12-31",
         "last_hit": "2027-01-01"
@@ -168,7 +168,7 @@
       {
         "term": "Lucas Heck",
         "type": "subject",
-        "weight": 0.85,
+        "weight": 0.807,
         "hit_count": 1,
         "first_seen": "2027-01-01",
         "last_hit": "2027-01-01"
@@ -176,7 +176,7 @@
       {
         "term": "police detective relied",
         "type": "incident",
-        "weight": 0.85,
+        "weight": 0.807,
         "hit_count": 1,
         "first_seen": "2027-01-01",
         "last_hit": "2027-01-01"
@@ -184,7 +184,7 @@
       {
         "term": "flawed facial recognition",
         "type": "incident",
-        "weight": 0.85,
+        "weight": 0.807,
         "hit_count": 1,
         "first_seen": "2027-01-01",
         "last_hit": "2027-01-01"
@@ -192,7 +192,7 @@
       {
         "term": "bank fraud",
         "type": "incident",
-        "weight": 0.85,
+        "weight": 0.807,
         "hit_count": 1,
         "first_seen": "2027-01-01",
         "last_hit": "2027-01-01"
@@ -200,7 +200,7 @@
       {
         "term": "innocent individual before",
         "type": "incident",
-        "weight": 0.85,
+        "weight": 0.807,
         "hit_count": 1,
         "first_seen": "2027-01-01",
         "last_hit": "2027-01-01"
@@ -209,134 +209,134 @@
     "autonomous_mobility_robotics": [],
     "multimodal_media_deepfakes": [
       {
-        "term": "Banks",
+        "term": "Winnipeg Police Service",
         "type": "subject",
-        "weight": 0.807,
-        "hit_count": 1,
-        "first_seen": "2026-12-31",
-        "last_hit": "2026-12-31"
+        "weight": 1.0,
+        "hit_count": 2,
+        "first_seen": "2027-01-02",
+        "last_hit": "2027-01-02"
       },
       {
-        "term": "Malicious actors utilized",
+        "term": "individual used generative",
         "type": "incident",
-        "weight": 0.807,
-        "hit_count": 1,
-        "first_seen": "2026-12-31",
-        "last_hit": "2026-12-31"
-      },
-      {
-        "term": "deepfake",
-        "type": "incident",
-        "weight": 0.807,
-        "hit_count": 1,
-        "first_seen": "2026-12-31",
-        "last_hit": "2026-12-31"
+        "weight": 1.0,
+        "hit_count": 2,
+        "first_seen": "2027-01-02",
+        "last_hit": "2027-01-02"
       },
       {
         "term": "conduct cyberattacks",
         "type": "incident",
-        "weight": 0.807,
-        "hit_count": 1,
-        "first_seen": "2026-12-31",
-        "last_hit": "2026-12-31"
-      },
-      {
-        "term": "fraudulent activities against",
-        "type": "incident",
-        "weight": 0.807,
-        "hit_count": 1,
-        "first_seen": "2026-12-31",
-        "last_hit": "2026-12-31"
-      },
-      {
-        "term": "banking institutions",
-        "type": "incident",
-        "weight": 0.807,
-        "hit_count": 1,
-        "first_seen": "2026-12-31",
-        "last_hit": "2026-12-31"
-      },
-      {
-        "term": "reported financial losses",
-        "type": "incident",
-        "weight": 0.807,
-        "hit_count": 1,
-        "first_seen": "2026-12-31",
-        "last_hit": "2026-12-31"
-      },
-      {
-        "term": "voice cloning",
-        "type": "incident",
-        "weight": 0.735,
+        "weight": 0.9570000000000001,
         "hit_count": 2,
-        "first_seen": "2026-12-29",
-        "last_hit": "2026-12-29"
+        "first_seen": "2026-12-31",
+        "last_hit": "2027-01-02"
+      },
+      {
+        "term": "Indian lenders",
+        "type": "subject",
+        "weight": 0.85,
+        "hit_count": 1,
+        "first_seen": "2027-01-02",
+        "last_hit": "2027-01-02"
+      },
+      {
+        "term": "Fraudsters utilized deepfake",
+        "type": "incident",
+        "weight": 0.85,
+        "hit_count": 1,
+        "first_seen": "2027-01-02",
+        "last_hit": "2027-01-02"
+      },
+      {
+        "term": "deceive verification",
+        "type": "incident",
+        "weight": 0.85,
+        "hit_count": 1,
+        "first_seen": "2027-01-02",
+        "last_hit": "2027-01-02"
+      },
+      {
+        "term": "direct financial damages",
+        "type": "incident",
+        "weight": 0.85,
+        "hit_count": 1,
+        "first_seen": "2027-01-02",
+        "last_hit": "2027-01-02"
+      },
+      {
+        "term": "Abuse and Deepfakes",
+        "type": "incident",
+        "weight": 0.85,
+        "hit_count": 1,
+        "first_seen": "2027-01-02",
+        "last_hit": "2027-01-02"
       }
     ],
     "social_chatbots_harm_governance": [
       {
         "term": "harm",
         "type": "incident",
-        "weight": 1.0,
+        "weight": 0.95,
         "hit_count": 2,
         "first_seen": "2027-01-01",
         "last_hit": "2027-01-01"
       },
       {
-        "term": "Children under 16",
+        "term": "OpenAI",
         "type": "subject",
         "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2027-01-01",
-        "last_hit": "2027-01-01"
+        "first_seen": "2027-01-02",
+        "last_hit": "2027-01-02"
       },
       {
-        "term": "toy manufacturers",
+        "term": "Sam Altman",
         "type": "subject",
         "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2027-01-01",
-        "last_hit": "2027-01-01"
+        "first_seen": "2027-01-02",
+        "last_hit": "2027-01-02"
       },
       {
-        "term": "Legislative action prompted",
+        "term": "Texas",
+        "type": "subject",
+        "weight": 0.85,
+        "hit_count": 1,
+        "first_seen": "2027-01-02",
+        "last_hit": "2027-01-02"
+      },
+      {
+        "term": "Minors",
+        "type": "subject",
+        "weight": 0.85,
+        "hit_count": 1,
+        "first_seen": "2027-01-02",
+        "last_hit": "2027-01-02"
+      },
+      {
+        "term": "commercial rush",
         "type": "incident",
         "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2027-01-01",
-        "last_hit": "2027-01-01"
+        "first_seen": "2027-01-02",
+        "last_hit": "2027-01-02"
       },
       {
-        "term": "potential safety",
+        "term": "deploy ChatGPT without",
         "type": "incident",
         "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2027-01-01",
-        "last_hit": "2027-01-01"
+        "first_seen": "2027-01-02",
+        "last_hit": "2027-01-02"
       },
       {
-        "term": "privacy risks associated",
+        "term": "sufficient safety guardrails",
         "type": "incident",
         "weight": 0.85,
         "hit_count": 1,
-        "first_seen": "2027-01-01",
-        "last_hit": "2027-01-01"
-      },
-      {
-        "term": "toys for minors",
-        "type": "incident",
-        "weight": 0.85,
-        "hit_count": 1,
-        "first_seen": "2027-01-01",
-        "last_hit": "2027-01-01"
-      },
-      {
-        "term": "Regulatory Restriction",
-        "type": "incident",
-        "weight": 0.85,
-        "hit_count": 1,
-        "first_seen": "2027-01-01",
-        "last_hit": "2027-01-01"
+        "first_seen": "2027-01-02",
+        "last_hit": "2027-01-02"
       }
     ]
   }
